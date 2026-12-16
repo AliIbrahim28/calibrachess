@@ -623,11 +623,12 @@ export function PlayScreen({
 
   const handleRailSelect = (mode: RailMode) => {
     if (mode === 'play') return;
-    if (mode === 'settings') {
+    if (!onOpenMode) return;
+    if (mode === 'settings' && isLiveGameInProgress) {
+      // Leaving would end the game, so the same settings open in the panel.
       setPanelView('settings');
       return;
     }
-    if (!onOpenMode) return;
     if (isLiveGameInProgress) {
       setPendingConfirm({ kind: 'open-mode', mode });
       return;
@@ -1090,7 +1091,7 @@ export function PlayScreen({
       className="app-shell app-shell--play play-shell"
       style={{ '--board-px': `${boardSizePx}px` } as CSSProperties}
     >
-      <ModeRail current="play" onSelect={handleRailSelect} />
+      <ModeRail current="play" onSelect={handleRailSelect} onHome={handleRequestGoHome} />
 
       <PlayTopBar
         title={openingTitle}

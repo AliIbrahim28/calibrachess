@@ -8,7 +8,8 @@ import { useAppearance } from './hooks/useAppearance';
 import { hasSeenWelcome } from './hooks/welcomeState';
 import { sharedImportQueue } from './import/queue';
 import { HomeScreen, type LastUsedMode } from './screens/HomeScreen';
-import type { RailMode } from './components/shell/ModeRail';
+import { ModeRail, type RailMode } from './components/shell/ModeRail';
+import { railModeForScreen } from './components/shell/railModeForScreen';
 import { PlayScreen } from './screens/PlayScreen';
 import { WatchScreen } from './screens/WatchScreen';
 import { WatchSetupScreen } from './screens/WatchSetupScreen';
@@ -17,6 +18,8 @@ import type { PracticePosition } from './stats/practiceQueue';
 const LazyReviewScreen = lazy(() => import('./components/ReviewScreen'));
 const LazyImportScreen = lazy(() => import('./screens/ImportScreen'));
 const LazyPuzzleHomeScreen = lazy(() => import('./screens/PuzzleHomeScreen'));
+const LazySettingsScreen = lazy(() => import('./screens/SettingsScreen'));
+const LazyReviewEmptyScreen = lazy(() => import('./screens/ReviewEmptyScreen'));
 const LazyPuzzleScreen = lazy(() => import('./screens/PuzzleScreen'));
 const LazyEditorScreen = lazy(() => import('./screens/EditorScreen'));
 const LazySandboxScreen = lazy(() => import('./screens/SandboxScreen'));
@@ -50,7 +53,9 @@ type AppScreen =
   | 'puzzle-home'
   | 'puzzle'
   | 'editor'
-  | 'sandbox';
+  | 'sandbox'
+  | 'settings'
+  | 'review-empty';
 type PlayInitialTab = 'coach' | 'history' | 'stats' | 'settings';
 
 interface ReviewSessionContext {
@@ -351,71 +356,39 @@ export default function App() {
 
   const lastSavedGame = savedGames[0] ?? null;
 
-  /** Mode rail (Batch 3 P5): one click per mode. P6 adds it to every screen. */
+  const openSettingsScreen = useCallback(() => {
+    setScreen('settings');
+  }, []);
+
+  /** Mode rail (Batch 3 P5/P6): one click per mode from every screen. */
   const openRailMode = useCallback(
     (mode: RailMode) => {
-      if (mode === 'puzzles') openPuzzleHome();
+      if (mode === 'play') openPlayScreen({ tab: 'coach', skipDialog: false });
+      else if (mode === 'puzzles') openPuzzleHome();
       else if (mode === 'review') {
         if (lastSavedGame) openInteractiveReview(lastSavedGame, { returnTo: 'home' });
-        else navigateHome();
+        else setScreen('review-empty');
       } else if (mode === 'watch') openWatchSetup();
       else if (mode === 'editor') openEditorScreen();
       else if (mode === 'import') openImportScreen();
+      else if (mode === 'settings') openSettingsScreen();
     },
     [
       lastSavedGame,
-      navigateHome,
       openEditorScreen,
       openImportScreen,
       openInteractiveReview,
+      openPlayScreen,
       openPuzzleHome,
+      openSettingsScreen,
       openWatchSetup,
     ],
   );
 
+  const railCurrent = railModeForScreen(screen);
+
   return (
     <>
-      {screen === 'home' && (
-        <HomeScreen
-          lastUsedMode={lastUsedMode}
-          lastSavedGame={lastSavedGame}
-          savedGamesCount={savedGames.length}
-          theme={appearance.theme}
-          onToggleTheme={appearance.toggleTheme}
-          onOpenShortcuts={() => setShowShortcuts(true)}
-          onChoosePlay={() => openPlayScreen({ tab: 'coach', skipDialog: false })}
-          onChooseWatch={() => openWatchSetup()}
-          onChooseImport={openImportScreen}
-          onChoosePuzzles={() => openPuzzleHome()}
-          onChooseEditor={() => openEditorScreen()}
-          onOpenLastReview={() => {
-            if (!lastSavedGame) return;
-            openInteractiveReview(lastSavedGame, { returnTo: 'home' });
-          }}
-          onOpenHistory={() =>
-            openPlayScreen({
-              tab: 'history',
-              skipDialog: true,
-              recordLastUsed: false,
-            })
-          }
-          onOpenStats={() =>
-            openPlayScreen({
-              tab: 'stats',
-              skipDialog: true,
-              recordLastUsed: false,
-            })
-          }
-          onOpenSettings={() =>
-            openPlayScreen({
-              tab: 'settings',
-              skipDialog: true,
-              recordLastUsed: false,
-            })
-          }
-        />
-      )}
-
       {screen === 'play' && (
         <PlayScreen
           key={playSessionKey}
@@ -455,6 +428,46 @@ export default function App() {
           onOpenMode={openRailMode}
         />
       )}
+
+      {screen !== 'play' && (
+        <div className="app-frame">
+          <ModeRail current={railCurrent} onSelect={openRailMode} onHome={navigateHome} />
+          <div className="app-frame__main">
+      {screen === 'home' && (
+        <HomeScreen
+          lastUsedMode={lastUsedMode}
+          lastSavedGame={lastSavedGame}
+          savedGamesCount={savedGames.length}
+          theme={appearance.theme}
+          onToggleTheme={appearance.toggleTheme}
+          onOpenShortcuts={() => setShowShortcuts(true)}
+          onChoosePlay={() => openPlayScreen({ tab: 'coach', skipDialog: false })}
+          onChooseWatch={() => openWatchSetup()}
+          onChooseImport={openImportScreen}
+          onChoosePuzzles={() => openPuzzleHome()}
+          onChooseEditor={() => openEditorScreen()}
+          onOpenLastReview={() => {
+            if (!lastSavedGame) return;
+            openInteractiveReview(lastSavedGame, { returnTo: 'home' });
+          }}
+          onOpenHistory={() =>
+            openPlayScreen({
+              tab: 'history',
+              skipDialog: true,
+              recordLastUsed: false,
+            })
+          }
+          onOpenStats={() =>
+            openPlayScreen({
+              tab: 'stats',
+              skipDialog: true,
+              recordLastUsed: false,
+            })
+          }
+          onOpenSettings={openSettingsScreen}
+        />
+      )}
+
 
       {screen === 'watch-setup' && (
         <WatchSetupScreen
@@ -695,6 +708,53 @@ export default function App() {
             onGamesChanged={refreshSavedGames}
           />
         </Suspense>
+      )}
+
+      {screen === 'settings' && (
+        <Suspense
+          fallback={
+            <div className="tab-loading-state" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading settings…</span>
+            </div>
+          }
+        >
+          <LazySettingsScreen
+            theme={appearance.theme}
+            boardTheme={appearance.boardTheme}
+            onToggleTheme={appearance.toggleTheme}
+            onUpdateAppearance={appearance.updateAppearance}
+            watchAnalysisDepth={watchAnalysisDepth}
+            onWatchAnalysisDepthChange={handleWatchAnalysisDepthChange}
+            watchDrawRules={watchDrawRules}
+            onWatchDrawRulesChange={handleWatchDrawRulesChange}
+            watchCommentarySettings={watchCommentarySettings}
+            onUpdateWatchCommentarySettings={handleUpdateWatchCommentarySettings}
+            onGoHome={navigateHome}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onShowWelcome={() => setShowWelcome(true)}
+            onGamesChanged={refreshSavedGames}
+          />
+        </Suspense>
+      )}
+
+      {screen === 'review-empty' && (
+        <Suspense fallback={null}>
+          <LazyReviewEmptyScreen
+            theme={appearance.theme}
+            onToggleTheme={appearance.toggleTheme}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onGoHome={navigateHome}
+            onPlay={() => openPlayScreen({ tab: 'coach', skipDialog: false })}
+            onOpenImport={openImportScreen}
+            onOpenHistory={() =>
+              openPlayScreen({ tab: 'history', skipDialog: true, recordLastUsed: false })
+            }
+          />
+        </Suspense>
+      )}
+          </div>
+        </div>
       )}
 
       {showWelcome && <WelcomeDialog onClose={() => setShowWelcome(false)} />}

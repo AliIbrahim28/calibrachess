@@ -25,6 +25,7 @@ import {
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useSoundSettings } from '../hooks/useSoundSettings';
 import type { PracticePosition } from '../stats/practiceQueue';
+import { loadOpponentLevel, saveOpponentLevel } from './opponentLevel';
 import {
   playSound,
   RANK_SOUND_DELAY_MS,
@@ -228,7 +229,16 @@ export interface UseChessGameOptions {
 }
 
 export function useChessGame(options: UseChessGameOptions = {}) {
-  const engine = useEngine(20);
+  const [initialOpponentLevel] = useState(loadOpponentLevel);
+  const engine = useEngine(initialOpponentLevel);
+  const engineSetSkillLevel = engine.setSkillLevel;
+  const setOpponentLevel = useCallback(
+    (level: number) => {
+      engineSetSkillLevel(level);
+      saveOpponentLevel(level);
+    },
+    [engineSetSkillLevel],
+  );
   const {
     status: engineStatus,
     requestBestMove,
@@ -1606,7 +1616,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     engineError: engine.error,
     isEngineThinking: engine.isThinking,
     skillLevel: engine.skillLevel,
-    setSkillLevel: engine.setSkillLevel,
+    setSkillLevel: setOpponentLevel,
     evaluation: engine.evaluation,
     displayedCheckmateWinner,
     showEvalBar,

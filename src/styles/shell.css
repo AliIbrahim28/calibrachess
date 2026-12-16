@@ -1,0 +1,165 @@
+/* ==========================================================================
+   App shell (Batch 3 P6): the 76px mode rail on every wide screen, and the
+   frame that puts it beside each screen. Below 900px the rail is hidden and
+   each screen's top bar has a way back to Home.
+   ========================================================================== */
+
+/* ---------- Mode rail ---------- */
+.mrail {
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 0;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.mrail__mark {
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--ivory-edge);
+  width: 36px;
+  height: 36px;
+  margin-bottom: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ivory-ink);
+  box-shadow: 0 var(--key-depth) 0 var(--ivory-edge);
+  font: 800 22px/1 var(--font-display);
+  font-stretch: 62%;
+  user-select: none;
+}
+
+.mrail__item {
+  position: relative;
+  width: 64px;
+  padding: 8px 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font: 500 11px/1.2 var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-key),
+    color var(--dur-hover) var(--ease-key);
+}
+
+.mrail__item svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mrail__item:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.mrail__item:active {
+  transform: scale(0.96);
+  transition-duration: var(--dur-key);
+}
+
+.mrail__item[aria-current='page'] {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.mrail__item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--ink-red);
+}
+
+.mrail__item:focus-visible {
+  outline: 2px solid var(--ink-red);
+  outline-offset: 2px;
+}
+
+.mrail__spacer {
+  flex: 1;
+}
+
+.mrail__mark--btn {
+  cursor: pointer;
+  transition:
+    transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key);
+}
+
+.mrail__mark--btn:active {
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--ivory-edge);
+}
+
+.mrail__mark--btn:focus-visible {
+  outline: 2px solid var(--ink-red);
+  outline-offset: 3px;
+}
+
+/* ---------- Frame for every screen but Play (Play draws its own) ---------- */
+.app-frame {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-frame__main {
+  min-width: 0;
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-frame__main > .app-shell {
+  height: 100%;
+  min-height: 0;
+}
+
+/* The rail does the mode switching on wide screens, so the header's own
+   Home / Puzzles / Editor buttons are hidden there. */
+@media (min-width: 900px) {
+  .app-frame .app-header .header-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .app-frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-frame > .mrail {
+    display: none;
+  }
+  /* Phone: the header keeps one way out, a back button to Home. */
+  .app-frame .app-header .header-btn:not(.header-btn--home) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mrail__item:active,
+  .mrail__mark--btn:active {
+    transform: none;
+  }
+}

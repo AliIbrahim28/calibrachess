@@ -55,17 +55,19 @@ const LABELS: Record<RailMode, string> = {
 const MAIN_MODES: RailMode[] = ['play', 'puzzles', 'review', 'watch', 'editor', 'import'];
 
 interface ModeRailProps {
-  current: RailMode;
+  current: RailMode | null;
   onSelect: (mode: RailMode) => void;
   /** Called on hover or focus, so a screen can start loading early. */
   onPreload?: (mode: RailMode) => void;
+  /** The mark at the top goes Home. */
+  onHome?: () => void;
 }
 
 /**
  * The 76px mode rail on the left of every wide screen (hidden below 900px,
  * where each screen has a back button to Home instead).
  */
-export function ModeRail({ current, onSelect, onPreload }: ModeRailProps) {
+export function ModeRail({ current, onSelect, onPreload, onHome }: ModeRailProps) {
   const item = (mode: RailMode) => (
     <button
       key={mode}
@@ -85,9 +87,21 @@ export function ModeRail({ current, onSelect, onPreload }: ModeRailProps) {
 
   return (
     <nav className="mrail" aria-label="Modes">
-      <span className="mrail__mark" aria-hidden="true">
-        c
-      </span>
+      {onHome ? (
+        <button
+          type="button"
+          className="mrail__mark mrail__mark--btn"
+          aria-label="Home"
+          title="Home"
+          onClick={onHome}
+        >
+          c
+        </button>
+      ) : (
+        <span className="mrail__mark" aria-hidden="true">
+          c
+        </span>
+      )}
       {MAIN_MODES.map(item)}
       <span className="mrail__spacer" />
       {item('settings')}
