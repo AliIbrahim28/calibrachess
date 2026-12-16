@@ -1,22 +1,42 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 
-/** Fixed space reserved around the board inside the Play board column. */
+/**
+ * Fixed space around the board on Play (Batch 3 P5, H1 mockup).
+ * Wide windows: 76px mode rail, page padding 24/32, 32px gap, panel 420px
+ * (340px up to 1200px wide), 48px player strips, 8px gaps, 10px eval bar
+ * plus 8px gap. Phones: 44px strips, a 60px action bar and room for at
+ * least ~200px of coach panel; the board is as wide as the window.
+ */
 export const STILL_BOARD_LAYOUT = {
+  phoneBreakpoint: 900,
+  railPx: 76,
+  padXPx: 32,
+  padYPx: 24,
+  columnGapPx: 32,
+  panelWidePx: 420,
+  panelNarrowPx: 340,
+  panelNarrowAtPx: 1200,
   stripPx: 48,
-  controlsPx: 40,
   gapPx: 8,
-  bottomPadPx: 12,
-  evalBarPx: 34,
+  evalBarPx: 18,
+  phoneStripPx: 44,
+  phoneActionBarPx: 60,
+  phonePanelMinPx: 200,
 } as const;
 
 export interface StillBoardInput {
   viewportWidth: number;
   viewportHeight: number;
-  /** Width of the board column (set by the page grid, so by window size only). */
+  /** Width of the board column; used on phones, where it is the whole window. */
   columnWidth: number;
-  /** Distance from the top of the window to the top of the board column. */
-  columnTop: number;
+  /** Distance from the top of the window to the top of the Play workspace. */
+  workspaceTop: number;
   showEvalBar: boolean;
+}
+
+export function panelWidthFor(viewportWidth: number): number {
+  const L = STILL_BOARD_LAYOUT;
+  return viewportWidth <= L.panelNarrowAtPx ? L.panelNarrowPx : L.panelWidePx;
 }
 
 /**
@@ -24,27 +44,31 @@ export interface StillBoardInput {
  * the page (coach text, warnings, captured pieces) can change it.
  */
 export function computeStillBoardSize(input: StillBoardInput): number {
-  const { stripPx, controlsPx, gapPx, bottomPadPx, evalBarPx } =
-    STILL_BOARD_LAYOUT;
-  const evalAllowance = input.showEvalBar ? evalBarPx : 0;
-  const availW = Math.max(160, input.columnWidth - evalAllowance);
+  const L = STILL_BOARD_LAYOUT;
+  const top = Math.max(0, input.workspaceTop);
 
-  if (input.viewportWidth < 600) {
-    return Math.floor(
-      Math.min(availW, Math.max(200, input.viewportHeight * 0.37)),
-    );
+  if (input.viewportWidth < L.phoneBreakpoint) {
+    const availW = Math.max(160, input.columnWidth);
+    const availH =
+      input.viewportHeight -
+      top -
+      L.phoneStripPx * 2 -
+      L.phoneActionBarPx -
+      L.phonePanelMinPx;
+    return Math.floor(Math.min(availW, Math.max(200, availH)));
   }
-  if (input.viewportWidth < 900) {
-    return Math.floor(
-      Math.min(availW, Math.max(220, input.viewportHeight * 0.41)),
-    );
-  }
-  const reserved = stripPx * 2 + controlsPx + gapPx * 3 + bottomPadPx;
-  const availH = Math.max(
-    240,
-    input.viewportHeight - Math.max(0, input.columnTop) - reserved,
-  );
-  return Math.floor(Math.min(availW, availH));
+
+  const evalAllowance = input.showEvalBar ? L.evalBarPx : 0;
+  const availW =
+    input.viewportWidth -
+    L.railPx -
+    L.padXPx * 2 -
+    L.columnGapPx -
+    panelWidthFor(input.viewportWidth) -
+    evalAllowance;
+  const availH =
+    input.viewportHeight - top - L.padYPx * 2 - L.stripPx * 2 - L.gapPx * 2;
+  return Math.floor(Math.max(240, Math.min(availW, availH)));
 }
 
 /**
@@ -52,21 +76,21 @@ export function computeStillBoardSize(input: StillBoardInput): number {
  * (and when the eval bar setting changes, which is a user setting).
  */
 export function useStillBoardSize(
-  columnRef: RefObject<HTMLElement | null>,
+  workspaceRef: RefObject<HTMLElement | null>,
   showEvalBar: boolean,
 ): number {
   const [size, setSize] = useState(480);
 
   useLayoutEffect(() => {
     const measure = () => {
-      const column = columnRef.current;
-      if (!column) return;
-      const rect = column.getBoundingClientRect();
+      const workspace = workspaceRef.current;
+      if (!workspace) return;
+      const rect = workspace.getBoundingClientRect();
       const next = computeStillBoardSize({
         viewportWidth: window.innerWidth,
         viewportHeight: window.innerHeight,
-        columnWidth: column.clientWidth,
-        columnTop: rect.top,
+        columnWidth: workspace.clientWidth,
+        workspaceTop: rect.top,
         showEvalBar,
       });
       setSize((prev) => (prev === next ? prev : next));
@@ -85,7 +109,7 @@ export function useStillBoardSize(
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
     };
-  }, [columnRef, showEvalBar]);
+  }, [workspaceRef, showEvalBar]);
 
   return size;
 }

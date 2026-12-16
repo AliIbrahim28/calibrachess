@@ -8,6 +8,8 @@ import './styles/select.css';
 import './styles/play-layout.css';
 import './styles/play-panel.css';
 import './styles/board-picker.css';
+import './styles/play-shell.css';
+import './styles/dialogs.css';
 import App from './App.tsx';
 
 if (

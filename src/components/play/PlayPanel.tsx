@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '../ui/Button';
+import { GameMenu, MoreDots, type GameMenuItem } from './GameMenu';
 
 export type PanelView = 'coach' | 'moves' | 'stats' | 'history' | 'settings';
 
@@ -9,18 +10,13 @@ const SEG_TABS: Array<{ id: PanelView; label: string }> = [
   { id: 'stats', label: 'Stats' },
 ];
 
-export interface PanelMenuItem {
-  id: string;
-  label: string;
-  onSelect: () => void;
-  disabled?: boolean;
-}
-
 interface PlayPanelProps {
   title: string;
   subtitle: string;
   /** Small fixed slot at the right of the title (accuracy, voice notice). */
   status?: ReactNode;
+  /** Small buttons at the right of the title (sound switch). */
+  tools?: ReactNode;
   view: PanelView;
   onViewChange: (view: PanelView) => void;
   /** Pane content by view. A pane is mounted the first time it is shown and then kept. */
@@ -35,7 +31,7 @@ interface PlayPanelProps {
   };
   hint: { enabled: boolean; onClick: () => void };
   bestMove: { enabled: boolean; onClick: () => void };
-  menuItems: PanelMenuItem[];
+  menuItems: GameMenuItem[];
 }
 
 /**
@@ -48,6 +44,7 @@ export function PlayPanel({
   title,
   subtitle,
   status = null,
+  tools = null,
   view,
   onViewChange,
   panes,
@@ -57,31 +54,12 @@ export function PlayPanel({
   menuItems,
 }: PlayPanelProps) {
   const [mounted, setMounted] = useState<Set<PanelView>>(() => new Set([view]));
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
 
   if (!mounted.has(view)) {
     const next = new Set(mounted);
     next.add(view);
     setMounted(next);
   }
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const close = (event: MouseEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent) {
-        if (event.key === 'Escape') setMenuOpen(false);
-        return;
-      }
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
-    };
-    window.addEventListener('mousedown', close);
-    window.addEventListener('keydown', close);
-    return () => {
-      window.removeEventListener('mousedown', close);
-      window.removeEventListener('keydown', close);
-    };
-  }, [menuOpen]);
 
   const views = Object.keys(panes) as PanelView[];
 
@@ -93,7 +71,10 @@ export function PlayPanel({
             <h1>{title}</h1>
             <span>{subtitle}</span>
           </div>
-          <div className="ppanel__status">{status}</div>
+          <div className="ppanel__status">
+            {status}
+            {tools}
+          </div>
         </div>
         <div className="ppanel__seg" role="tablist" aria-label="Panel sections">
           {SEG_TABS.map((tab) => (
@@ -153,40 +134,12 @@ export function PlayPanel({
           <Button variant="link" kbd="B" disabled={!bestMove.enabled} onClick={bestMove.onClick}>
             Best move
           </Button>
-          <div className="ppanel__menu" ref={menuRef}>
-            <button
-              type="button"
-              className="tool"
-              aria-label="More"
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="6" cy="12" r="1.4" fill="currentColor" />
-                <circle cx="12" cy="12" r="1.4" fill="currentColor" />
-                <circle cx="18" cy="12" r="1.4" fill="currentColor" />
-              </svg>
-            </button>
-            {menuOpen && (
-              <div className="ppanel__menu-list" role="menu">
-                {menuItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="menuitem"
-                    disabled={item.disabled}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      item.onSelect();
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <GameMenu
+            items={menuItems}
+            placement="up"
+            triggerLabel="Game menu"
+            triggerContent={<MoreDots />}
+          />
         </div>
       </footer>
     </section>

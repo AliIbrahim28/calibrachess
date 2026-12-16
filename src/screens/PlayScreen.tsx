@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  type CSSProperties,
   useCallback,
   useEffect,
   useMemo,
@@ -12,28 +13,33 @@ import type { CustomBotGameSetup } from '../components/BotSetupDialog';
 import { CoachPanel } from '../components/CoachPanel';
 import { useCoachFeed } from '../components/coachFeed/useCoachFeed';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Controls } from '../components/Controls';
 import { EvalBar } from '../components/EvalBar';
 import { GameOverOverlay } from '../components/GameOverOverlay';
-import { Header } from '../components/Header';
 import { Icon } from '../components/Icons';
 import { BoardActionDock } from '../components/play/BoardActionDock';
 import {
   PlayPanel,
-  type PanelMenuItem,
   type PanelView,
 } from '../components/play/PlayPanel';
+import {
+  GameMenu,
+  MoreDots,
+  type GameMenuItem,
+} from '../components/play/GameMenu';
+import { PlayTopBar } from '../components/play/PlayTopBar';
+import { PlayActionBar } from '../components/play/PlayActionBar';
+import { SoundButton } from '../components/play/SoundButton';
+import { formatLcdEval } from '../components/play/evalLabel';
+import { ModeRail, type RailMode } from '../components/shell/ModeRail';
 import { Scoresheet } from '../components/play/Scoresheet';
 import {
   buildScoresheet,
-  classWord,
   type PlanNote,
 } from '../components/play/scoresheetModel';
 import {
   PlayerStrip,
   type PlungerState,
 } from '../components/play/PlayerStrip';
-import { WarningActions } from '../components/WarningBanner';
 import { LessonControls } from '../components/LessonControls';
 import { MoveList } from '../components/MoveList';
 import { NewGameDialog } from '../components/NewGameDialog';
@@ -60,8 +66,6 @@ const LazyHistoryTab = lazy(() => import('../components/HistoryTab'));
 const LazyStatsTab = lazy(() => import('../components/StatsTab'));
 const LazyCoachSettings = lazy(() => import('../components/CoachSettings'));
 
-type MobileTabId = 'coach' | 'moves' | 'history' | 'stats' | 'settings';
-
 type PendingConfirmAction =
   | { kind: 'resign' }
   | { kind: 'new-game' }
@@ -71,7 +75,8 @@ type PendingConfirmAction =
   | { kind: 'open-editor'; fen?: string | null }
   | { kind: 'open-review'; game: SavedGame }
   | { kind: 'analyze-review'; game: SavedGame }
-  | { kind: 'start-practice'; positions: PracticePosition[] };
+  | { kind: 'start-practice'; positions: PracticePosition[] }
+  | { kind: 'open-mode'; mode: RailMode };
 
 function TabLoadingFallback({ label }: { label: string }) {
   return (
@@ -116,6 +121,8 @@ export interface PlayScreenProps {
     options?: { autoAnalyze?: boolean },
   ) => void;
   onGamesChanged: () => void;
+  /** Mode rail: open another mode (puzzles, review, watch, editor, import). */
+  onOpenMode?: (mode: RailMode) => void;
 }
 
 export function PlayScreen({
@@ -147,6 +154,7 @@ export function PlayScreen({
   onOpenWatchReview: _onOpenWatchReview,
   onOpenInteractiveReview,
   onGamesChanged,
+  onOpenMode,
 }: PlayScreenProps) {
   const game = useChessGame({
     initialNewGameDialogOpen:
@@ -158,17 +166,15 @@ export function PlayScreen({
   const { togglePlayVoice, playVoiceEnabled } = useVoiceChannels();
 
   const [panelView, setPanelView] = useState<PanelView>(initialSideTab);
-  const mobileTab: MobileTabId = panelView;
   const [localHint, setLocalHint] = useState<{ ply: number; level: 1 | 2 } | null>(null);
-  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [pendingPlayFromFen, setPendingPlayFromFen] = useState<string | null>(
     initialPlayFromFen,
   );
   const [pendingConfirm, setPendingConfirm] =
     useState<PendingConfirmAction | null>(null);
   const boardStageRef = useRef<HTMLDivElement | null>(null);
-  const boardColumnRef = useRef<HTMLElement | null>(null);
-  const boardSizePx = useStillBoardSize(boardColumnRef, game.showEvalBar);
+  const workspaceRef = useRef<HTMLElement | null>(null);
+  const boardSizePx = useStillBoardSize(workspaceRef, game.showEvalBar);
   const loadedInitialReviewRef = useRef(false);
   const loadedInitialPracticeRef = useRef(false);
   const loadedInitialBotSetupRef = useRef(false);
@@ -374,7 +380,7 @@ export function PlayScreen({
     if (!activeSavedGameId) return null;
     return gameHistory.games.find((g) => g.id === activeSavedGameId) ?? null;
   }, [activeSavedGameId, gameHistory.games]);
-
+  const { canUndo: gameCanUndo, flipBoard, undo: undoMove } = game;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -404,11 +410,6 @@ export function PlayScreen({
         lesson.status === 'playing' || lesson.status === 'paused';
 
       if (event.key === 'Escape') {
-        if (mobileMoreOpen) {
-          event.preventDefault();
-          setMobileMoreOpen(false);
-          return;
-        }
         if (lessonActive || lesson.isSpeaking) {
           event.preventDefault();
           lesson.skip();
@@ -481,6 +482,16 @@ export function PlayScreen({
           revealBestMove();
           return;
         }
+        if (keyLower === 'f') {
+          event.preventDefault();
+          flipBoard();
+          return;
+        }
+        if (event.key === 'Backspace' && gameCanUndo) {
+          event.preventDefault();
+          undoMove();
+          return;
+        }
       }
 
       if (event.key === 'ArrowLeft') {
@@ -503,7 +514,9 @@ export function PlayScreen({
     continueAfterWarning,
     isNewGameDialogOpen,
     lesson,
-    mobileMoreOpen,
+    gameCanUndo,
+    flipBoard,
+    undoMove,
     pendingConfirm,
     pendingPromotion,
     showShortcuts,
@@ -558,7 +571,8 @@ export function PlayScreen({
       plungerLabel = 'Thinking';
     } else if (toMove) {
       plunger = 'on';
-      plungerLabel = isPlayer ? 'Your move' : 'To move';
+      if (game.gameStatus.isCheck) plungerLabel = 'Check';
+      else plungerLabel = isPlayer ? 'Your move' : 'To move';
     }
     return {
       side,
@@ -572,16 +586,6 @@ export function PlayScreen({
     };
   };
 
-
-  const statusTone: 'default' | 'check' | 'gameover' | 'checkmate' = game
-    .gameStatus.isGameOver
-    ? game.gameStatus.outcome === 'checkmate' ||
-      game.gameStatus.outcome === 'resigned'
-      ? 'checkmate'
-      : 'gameover'
-    : game.gameStatus.isCheck
-      ? 'check'
-      : 'default';
 
   const handleRequestOpenImport = () => {
     if (isLiveGameInProgress) {
@@ -615,6 +619,20 @@ export function PlayScreen({
       return;
     }
     onOpenEditor(fen ?? null);
+  };
+
+  const handleRailSelect = (mode: RailMode) => {
+    if (mode === 'play') return;
+    if (mode === 'settings') {
+      setPanelView('settings');
+      return;
+    }
+    if (!onOpenMode) return;
+    if (isLiveGameInProgress) {
+      setPendingConfirm({ kind: 'open-mode', mode });
+      return;
+    }
+    onOpenMode(mode);
   };
 
   const handleRequestResign = () => {
@@ -732,6 +750,8 @@ export function PlayScreen({
       onOpenInteractiveReview(action.game);
     } else if (action.kind === 'analyze-review') {
       onOpenInteractiveReview(action.game, { autoAnalyze: true });
+    } else if (action.kind === 'open-mode') {
+      onOpenMode?.(action.mode);
     } else if (action.kind === 'start-practice') {
       startPracticeSession(action.positions);
       setPanelView('coach');
@@ -990,22 +1010,57 @@ export function PlayScreen({
       </span>
     ) : null;
 
-  const panelMenuItems: PanelMenuItem[] = [
-    { id: 'new', label: 'New game', onSelect: handleRequestNewGame },
-    { id: 'history', label: 'Game history', onSelect: () => setPanelView('history') },
-    { id: 'settings', label: 'Settings', onSelect: () => setPanelView('settings') },
+  const takeBack = activeWarning
+    ? { enabled: true, onClick: takeBackFromWarning }
+    : { enabled: game.canUndo, onClick: game.undo };
+
+  const gameMenuItems: GameMenuItem[] = [
+    { kind: 'action', id: 'new', label: 'New game', onSelect: handleRequestNewGame },
+    { kind: 'action', id: 'takeback', label: 'Take back', kbd: '⌫', onSelect: takeBack.onClick, disabled: !takeBack.enabled },
+    { kind: 'action', id: 'flip', label: 'Flip board', kbd: 'F', onSelect: game.flipBoard },
     {
+      kind: 'action',
       id: 'plan',
       label: 'Explain the plan',
       onSelect: coach.speakStrategy,
       disabled: !coach.settings.enabled || game.gameStatus.isGameOver,
     },
-    { id: 'flip', label: 'Flip board', onSelect: game.flipBoard },
-    { id: 'shortcuts', label: 'Keyboard shortcuts', onSelect: onOpenShortcuts },
+    { kind: 'action', id: 'resign', label: 'Resign', onSelect: handleRequestResign, disabled: !game.canResign, danger: true },
+    { kind: 'divider', id: 'd1' },
+    {
+      kind: 'stepper',
+      id: 'level',
+      label: 'Opponent level',
+      value: game.skillLevel,
+      min: 0,
+      max: 20,
+      onChange: game.setSkillLevel,
+      disabled: game.engineStatus === 'error',
+    },
+    {
+      kind: 'toggle',
+      id: 'coach',
+      label: 'Coach',
+      checked: coach.settings.enabled,
+      onToggle: () => coach.updateSettings({ enabled: !coach.settings.enabled }),
+    },
+    { kind: 'toggle', id: 'eval', label: 'Eval bar', checked: game.showEvalBar, onToggle: game.toggleEvalBar },
+    { kind: 'toggle', id: 'sound', label: 'Sound', checked: !game.isMuted, onToggle: game.toggleMute },
+    { kind: 'toggle', id: 'theme', label: 'Day theme', checked: theme === 'light', onToggle: onToggleTheme },
+    { kind: 'divider', id: 'd2' },
+    { kind: 'action', id: 'history', label: 'Game history', onSelect: () => setPanelView('history') },
+    { kind: 'action', id: 'settings', label: 'All settings', onSelect: () => setPanelView('settings') },
+    ...(onOpenEditor
+      ? [{ kind: 'action' as const, id: 'edit', label: 'Edit this position', onSelect: () => handleRequestOpenEditor(game.displayedFen) }]
+      : []),
+    { kind: 'action', id: 'shortcuts', label: 'Keyboard shortcuts', kbd: '?', onSelect: onOpenShortcuts },
   ];
 
+  const lcdEval = game.showEvalBar
+    ? formatLcdEval(game.evaluation, game.displayedCheckmateWinner)
+    : null;
+
   const showLessonDock = lesson.status !== 'idle' && lesson.steps.length > 0;
-  const showWarningDock = coach.settings.enabled && activeWarning !== null;
   const lessonControls = showLessonDock ? (
     <LessonControls
       status={lesson.status}
@@ -1020,84 +1075,38 @@ export function PlayScreen({
       onSelectStep={lesson.goToStep}
     />
   ) : null;
-  // Board overlay: lesson step controls everywhere; on phones also the
-  // warning buttons (wider screens have them in the moment in the feed).
+  // Board overlay: lesson step controls only. Warning buttons live in the
+  // moment in the feed on every screen size (Batch 3 P5).
   const boardDock = lessonControls ? (
-    <BoardActionDock
-      label={
-        showWarningDock && activeWarning
-          ? `${activeWarning.moveRecord.san} · ${classWord(activeWarning.moveRecord.class)}`
-          : 'Coach lesson'
-      }
-      tone={showWarningDock && activeWarning ? activeWarning.moveRecord.class : undefined}
-    >
-      {showWarningDock && activeWarning && (
-        <div className="board-dock__phone-only">
-          <WarningActions
-            warning={activeWarning}
-            onTakeBack={takeBackFromWarning}
-            onShowHint={advanceWarningHint}
-            onContinue={continueAfterWarning}
-          />
-        </div>
-      )}
-      {lessonControls}
-    </BoardActionDock>
-  ) : showWarningDock && activeWarning ? (
-    <BoardActionDock
-      phoneOnly
-      tone={activeWarning.moveRecord.class}
-      label={`${activeWarning.moveRecord.san} · ${classWord(activeWarning.moveRecord.class)}`}
-    >
-      <WarningActions
-        warning={activeWarning}
-        onTakeBack={takeBackFromWarning}
-        onShowHint={advanceWarningHint}
-        onContinue={continueAfterWarning}
-      />
-    </BoardActionDock>
+    <BoardActionDock label="Coach lesson">{lessonControls}</BoardActionDock>
   ) : null;
 
-  const railWidthPx = boardSizePx + (game.showEvalBar ? 34 : 0);
-  const railStyle = { width: `${railWidthPx}px`, maxWidth: '100%' };
-
-  const handleSelectMobileTab = (tab: MobileTabId) => {
-    setPanelView(tab);
-    setMobileMoreOpen(false);
-  };
+  const evalAllowancePx = game.showEvalBar ? 18 : 0;
+  const railStyle = { width: `${boardSizePx + evalAllowancePx}px`, maxWidth: '100%' };
+  const soundButton = <SoundButton muted={game.isMuted} onToggle={game.toggleMute} />;
 
   return (
-    <div className="app-shell" data-mobile-tab={mobileTab}>
-      <Header
-        statusMessage={
-          game.practiceSession
-            ? `Practice · Position ${game.practiceSession.index + 1}/${game.practiceSession.positions.length}`
-            : game.gameStatus.message
-        }
-        statusTone={statusTone}
-        turn={game.turn}
-        isGameOver={game.gameStatus.isGameOver}
-        engineLoading={game.engineStatus === 'loading'}
-        isEngineThinking={game.isEngineThinking}
-        skillLevel={game.skillLevel}
-        engineDisabled={game.engineStatus === 'error'}
-        onSkillChange={game.setSkillLevel}
-        coachSettings={coach.settings}
-        onUpdateCoachSettings={coach.updateSettings}
-        speechSupported={lesson.speechSupported}
-        theme={theme}
-        boardTheme={boardTheme}
-        onToggleTheme={onToggleTheme}
-        onBoardThemeChange={(nextBoardTheme) =>
-          onUpdateAppearance({ boardTheme: nextBoardTheme })
-        }
-        onOpenShortcuts={onOpenShortcuts}
-        onGoHome={handleRequestGoHome}
-        onOpenPuzzles={
-          onOpenPuzzles ? () => handleRequestOpenPuzzles() : undefined
-        }
-        onOpenEditor={
-          onOpenEditor ? () => handleRequestOpenEditor() : undefined
+    <div
+      className="app-shell app-shell--play play-shell"
+      style={{ '--board-px': `${boardSizePx}px` } as CSSProperties}
+    >
+      <ModeRail current="play" onSelect={handleRailSelect} />
+
+      <PlayTopBar
+        title={openingTitle}
+        subtitle={panelSubtitle}
+        evalLabel={lcdEval}
+        onBack={handleRequestGoHome}
+        tools={
+          <>
+            {soundButton}
+            <GameMenu
+              items={gameMenuItems}
+              placement="sheet"
+              triggerLabel="Game menu"
+              triggerContent={<MoreDots />}
+            />
+          </>
         }
       />
 
@@ -1111,9 +1120,8 @@ export function PlayScreen({
         </div>
       )}
 
-      <main className="workspace workspace--play">
+      <main ref={workspaceRef} className="workspace workspace--play">
         <section
-          ref={boardColumnRef}
           className="board-column board-column--still"
           aria-label="Chessboard"
           data-ply-count={game.history.length}
@@ -1163,13 +1171,21 @@ export function PlayScreen({
                       lastMoveNumber={
                         game.history[game.history.length - 1]?.moveNumber
                       }
-                      canUndo={game.canUndo}
+                      accuracy={coach.stats.accuracy}
                       onReviewGame={() =>
                         onOpenInteractiveReview(buildCurrentFinishedSavedGame())
                       }
                       onNewGame={game.openNewGameDialog}
-                      onReviewBoard={game.dismissGameOverOverlay}
-                      onUndo={game.undo}
+                      onRematch={() =>
+                        game.startNewGame(
+                          game.playerColor,
+                          game.isCustomStart ? game.startingFen : undefined,
+                          game.customBotRating
+                            ? { botRating: game.customBotRating, skillLevel: game.skillLevel }
+                            : undefined,
+                        )
+                      }
+                      onViewBoard={game.dismissGameOverOverlay}
                     />
                   ) : null
                 }
@@ -1185,27 +1201,6 @@ export function PlayScreen({
             <PlayerStrip {...getStripProps(bottomSide)} />
           </div>
 
-
-          <div className="board-rail" style={railStyle}>
-            <Controls
-              canUndo={game.canUndo}
-              canResign={game.canResign}
-              showEvalBar={game.showEvalBar}
-              isMuted={game.isMuted}
-              onNewGame={handleRequestNewGame}
-              onUndo={game.undo}
-              onFlipBoard={game.flipBoard}
-              onResign={handleRequestResign}
-              onToggleEvalBar={game.toggleEvalBar}
-              onToggleMute={game.toggleMute}
-              onEditPosition={
-                onOpenEditor
-                  ? () => handleRequestOpenEditor(game.displayedFen)
-                  : undefined
-              }
-            />
-          </div>
-
           {boardDock}
         </section>
 
@@ -1214,6 +1209,7 @@ export function PlayScreen({
             title={openingTitle}
             subtitle={panelSubtitle}
             status={panelStatus}
+            tools={soundButton}
             view={panelView}
             onViewChange={setPanelView}
             panes={{
@@ -1233,108 +1229,32 @@ export function PlayScreen({
             }}
             hint={{ enabled: canAskHint, onClick: askHint }}
             bestMove={{ enabled: canAskBestMove, onClick: revealBestMove }}
-            menuItems={panelMenuItems}
+            menuItems={gameMenuItems}
           />
         </aside>
       </main>
 
-      {mobileMoreOpen && (
-        <div
-          className="mobile-more-sheet"
-          role="menu"
-          aria-label="More sections"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            className={`mobile-more-item ${
-              mobileTab === 'stats' ? 'mobile-more-item--active' : ''
-            }`}
-            onClick={() => handleSelectMobileTab('stats')}
-          >
-            <Icon name="barChart" size={15} />
-            <span>Stats</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={`mobile-more-item ${
-              mobileTab === 'settings' ? 'mobile-more-item--active' : ''
-            }`}
-            onClick={() => handleSelectMobileTab('settings')}
-          >
-            <Icon name="settings" size={15} />
-            <span>Settings</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="mobile-more-item"
-            onClick={() => {
-              setMobileMoreOpen(false);
-              onOpenShortcuts();
-            }}
-          >
-            <Icon name="help" size={15} />
-            <span>Shortcuts</span>
-          </button>
-        </div>
-      )}
-
-      <nav className="mobile-bottom-nav" aria-label="Mobile sections">
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobileTab === 'coach' ? 'mobile-nav-btn--active' : ''
-          }`}
-          aria-pressed={mobileTab === 'coach'}
-          onClick={() => handleSelectMobileTab('coach')}
-        >
-          <Icon name="coach" size={16} />
-          <span>Coach</span>
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobileTab === 'moves' ? 'mobile-nav-btn--active' : ''
-          }`}
-          aria-pressed={mobileTab === 'moves'}
-          onClick={() => handleSelectMobileTab('moves')}
-        >
-          <Icon name="list" size={16} />
-          <span>Moves</span>
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobileTab === 'history' ? 'mobile-nav-btn--active' : ''
-          }`}
-          aria-pressed={mobileTab === 'history'}
-          onClick={() => handleSelectMobileTab('history')}
-        >
-          <Icon name="history" size={16} />
-          <span>History</span>
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobileTab === 'stats' ||
-            mobileTab === 'settings' ||
-            mobileMoreOpen
-              ? 'mobile-nav-btn--active'
-              : ''
-          }`}
-          aria-expanded={mobileMoreOpen}
-          aria-haspopup="menu"
-          onClick={() => setMobileMoreOpen((prev) => !prev)}
-        >
-          <Icon name="more" size={16} />
-          <span>More</span>
-        </button>
-      </nav>
+      <PlayActionBar
+        hint={{ enabled: canAskHint, onClick: askHint }}
+        takeBack={takeBack}
+        bestMove={{ enabled: canAskBestMove, onClick: revealBestMove }}
+        more={
+          <GameMenu
+            items={gameMenuItems}
+            placement="sheet"
+            triggerLabel="More"
+            triggerClassName="pbar__btn"
+            triggerContent={
+              <>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+                <span>More</span>
+              </>
+            }
+          />
+        }
+      />
 
       {pendingConfirm && (
         <ConfirmDialog

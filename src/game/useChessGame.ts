@@ -301,11 +301,12 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   const [boardOrientation, setBoardOrientation] =
     useState<BoardOrientation>('white');
   const [showEvalBar, setShowEvalBar] = useState(true);
-  const [isMuted, setIsMuted] = useState(false);
   const [isGameOverDismissed, setIsGameOverDismissed] = useState(false);
 
   const { soundSettings, updateSoundSettings, toggleRankSound } =
     useSoundSettings();
+  // The master mute is saved with the sound settings (Batch 3 P5).
+  const isMuted = soundSettings.muted;
 
   const isMutedRef = useRef(isMuted);
   const soundSettingsRef = useRef(soundSettings);
@@ -602,7 +603,11 @@ export function useChessGame(options: UseChessGameOptions = {}) {
           setIsGameOverDismissed(false);
         } else {
           playSound(
-            executed.isCapture() ? 'capture' : 'move',
+            executed.isCapture()
+              ? 'capture'
+              : executed.isKingsideCastle() || executed.isQueensideCastle()
+                ? 'castle'
+                : 'move',
             soundSettingsRef.current,
             isMutedRef.current,
           );
@@ -1544,8 +1549,8 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   }, [exitLinePreview, history.length, stopLesson]);
 
   const toggleMute = useCallback(() => {
-    setIsMuted((prev) => !prev);
-  }, []);
+    updateSoundSettings({ muted: !isMutedRef.current });
+  }, [updateSoundSettings]);
 
   return {
     // Core chess state

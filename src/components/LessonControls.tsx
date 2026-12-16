@@ -101,6 +101,7 @@ export function LessonControls({
             type="button"
             className="btn btn--accent btn--xs"
             onClick={onTogglePlayPause}
+            aria-label={isPaused || isFinished ? 'Play lesson' : 'Pause lesson'}
           >
             <Icon name={isPaused || isFinished ? 'play' : 'pause'} size={12} />
             <span>{isPaused || isFinished ? 'Play' : 'Pause'}</span>

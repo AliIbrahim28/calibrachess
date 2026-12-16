@@ -8,6 +8,7 @@ import { useAppearance } from './hooks/useAppearance';
 import { hasSeenWelcome } from './hooks/welcomeState';
 import { sharedImportQueue } from './import/queue';
 import { HomeScreen, type LastUsedMode } from './screens/HomeScreen';
+import type { RailMode } from './components/shell/ModeRail';
 import { PlayScreen } from './screens/PlayScreen';
 import { WatchScreen } from './screens/WatchScreen';
 import { WatchSetupScreen } from './screens/WatchSetupScreen';
@@ -350,6 +351,28 @@ export default function App() {
 
   const lastSavedGame = savedGames[0] ?? null;
 
+  /** Mode rail (Batch 3 P5): one click per mode. P6 adds it to every screen. */
+  const openRailMode = useCallback(
+    (mode: RailMode) => {
+      if (mode === 'puzzles') openPuzzleHome();
+      else if (mode === 'review') {
+        if (lastSavedGame) openInteractiveReview(lastSavedGame, { returnTo: 'home' });
+        else navigateHome();
+      } else if (mode === 'watch') openWatchSetup();
+      else if (mode === 'editor') openEditorScreen();
+      else if (mode === 'import') openImportScreen();
+    },
+    [
+      lastSavedGame,
+      navigateHome,
+      openEditorScreen,
+      openImportScreen,
+      openInteractiveReview,
+      openPuzzleHome,
+      openWatchSetup,
+    ],
+  );
+
   return (
     <>
       {screen === 'home' && (
@@ -429,6 +452,7 @@ export default function App() {
             })
           }
           onGamesChanged={refreshSavedGames}
+          onOpenMode={openRailMode}
         />
       )}
 

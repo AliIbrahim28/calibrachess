@@ -31,6 +31,7 @@ import {
   MIN_WATCH_ANALYSIS_DEPTH,
 } from '../watch/openings';
 import { BoardPicker } from './settings/BoardPicker';
+import { SoundVolumeRow } from './settings/SoundVolumeRow';
 
 const RANK_SOUND_ITEMS: { rank: MoveClass; label: string }[] = [
   { rank: 'great', label: 'Great' },
@@ -545,6 +546,11 @@ export function CoachSettings({
             isMasterMuted ? 'sound-toggles-group--muted' : ''
           }`}
         >
+          <SoundVolumeRow
+            volume={soundSettings.volume}
+            disabled={isMasterMuted}
+            onChange={(volume) => onUpdateSoundSettings({ volume })}
+          />
           <div className="setting-row">
             <label htmlFor="sound-switch-moves" className="setting-row__label">
               Move &amp; capture sounds

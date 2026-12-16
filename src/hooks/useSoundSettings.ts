@@ -3,9 +3,12 @@ import type { MoveClass } from '../analysis/types';
 import {
   bindAudioUnlockGesture,
   DEFAULT_SOUND_SETTINGS,
-  type RankSoundSettings,
   type SoundSettings,
 } from '../utils/sounds';
+import {
+  parseSoundSettings,
+  serializeSoundSettings,
+} from '../utils/soundSettingsModel';
 
 const STORAGE_KEY = 'chess-coach-sound-settings-v1';
 
@@ -14,55 +17,11 @@ function loadSoundSettings(): SoundSettings {
     return DEFAULT_SOUND_SETTINGS;
   }
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_SOUND_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<SoundSettings>;
-    const parsedRanks = (parsed.ranks ?? {}) as Partial<RankSoundSettings>;
-
-    return {
-      moveAndCapture:
-        typeof parsed.moveAndCapture === 'boolean'
-          ? parsed.moveAndCapture
-          : DEFAULT_SOUND_SETTINGS.moveAndCapture,
-      check:
-        typeof parsed.check === 'boolean'
-          ? parsed.check
-          : DEFAULT_SOUND_SETTINGS.check,
-      gameOver:
-        typeof parsed.gameOver === 'boolean'
-          ? parsed.gameOver
-          : DEFAULT_SOUND_SETTINGS.gameOver,
-      moveRanks:
-        typeof parsed.moveRanks === 'boolean'
-          ? parsed.moveRanks
-          : DEFAULT_SOUND_SETTINGS.moveRanks,
-      ranks: {
-        great:
-          typeof parsedRanks.great === 'boolean'
-            ? parsedRanks.great
-            : DEFAULT_SOUND_SETTINGS.ranks.great,
-        best:
-          typeof parsedRanks.best === 'boolean'
-            ? parsedRanks.best
-            : DEFAULT_SOUND_SETTINGS.ranks.best,
-        good:
-          typeof parsedRanks.good === 'boolean'
-            ? parsedRanks.good
-            : DEFAULT_SOUND_SETTINGS.ranks.good,
-        inaccuracy:
-          typeof parsedRanks.inaccuracy === 'boolean'
-            ? parsedRanks.inaccuracy
-            : DEFAULT_SOUND_SETTINGS.ranks.inaccuracy,
-        mistake:
-          typeof parsedRanks.mistake === 'boolean'
-            ? parsedRanks.mistake
-            : DEFAULT_SOUND_SETTINGS.ranks.mistake,
-        blunder:
-          typeof parsedRanks.blunder === 'boolean'
-            ? parsedRanks.blunder
-            : DEFAULT_SOUND_SETTINGS.ranks.blunder,
-      },
-    };
+    const { settings, migrated } = parseSoundSettings(
+      window.localStorage.getItem(STORAGE_KEY),
+    );
+    if (migrated) saveSoundSettings(settings);
+    return settings;
   } catch {
     return DEFAULT_SOUND_SETTINGS;
   }
@@ -70,7 +29,7 @@ function loadSoundSettings(): SoundSettings {
 
 function saveSoundSettings(next: SoundSettings): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.localStorage.setItem(STORAGE_KEY, serializeSoundSettings(next));
   } catch {
     // Ignore storage failures
   }

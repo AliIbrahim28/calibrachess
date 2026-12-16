@@ -560,8 +560,8 @@
   }
 }
 
-/* Wide screens: the moment holds the warning buttons; the board overlay only
-   carries lesson steps. Phones: the overlay holds them instead. */
+/* The moment holds the warning buttons at every size (Batch 3 P5); the board
+   overlay only carries lesson steps. */
 @media (min-width: 900px) {
   .board-dock--phone-only,
   .board-dock__phone-only {
@@ -570,9 +570,6 @@
 }
 
 @media (max-width: 899px) {
-  .sheet__acts {
-    display: none;
-  }
   .side-column--panel {
     flex: 1 1 0;
     min-height: 0;
