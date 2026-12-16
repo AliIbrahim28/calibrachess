@@ -1,0 +1,601 @@
+import type { AnalysisLine, AnalyzeOptions, EngineEvaluation } from './types';
+
+const DEFAULT_WORKER_URL = `${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.js`;
+const INIT_TIMEOUT_MS = 20000;
+
+export interface UciStrengthCapabilities {
+  hasLimitStrength: boolean;
+  eloMin: number | null;
+  eloMax: number | null;
+}
+
+export interface BestMoveOptions {
+  depthCap?: number | null;
+}
+
+interface BestMoveTask {
+  kind: 'bestmove';
+  fen: string;
+  movetimeMs: number;
+  depthCap: number | null;
+  resolve: (move: string | null) => void;
+}
+
+interface EvaluateTask {
+  kind: 'evaluate';
+  fen: string;
+  depth: number;
+  resolve: (evaluation: EngineEvaluation | null) => void;
+}
+
+interface AnalyzeTask {
+  kind: 'analyze';
+  fen: string;
+  depth: number;
+  multiPV: number;
+  timeoutMs?: number;
+  resolve: (lines: AnalysisLine[] | null) => void;
+}
+
+type SearchTask = BestMoveTask | EvaluateTask | AnalyzeTask;
+
+interface CapturedLine extends AnalysisLine {
+  isExact: boolean;
+}
+
+interface ActiveSearch {
+  task: SearchTask;
+  cancelled: boolean;
+  stopSent: boolean;
+  latestEval: EngineEvaluation;
+  multiPVLines: Map<number, CapturedLine>;
+  timeoutId: number | null;
+}
+
+const SCORE_CP_REGEX = /\bscore cp (-?\d+)\b/;
+const SCORE_MATE_REGEX = /\bscore mate (-?\d+)\b/;
+const SCORE_BOUND_REGEX = /\b(?:lowerbound|upperbound)\b/;
+const MULTIPV_REGEX = /\bmultipv (\d+)\b/;
+const PV_REGEX = /\bpv\s+(.+)$/;
+const BESTMOVE_REGEX = /^bestmove\s+(\S+)/;
+const UCI_LIMIT_STRENGTH_OPTION_REGEX = /^option\s+name\s+UCI_LimitStrength\b/i;
+const UCI_ELO_OPTION_REGEX =
+  /^option\s+name\s+UCI_Elo\b.*\bmin\s+(\d+)\b.*\bmax\s+(\d+)\b/i;
+
+export class Engine {
+  private readonly workerUrl: string;
+  private worker: Worker | null = null;
+  private initPromise: Promise<void> | null = null;
+  private isReady = false;
+  private destroyed = false;
+
+  private initStage: 'none' | 'uci' | 'ready' = 'none';
+  private initResolve: (() => void) | null = null;
+  private initReject: ((error: Error) => void) | null = null;
+  private initTimer: number | null = null;
+
+  private activeSearch: ActiveSearch | null = null;
+  private queuedSearch: SearchTask | null = null;
+  private pendingSkillLevel: number | null = null;
+  private pendingOptions = new Map<string, string | number | boolean>();
+  private currentMultiPV = 1;
+  private uciCapabilities: UciStrengthCapabilities = {
+    hasLimitStrength: false,
+    eloMin: null,
+    eloMax: null,
+  };
+
+  constructor(workerUrl: string = DEFAULT_WORKER_URL) {
+    this.workerUrl = workerUrl;
+  }
+
+  public init(): Promise<void> {
+    if (this.destroyed) {
+      return Promise.reject(new Error('Engine instance has been destroyed.'));
+    }
+    if (this.isReady) {
+      return Promise.resolve();
+    }
+    if (this.initPromise) {
+      return this.initPromise;
+    }
+
+    this.initPromise = new Promise<void>((resolve, reject) => {
+      this.initResolve = resolve;
+      this.initReject = reject;
+
+      try {
+        const worker = new Worker(this.workerUrl);
+        this.worker = worker;
+
+        worker.onmessage = (event: MessageEvent<unknown>) => {
+          const data = event.data;
+          if (typeof data !== 'string') return;
+          for (const rawLine of data.split(/\r?\n/)) {
+            const line = rawLine.trim();
+            if (line) {
+              this.handleLine(line);
+            }
+          }
+        };
+
+        worker.onerror = (event: ErrorEvent) => {
+          const detail = event.message || 'Failed to load Stockfish Web Worker.';
+          this.handleFatalError(new Error(detail));
+        };
+
+        worker.onmessageerror = () => {
+          this.handleFatalError(
+            new Error('Failed to decode message from Stockfish Web Worker.'),
+          );
+        };
+
+        this.initTimer = window.setTimeout(() => {
+          this.handleFatalError(
+            new Error('Timed out while initializing the Stockfish engine.'),
+          );
+        }, INIT_TIMEOUT_MS);
+
+        this.initStage = 'uci';
+        worker.postMessage('uci');
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to create Stockfish Web Worker.';
+        this.handleFatalError(new Error(message));
+      }
+    });
+
+    return this.initPromise;
+  }
+
+  public getUciCapabilities(): UciStrengthCapabilities {
+    return { ...this.uciCapabilities };
+  }
+
+  public setOption(name: string, value: string | number | boolean): void {
+    if (this.destroyed) return;
+    this.pendingOptions.set(name, value);
+
+    if (this.worker && this.isReady && !this.activeSearch) {
+      this.applyPendingOptions();
+    }
+  }
+
+  public setSkillLevel(level: number): void {
+    if (this.destroyed) return;
+    const clamped = Math.max(0, Math.min(20, Math.round(level)));
+    this.pendingSkillLevel = clamped;
+
+    if (this.worker && this.isReady && !this.activeSearch) {
+      this.applyPendingSkillLevel();
+    }
+  }
+
+  public async getBestMove(
+    fen: string,
+    movetimeMs: number,
+    options?: BestMoveOptions,
+  ): Promise<string | null> {
+    if (this.destroyed) return null;
+    if (!this.isReady) {
+      await this.init();
+    }
+    if (this.destroyed) return null;
+
+    const rawDepthCap = options?.depthCap;
+    const depthCap =
+      typeof rawDepthCap === 'number' && Number.isFinite(rawDepthCap) && rawDepthCap > 0
+        ? Math.max(1, Math.round(rawDepthCap))
+        : null;
+
+    return new Promise<string | null>((resolve) => {
+      this.enqueueSearch({
+        kind: 'bestmove',
+        fen,
+        movetimeMs: Math.max(50, Math.round(movetimeMs)),
+        depthCap,
+        resolve,
+      });
+    });
+  }
+
+  public async evaluate(
+    fen: string,
+    depth: number = 12,
+  ): Promise<EngineEvaluation | null> {
+    if (this.destroyed) return null;
+    if (!this.isReady) {
+      await this.init();
+    }
+    if (this.destroyed) return null;
+
+    return new Promise<EngineEvaluation | null>((resolve) => {
+      this.enqueueSearch({
+        kind: 'evaluate',
+        fen,
+        depth: Math.max(1, Math.round(depth)),
+        resolve,
+      });
+    });
+  }
+
+  public async analyze(
+    fen: string,
+    options: AnalyzeOptions = {},
+  ): Promise<AnalysisLine[] | null> {
+    if (this.destroyed) return null;
+    if (!this.isReady) {
+      await this.init();
+    }
+    if (this.destroyed) return null;
+
+    const depth = Math.max(1, Math.round(options.depth ?? 14));
+    const multiPV = Math.max(1, Math.round(options.multiPV ?? 3));
+
+    return new Promise<AnalysisLine[] | null>((resolve) => {
+      this.enqueueSearch({
+        kind: 'analyze',
+        fen,
+        depth,
+        multiPV,
+        timeoutMs: options.timeoutMs,
+        resolve,
+      });
+    });
+  }
+
+  public cancel(): void {
+    if (this.queuedSearch) {
+      const dropped = this.queuedSearch;
+      this.queuedSearch = null;
+      dropped.resolve(null);
+    }
+
+    if (this.activeSearch && !this.activeSearch.cancelled) {
+      this.clearSearchTimeout(this.activeSearch);
+      this.activeSearch.cancelled = true;
+      this.activeSearch.task.resolve(null);
+      if (!this.activeSearch.stopSent && this.worker) {
+        this.activeSearch.stopSent = true;
+        this.worker.postMessage('stop');
+      }
+    }
+  }
+
+  public destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.clearInitTimer();
+
+    if (this.initReject) {
+      const reject = this.initReject;
+      this.initReject = null;
+      this.initResolve = null;
+      reject(new Error('Engine destroyed before initialization completed.'));
+    }
+
+    if (this.queuedSearch) {
+      this.queuedSearch.resolve(null);
+      this.queuedSearch = null;
+    }
+
+    if (this.activeSearch) {
+      this.clearSearchTimeout(this.activeSearch);
+      if (!this.activeSearch.cancelled) {
+        this.activeSearch.cancelled = true;
+        this.activeSearch.task.resolve(null);
+      }
+      this.activeSearch = null;
+    }
+
+    if (this.worker) {
+      this.worker.onmessage = null;
+      this.worker.onerror = null;
+      this.worker.onmessageerror = null;
+      this.worker.terminate();
+      this.worker = null;
+    }
+
+    this.isReady = false;
+    this.initPromise = null;
+  }
+
+  private enqueueSearch(task: SearchTask): void {
+    if (!this.worker || this.destroyed) {
+      task.resolve(null);
+      return;
+    }
+
+    if (this.activeSearch) {
+      if (this.queuedSearch) {
+        this.queuedSearch.resolve(null);
+      }
+      this.queuedSearch = task;
+
+      if (!this.activeSearch.cancelled) {
+        this.clearSearchTimeout(this.activeSearch);
+        this.activeSearch.cancelled = true;
+        this.activeSearch.task.resolve(null);
+      }
+      if (!this.activeSearch.stopSent) {
+        this.activeSearch.stopSent = true;
+        this.worker.postMessage('stop');
+      }
+      return;
+    }
+
+    this.startSearch(task);
+  }
+
+  private startSearch(task: SearchTask): void {
+    if (!this.worker || this.destroyed) {
+      task.resolve(null);
+      return;
+    }
+
+    this.applyPendingOptions();
+    this.applyPendingSkillLevel();
+
+    const targetMultiPV = task.kind === 'analyze' ? task.multiPV : 1;
+    if (this.currentMultiPV !== targetMultiPV) {
+      this.worker.postMessage(`setoption name MultiPV value ${targetMultiPV}`);
+      this.currentMultiPV = targetMultiPV;
+    }
+
+    const search: ActiveSearch = {
+      task,
+      cancelled: false,
+      stopSent: false,
+      latestEval: { cp: 0, mate: null },
+      multiPVLines: new Map(),
+      timeoutId: null,
+    };
+
+    if (task.kind === 'analyze' && task.timeoutMs && task.timeoutMs > 0) {
+      search.timeoutId = window.setTimeout(() => {
+        if (this.activeSearch === search && !search.cancelled) {
+          search.cancelled = true;
+          search.task.resolve(null);
+          if (!search.stopSent && this.worker) {
+            search.stopSent = true;
+            this.worker.postMessage('stop');
+          }
+        }
+      }, task.timeoutMs);
+    }
+
+    this.activeSearch = search;
+
+    this.worker.postMessage(`position fen ${task.fen}`);
+    if (task.kind === 'bestmove') {
+      if (task.depthCap !== null) {
+        this.worker.postMessage(
+          `go depth ${task.depthCap} movetime ${task.movetimeMs}`,
+        );
+      } else {
+        this.worker.postMessage(`go movetime ${task.movetimeMs}`);
+      }
+    } else {
+      this.worker.postMessage(`go depth ${task.depth}`);
+    }
+  }
+
+  private applyPendingOptions(): void {
+    if (this.pendingOptions.size === 0 || !this.worker) {
+      return;
+    }
+    for (const [name, value] of this.pendingOptions.entries()) {
+      const formatted = typeof value === 'boolean' ? String(value) : `${value}`;
+      this.worker.postMessage(`setoption name ${name} value ${formatted}`);
+    }
+    this.pendingOptions.clear();
+  }
+
+  private applyPendingSkillLevel(): void {
+    if (this.pendingSkillLevel === null || !this.worker) {
+      return;
+    }
+    this.worker.postMessage(
+      `setoption name Skill Level value ${this.pendingSkillLevel}`,
+    );
+    this.pendingSkillLevel = null;
+  }
+
+  private handleLine(line: string): void {
+    if (this.initStage === 'uci') {
+      if (UCI_LIMIT_STRENGTH_OPTION_REGEX.test(line)) {
+        this.uciCapabilities.hasLimitStrength = true;
+      } else {
+        const eloMatch = UCI_ELO_OPTION_REGEX.exec(line);
+        if (eloMatch) {
+          this.uciCapabilities.eloMin = Number.parseInt(eloMatch[1], 10);
+          this.uciCapabilities.eloMax = Number.parseInt(eloMatch[2], 10);
+        }
+      }
+      if (line === 'uciok') {
+        this.initStage = 'ready';
+        this.worker?.postMessage('isready');
+      }
+      return;
+    }
+
+    if (this.initStage === 'ready' && line === 'readyok') {
+      this.initStage = 'none';
+      this.isReady = true;
+      this.clearInitTimer();
+      this.applyPendingOptions();
+      this.applyPendingSkillLevel();
+      const resolve = this.initResolve;
+      this.initResolve = null;
+      this.initReject = null;
+      resolve?.();
+      return;
+    }
+
+    if (!this.activeSearch) {
+      return;
+    }
+
+    if (!this.activeSearch.cancelled && line.startsWith('info ')) {
+      if (this.activeSearch.task.kind === 'evaluate') {
+        this.parseEvaluationLine(line, this.activeSearch);
+        return;
+      }
+      if (this.activeSearch.task.kind === 'analyze') {
+        this.parseAnalyzeLine(line, this.activeSearch);
+        return;
+      }
+    }
+
+    const bestmoveMatch = BESTMOVE_REGEX.exec(line);
+    if (bestmoveMatch) {
+      const finished = this.activeSearch;
+      this.clearSearchTimeout(finished);
+      this.activeSearch = null;
+
+      // Reset MultiPV back to 1 after an analyze() call so evaluate() works cleanly.
+      if (
+        finished.task.kind === 'analyze' &&
+        this.currentMultiPV !== 1 &&
+        this.worker &&
+        !this.destroyed
+      ) {
+        this.worker.postMessage('setoption name MultiPV value 1');
+        this.currentMultiPV = 1;
+      }
+
+      if (!finished.cancelled) {
+        if (finished.task.kind === 'bestmove') {
+          const move = bestmoveMatch[1];
+          finished.task.resolve(move && move !== '(none)' ? move : null);
+        } else if (finished.task.kind === 'evaluate') {
+          finished.task.resolve(finished.latestEval);
+        } else {
+          const lines: AnalysisLine[] = Array.from(
+            finished.multiPVLines.entries(),
+          )
+            .sort(([a], [b]) => a - b)
+            .slice(0, finished.task.multiPV)
+            .map(([, entry]) => ({
+              move: entry.move,
+              cp: entry.cp,
+              mate: entry.mate,
+              pv: entry.pv,
+            }));
+          finished.task.resolve(lines);
+        }
+      }
+
+      if (this.queuedSearch && !this.destroyed) {
+        const nextTask = this.queuedSearch;
+        this.queuedSearch = null;
+        this.startSearch(nextTask);
+      }
+    }
+  }
+
+  private parseEvaluationLine(line: string, search: ActiveSearch): void {
+    const isBound = SCORE_BOUND_REGEX.test(line);
+    const hasExistingScore =
+      search.latestEval.mate !== null || search.latestEval.cp !== 0;
+
+    if (isBound && hasExistingScore) {
+      return;
+    }
+
+    const mateMatch = SCORE_MATE_REGEX.exec(line);
+    if (mateMatch) {
+      search.latestEval = {
+        cp: null,
+        mate: Number.parseInt(mateMatch[1], 10),
+      };
+      return;
+    }
+
+    const cpMatch = SCORE_CP_REGEX.exec(line);
+    if (cpMatch) {
+      search.latestEval = {
+        cp: Number.parseInt(cpMatch[1], 10),
+        mate: null,
+      };
+    }
+  }
+
+  private parseAnalyzeLine(line: string, search: ActiveSearch): void {
+    const pvMatch = PV_REGEX.exec(line);
+    if (!pvMatch) {
+      return;
+    }
+
+    const mateMatch = SCORE_MATE_REGEX.exec(line);
+    const cpMatch = SCORE_CP_REGEX.exec(line);
+    if (!mateMatch && !cpMatch) {
+      return;
+    }
+
+    const multipvMatch = MULTIPV_REGEX.exec(line);
+    const pvIndex = multipvMatch ? Number.parseInt(multipvMatch[1], 10) : 1;
+
+    const isBound = SCORE_BOUND_REGEX.test(line);
+    const existing = search.multiPVLines.get(pvIndex);
+    if (isBound && existing?.isExact) {
+      return;
+    }
+
+    const pvMoves = pvMatch[1].trim().split(/\s+/).filter(Boolean);
+    if (pvMoves.length === 0) {
+      return;
+    }
+
+    search.multiPVLines.set(pvIndex, {
+      move: pvMoves[0],
+      cp: mateMatch ? null : Number.parseInt(cpMatch![1], 10),
+      mate: mateMatch ? Number.parseInt(mateMatch[1], 10) : null,
+      pv: pvMoves,
+      isExact: !isBound,
+    });
+  }
+
+  private handleFatalError(error: Error): void {
+    this.clearInitTimer();
+    this.isReady = false;
+    this.initPromise = null;
+
+    if (this.initReject) {
+      const reject = this.initReject;
+      this.initReject = null;
+      this.initResolve = null;
+      reject(error);
+    }
+
+    if (this.queuedSearch) {
+      this.queuedSearch.resolve(null);
+      this.queuedSearch = null;
+    }
+
+    if (this.activeSearch) {
+      this.clearSearchTimeout(this.activeSearch);
+      if (!this.activeSearch.cancelled) {
+        this.activeSearch.cancelled = true;
+        this.activeSearch.task.resolve(null);
+      }
+      this.activeSearch = null;
+    }
+  }
+
+  private clearInitTimer(): void {
+    if (this.initTimer !== null) {
+      window.clearTimeout(this.initTimer);
+      this.initTimer = null;
+    }
+  }
+
+  private clearSearchTimeout(search: ActiveSearch): void {
+    if (search.timeoutId !== null) {
+      window.clearTimeout(search.timeoutId);
+      search.timeoutId = null;
+    }
+  }
+}

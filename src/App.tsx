@@ -1,0 +1,683 @@
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { loadCoachSettings } from './coach/types';
+import type { CustomBotGameSetup } from './components/BotSetupDialog';
+import { ShortcutsDialog } from './components/ShortcutsDialog';
+import { WelcomeDialog } from './components/WelcomeDialog';
+import { loadSavedGames, type SavedGame } from './history/storage';
+import { useAppearance } from './hooks/useAppearance';
+import { hasSeenWelcome } from './hooks/welcomeState';
+import { sharedImportQueue } from './import/queue';
+import { HomeScreen, type LastUsedMode } from './screens/HomeScreen';
+import { PlayScreen } from './screens/PlayScreen';
+import { WatchScreen } from './screens/WatchScreen';
+import { WatchSetupScreen } from './screens/WatchSetupScreen';
+import type { PracticePosition } from './stats/practiceQueue';
+
+const LazyReviewScreen = lazy(() => import('./components/ReviewScreen'));
+const LazyImportScreen = lazy(() => import('./screens/ImportScreen'));
+const LazyPuzzleHomeScreen = lazy(() => import('./screens/PuzzleHomeScreen'));
+const LazyPuzzleScreen = lazy(() => import('./screens/PuzzleScreen'));
+const LazyEditorScreen = lazy(() => import('./screens/EditorScreen'));
+const LazySandboxScreen = lazy(() => import('./screens/SandboxScreen'));
+import type { PuzzleSessionConfig } from './puzzles/types';
+import {
+  loadWatchCommentarySettings,
+  saveWatchCommentarySettings,
+  type WatchCommentarySettings,
+} from './watch/commentary';
+import {
+  loadWatchDrawRules,
+  saveWatchDrawRules,
+  type WatchDrawRulesSettings,
+} from './watch/drawRules';
+import {
+  loadWatchAnalysisDepth,
+  loadWatchConfig,
+  saveWatchAnalysisDepth,
+  type WatchMatchConfig,
+} from './watch/openings';
+
+const LAST_MODE_STORAGE_KEY = 'chess-coach-last-mode-v1';
+
+type AppScreen =
+  | 'home'
+  | 'play'
+  | 'watch-setup'
+  | 'watch'
+  | 'review'
+  | 'import'
+  | 'puzzle-home'
+  | 'puzzle'
+  | 'editor'
+  | 'sandbox';
+type PlayInitialTab = 'coach' | 'history' | 'stats' | 'settings';
+
+interface ReviewSessionContext {
+  game: SavedGame;
+  autoAnalyze: boolean;
+  returnTo: 'home' | 'play' | 'watch' | 'import';
+}
+
+function loadLastUsedMode(): LastUsedMode {
+  try {
+    const raw = window.localStorage.getItem(LAST_MODE_STORAGE_KEY);
+    return raw === 'play' ||
+      raw === 'watch' ||
+      raw === 'import' ||
+      raw === 'puzzles' ||
+      raw === 'editor'
+      ? raw
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastUsedMode(
+  mode: 'play' | 'watch' | 'import' | 'puzzles' | 'editor',
+): void {
+  try {
+    window.localStorage.setItem(LAST_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export default function App() {
+  const appearance = useAppearance();
+  const [screen, setScreen] = useState<AppScreen>('home');
+  const [lastUsedMode, setLastUsedMode] = useState<LastUsedMode>(() =>
+    loadLastUsedMode(),
+  );
+  const [savedGames, setSavedGames] = useState<SavedGame[]>(() =>
+    loadSavedGames(),
+  );
+  const [watchConfig, setWatchConfig] = useState<WatchMatchConfig>(() =>
+    loadWatchConfig(),
+  );
+  const [watchAnalysisDepth, setWatchAnalysisDepth] = useState<number>(() =>
+    loadWatchAnalysisDepth(),
+  );
+  const [watchDrawRules, setWatchDrawRules] = useState<WatchDrawRulesSettings>(
+    () => loadWatchDrawRules(),
+  );
+  const [watchCommentarySettings, setWatchCommentarySettings] =
+    useState<WatchCommentarySettings>(() => loadWatchCommentarySettings());
+  const [watchSavedGame, setWatchSavedGame] = useState<SavedGame | null>(null);
+  const [watchWorkerError, setWatchWorkerError] = useState<string | null>(null);
+  const [playInitialTab, setPlayInitialTab] = useState<PlayInitialTab>('coach');
+  const [playInitialReviewGame, setPlayInitialReviewGame] =
+    useState<SavedGame | null>(null);
+  const [playInitialFromFen, setPlayInitialFromFen] = useState<string | null>(
+    null,
+  );
+  const [playInitialCustomBotSetup, setPlayInitialCustomBotSetup] =
+    useState<CustomBotGameSetup | null>(null);
+  const [playInitialPracticePositions, setPlayInitialPracticePositions] =
+    useState<PracticePosition[] | null>(null);
+  const [playSkipNewGameDialog, setPlaySkipNewGameDialog] = useState(false);
+  const [playSessionKey, setPlaySessionKey] = useState(0);
+  const [watchSessionKey, setWatchSessionKey] = useState(0);
+  const [reviewSessionKey, setReviewSessionKey] = useState(0);
+  const [puzzleInitialTheme, setPuzzleInitialTheme] = useState<string | null>(
+    null,
+  );
+  const [puzzleSessionConfig, setPuzzleSessionConfig] =
+    useState<PuzzleSessionConfig | null>(null);
+  const [puzzleSessionKey, setPuzzleSessionKey] = useState(0);
+  const [editorInitialFen, setEditorInitialFen] = useState<string | null>(null);
+  const [editorSessionKey, setEditorSessionKey] = useState(0);
+  const [sandboxStartFen, setSandboxStartFen] = useState<string | null>(null);
+  const [sandboxSessionKey, setSandboxSessionKey] = useState(0);
+  const [reviewContext, setReviewContext] =
+    useState<ReviewSessionContext | null>(null);
+  const [showWelcome, setShowWelcome] = useState<boolean>(
+    () => !hasSeenWelcome(),
+  );
+  const [showShortcuts, setShowShortcuts] = useState(false);
+
+  const refreshSavedGames = useCallback(() => {
+    setSavedGames(loadSavedGames());
+  }, []);
+
+  useEffect(() => {
+    sharedImportQueue.setHistoryUpdatedCallback(refreshSavedGames);
+    return () => {
+      sharedImportQueue.setHistoryUpdatedCallback(null);
+    };
+  }, [refreshSavedGames]);
+
+  const handleWatchAnalysisDepthChange = useCallback((depth: number) => {
+    setWatchAnalysisDepth(depth);
+    saveWatchAnalysisDepth(depth);
+  }, []);
+
+  const handleWatchDrawRulesChange = useCallback(
+    (next: WatchDrawRulesSettings) => {
+      setWatchDrawRules(next);
+      saveWatchDrawRules(next);
+    },
+    [],
+  );
+
+  const handleUpdateWatchCommentarySettings = useCallback(
+    (patch: Partial<WatchCommentarySettings>) => {
+      setWatchCommentarySettings((prev) => {
+        const next: WatchCommentarySettings = { ...prev, ...patch };
+        if (
+          patch.mode &&
+          patch.mode !== 'silent' &&
+          prev.mode === 'silent' &&
+          patch.waitForCoach === undefined
+        ) {
+          next.waitForCoach = true;
+        }
+        saveWatchCommentarySettings(next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  // Global '?' shortcut to open/close ShortcutsDialog
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isFormInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isFormInput || showWelcome) return;
+
+      if (event.key === '?') {
+        event.preventDefault();
+        setShowShortcuts((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showWelcome]);
+
+  const navigateHome = useCallback(() => {
+    refreshSavedGames();
+    setScreen('home');
+  }, [refreshSavedGames]);
+
+  const openPlayScreen = useCallback(
+    (options?: {
+      tab?: PlayInitialTab;
+      reviewGame?: SavedGame | null;
+      fromFen?: string | null;
+      customBotSetup?: CustomBotGameSetup | null;
+      practicePositions?: PracticePosition[] | null;
+      skipDialog?: boolean;
+      recordLastUsed?: boolean;
+    }) => {
+      if (options?.recordLastUsed !== false) {
+        saveLastUsedMode('play');
+        setLastUsedMode('play');
+      }
+      setPlayInitialTab(options?.tab ?? 'coach');
+      setPlayInitialReviewGame(options?.reviewGame ?? null);
+      setPlayInitialFromFen(options?.fromFen ?? null);
+      setPlayInitialCustomBotSetup(options?.customBotSetup ?? null);
+      setPlayInitialPracticePositions(options?.practicePositions ?? null);
+      setPlaySkipNewGameDialog(Boolean(options?.skipDialog));
+      setPlaySessionKey((prev) => prev + 1);
+      setScreen('play');
+    },
+    [],
+  );
+
+  const openInteractiveReview = useCallback(
+    (
+      game: SavedGame,
+      options?: {
+        autoAnalyze?: boolean;
+        returnTo?: 'home' | 'play' | 'watch' | 'import';
+      },
+    ) => {
+      setReviewContext({
+        game,
+        autoAnalyze: Boolean(options?.autoAnalyze),
+        returnTo: options?.returnTo ?? 'home',
+      });
+      setReviewSessionKey((prev) => prev + 1);
+      setScreen('review');
+    },
+    [],
+  );
+
+  const openImportScreen = useCallback(() => {
+    saveLastUsedMode('import');
+    setLastUsedMode('import');
+    refreshSavedGames();
+    setScreen('import');
+  }, [refreshSavedGames]);
+
+  const openPuzzleHome = useCallback((initialTheme?: string | null) => {
+    saveLastUsedMode('puzzles');
+    setLastUsedMode('puzzles');
+    setPuzzleInitialTheme(initialTheme ?? null);
+    setScreen('puzzle-home');
+  }, []);
+
+  const startPuzzleSession = useCallback((config: PuzzleSessionConfig) => {
+    saveLastUsedMode('puzzles');
+    setLastUsedMode('puzzles');
+    setPuzzleSessionConfig(config);
+    setPuzzleSessionKey((prev) => prev + 1);
+    setScreen('puzzle');
+  }, []);
+
+  const openEditorScreen = useCallback((initialFen?: string | null) => {
+    saveLastUsedMode('editor');
+    setLastUsedMode('editor');
+    setEditorInitialFen(initialFen ?? null);
+    setEditorSessionKey((prev) => prev + 1);
+    setScreen('editor');
+  }, []);
+
+  const openSandboxScreen = useCallback((fen: string) => {
+    setSandboxStartFen(fen);
+    setSandboxSessionKey((prev) => prev + 1);
+    setScreen('sandbox');
+  }, []);
+
+  const startCustomBotGame = useCallback(
+    (setup: CustomBotGameSetup) => {
+      openPlayScreen({
+        tab: 'coach',
+        customBotSetup: setup,
+        skipDialog: true,
+        recordLastUsed: true,
+      });
+    },
+    [openPlayScreen],
+  );
+
+  const openWatchSetupWithFen = useCallback((fen: string) => {
+    const base = loadWatchConfig();
+    setWatchConfig({
+      ...base,
+      openingMode: 'custom-fen',
+      customFen: fen,
+    });
+    setWatchSavedGame(null);
+    setWatchWorkerError(null);
+    setScreen('watch-setup');
+  }, []);
+
+  const handleReanalyzeGame = useCallback(
+    (saved: SavedGame) => {
+      const depth = loadCoachSettings().analysisDepth;
+      sharedImportQueue.enqueue([saved], {
+        depth,
+        forceReanalyze: true,
+        onGameFinished: () => {
+          refreshSavedGames();
+        },
+      });
+    },
+    [refreshSavedGames],
+  );
+
+  const openWatchSetup = useCallback((workerError?: string) => {
+    setWatchConfig(loadWatchConfig());
+    setWatchSavedGame(null);
+    setWatchWorkerError(workerError ?? null);
+    setScreen('watch-setup');
+  }, []);
+
+  const startWatchMatch = useCallback((config: WatchMatchConfig) => {
+    saveLastUsedMode('watch');
+    setLastUsedMode('watch');
+    setWatchConfig(config);
+    setWatchSavedGame(null);
+    setWatchWorkerError(null);
+    setWatchSessionKey((prev) => prev + 1);
+    setScreen('watch');
+  }, []);
+
+  const openSavedWatchMatch = useCallback((saved: SavedGame) => {
+    setWatchSavedGame(saved);
+    setWatchWorkerError(null);
+    setWatchSessionKey((prev) => prev + 1);
+    setScreen('watch');
+  }, []);
+
+  const lastSavedGame = savedGames[0] ?? null;
+
+  return (
+    <>
+      {screen === 'home' && (
+        <HomeScreen
+          lastUsedMode={lastUsedMode}
+          lastSavedGame={lastSavedGame}
+          savedGamesCount={savedGames.length}
+          theme={appearance.theme}
+          onToggleTheme={appearance.toggleTheme}
+          onOpenShortcuts={() => setShowShortcuts(true)}
+          onChoosePlay={() => openPlayScreen({ tab: 'coach', skipDialog: false })}
+          onChooseWatch={() => openWatchSetup()}
+          onChooseImport={openImportScreen}
+          onChoosePuzzles={() => openPuzzleHome()}
+          onChooseEditor={() => openEditorScreen()}
+          onOpenLastReview={() => {
+            if (!lastSavedGame) return;
+            openInteractiveReview(lastSavedGame, { returnTo: 'home' });
+          }}
+          onOpenHistory={() =>
+            openPlayScreen({
+              tab: 'history',
+              skipDialog: true,
+              recordLastUsed: false,
+            })
+          }
+          onOpenStats={() =>
+            openPlayScreen({
+              tab: 'stats',
+              skipDialog: true,
+              recordLastUsed: false,
+            })
+          }
+          onOpenSettings={() =>
+            openPlayScreen({
+              tab: 'settings',
+              skipDialog: true,
+              recordLastUsed: false,
+            })
+          }
+        />
+      )}
+
+      {screen === 'play' && (
+        <PlayScreen
+          key={playSessionKey}
+          initialSideTab={playInitialTab}
+          initialReviewGame={playInitialReviewGame}
+          initialPlayFromFen={playInitialFromFen}
+          initialCustomBotSetup={playInitialCustomBotSetup}
+          initialPracticePositions={playInitialPracticePositions}
+          skipInitialNewGameDialog={playSkipNewGameDialog}
+          theme={appearance.theme}
+          boardTheme={appearance.boardTheme}
+          onToggleTheme={appearance.toggleTheme}
+          onUpdateAppearance={appearance.updateAppearance}
+          watchAnalysisDepth={watchAnalysisDepth}
+          onWatchAnalysisDepthChange={handleWatchAnalysisDepthChange}
+          watchDrawRules={watchDrawRules}
+          onWatchDrawRulesChange={handleWatchDrawRulesChange}
+          watchCommentarySettings={watchCommentarySettings}
+          onUpdateWatchCommentarySettings={handleUpdateWatchCommentarySettings}
+          showWelcome={showWelcome}
+          showShortcuts={showShortcuts}
+          onShowWelcome={() => setShowWelcome(true)}
+          onOpenShortcuts={() => setShowShortcuts(true)}
+          onGoHome={navigateHome}
+          onOpenImport={openImportScreen}
+          onOpenPuzzles={openPuzzleHome}
+          onOpenEditor={openEditorScreen}
+          onReanalyzeGame={handleReanalyzeGame}
+          onOpenWatchReview={openSavedWatchMatch}
+          onOpenInteractiveReview={(saved, opts) =>
+            openInteractiveReview(saved, {
+              autoAnalyze: opts?.autoAnalyze,
+              returnTo: 'play',
+            })
+          }
+          onGamesChanged={refreshSavedGames}
+        />
+      )}
+
+      {screen === 'watch-setup' && (
+        <WatchSetupScreen
+          initialConfig={watchConfig}
+          drawRules={watchDrawRules}
+          onDrawRulesChange={handleWatchDrawRulesChange}
+          workerError={watchWorkerError}
+          onDismissWorkerError={() => setWatchWorkerError(null)}
+          theme={appearance.theme}
+          onToggleTheme={appearance.toggleTheme}
+          onOpenShortcuts={() => setShowShortcuts(true)}
+          onGoHome={navigateHome}
+          onOpenPuzzles={() => openPuzzleHome()}
+          onOpenEditor={() => openEditorScreen()}
+          onStartMatch={startWatchMatch}
+        />
+      )}
+
+      {screen === 'watch' && (
+        <WatchScreen
+          key={watchSessionKey}
+          initialConfig={watchConfig}
+          savedWatchGame={watchSavedGame}
+          watchAnalysisDepth={watchAnalysisDepth}
+          onWatchAnalysisDepthChange={handleWatchAnalysisDepthChange}
+          watchDrawRules={watchDrawRules}
+          onWatchDrawRulesChange={handleWatchDrawRulesChange}
+          watchCommentarySettings={watchCommentarySettings}
+          onUpdateWatchCommentarySettings={handleUpdateWatchCommentarySettings}
+          theme={appearance.theme}
+          boardTheme={appearance.boardTheme}
+          onToggleTheme={appearance.toggleTheme}
+          onUpdateAppearance={appearance.updateAppearance}
+          showShortcuts={showShortcuts}
+          onShowWelcome={() => setShowWelcome(true)}
+          onOpenShortcuts={() => setShowShortcuts(true)}
+          onGoHome={navigateHome}
+          onOpenImport={openImportScreen}
+          onOpenPuzzles={openPuzzleHome}
+          onOpenEditor={openEditorScreen}
+          onReanalyzeGame={handleReanalyzeGame}
+          onOpenSetup={openWatchSetup}
+          onOpenInteractiveReview={(saved, opts) =>
+            openInteractiveReview(saved, {
+              autoAnalyze: opts?.autoAnalyze,
+              returnTo: 'watch',
+            })
+          }
+          onOpenSavedWatch={openSavedWatchMatch}
+          onPlayFromHere={(fen) =>
+            openPlayScreen({
+              tab: 'coach',
+              fromFen: fen,
+              skipDialog: false,
+              recordLastUsed: true,
+            })
+          }
+          onStartNewPlayGame={() =>
+            openPlayScreen({ tab: 'coach', skipDialog: false })
+          }
+          onGamesChanged={refreshSavedGames}
+        />
+      )}
+
+      {screen === 'review' && reviewContext && (
+        <Suspense
+          fallback={
+            <div className="tab-loading-state" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading interactive review…</span>
+            </div>
+          }
+        >
+          <LazyReviewScreen
+            key={reviewSessionKey}
+            savedGame={reviewContext.game}
+            autoAnalyze={reviewContext.autoAnalyze}
+            theme={appearance.theme}
+            boardTheme={appearance.boardTheme}
+            onToggleTheme={appearance.toggleTheme}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onGoHome={navigateHome}
+            onExitReview={() => {
+              refreshSavedGames();
+              if (reviewContext.returnTo === 'play') {
+                openPlayScreen({
+                  tab: 'history',
+                  skipDialog: true,
+                  recordLastUsed: false,
+                });
+              } else if (reviewContext.returnTo === 'watch') {
+                openSavedWatchMatch(reviewContext.game);
+              } else if (reviewContext.returnTo === 'import') {
+                setScreen('import');
+              } else {
+                navigateHome();
+              }
+            }}
+            onStartPracticeFromGame={(positions) => {
+              openPlayScreen({
+                tab: 'coach',
+                practicePositions: positions,
+                skipDialog: true,
+                recordLastUsed: false,
+              });
+            }}
+            onStartNewGame={() => {
+              openPlayScreen({ tab: 'coach', skipDialog: false });
+            }}
+            onEditPosition={(fen) => openEditorScreen(fen)}
+            onGamesChanged={refreshSavedGames}
+          />
+        </Suspense>
+      )}
+
+      {screen === 'import' && (
+        <Suspense
+          fallback={
+            <div className="tab-loading-state" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading import screen…</span>
+            </div>
+          }
+        >
+          <LazyImportScreen
+            theme={appearance.theme}
+            onToggleTheme={appearance.toggleTheme}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onGoHome={navigateHome}
+            onOpenPuzzles={() => openPuzzleHome()}
+            onOpenEditor={() => openEditorScreen()}
+            onOpenHistory={() =>
+              openPlayScreen({
+                tab: 'history',
+                skipDialog: true,
+                recordLastUsed: false,
+              })
+            }
+            onOpenImportedReview={(saved) =>
+              openInteractiveReview(saved, { returnTo: 'import' })
+            }
+            onGamesChanged={refreshSavedGames}
+          />
+        </Suspense>
+      )}
+
+      {screen === 'puzzle-home' && (
+        <Suspense
+          fallback={
+            <div className="tab-loading-state" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading puzzles…</span>
+            </div>
+          }
+        >
+          <LazyPuzzleHomeScreen
+            initialTheme={puzzleInitialTheme}
+            theme={appearance.theme}
+            onToggleTheme={appearance.toggleTheme}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onGoHome={navigateHome}
+            onOpenEditor={() => openEditorScreen()}
+            onStartSession={startPuzzleSession}
+          />
+        </Suspense>
+      )}
+
+      {screen === 'puzzle' && puzzleSessionConfig && (
+        <Suspense
+          fallback={
+            <div className="tab-loading-state" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading puzzle board…</span>
+            </div>
+          }
+        >
+          <LazyPuzzleScreen
+            key={puzzleSessionKey}
+            config={puzzleSessionConfig}
+            theme={appearance.theme}
+            boardTheme={appearance.boardTheme}
+            onToggleTheme={appearance.toggleTheme}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onGoHome={navigateHome}
+            onBackToPuzzleHome={() => openPuzzleHome()}
+            onStartNewConfig={startPuzzleSession}
+            onEditPosition={(fen) => openEditorScreen(fen)}
+          />
+        </Suspense>
+      )}
+
+      {screen === 'editor' && (
+        <Suspense
+          fallback={
+            <div className="tab-loading-state" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading board editor…</span>
+            </div>
+          }
+        >
+          <LazyEditorScreen
+            key={editorSessionKey}
+            initialFen={editorInitialFen}
+            theme={appearance.theme}
+            onToggleTheme={appearance.toggleTheme}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onGoHome={navigateHome}
+            onOpenPuzzles={() => openPuzzleHome()}
+            onStartSandbox={openSandboxScreen}
+            onStartBotGame={startCustomBotGame}
+            onStartWatchFromFen={openWatchSetupWithFen}
+          />
+        </Suspense>
+      )}
+
+      {screen === 'sandbox' && sandboxStartFen && (
+        <Suspense
+          fallback={
+            <div className="tab-loading-state" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading sandbox board…</span>
+            </div>
+          }
+        >
+          <LazySandboxScreen
+            key={sandboxSessionKey}
+            startFen={sandboxStartFen}
+            theme={appearance.theme}
+            onToggleTheme={appearance.toggleTheme}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onGoHome={navigateHome}
+            onOpenPuzzles={() => openPuzzleHome()}
+            onEditPosition={(fen) => openEditorScreen(fen)}
+            onContinueVsBot={startCustomBotGame}
+            onReviewGame={(saved) =>
+              openInteractiveReview(saved, { returnTo: 'home' })
+            }
+            onGamesChanged={refreshSavedGames}
+          />
+        </Suspense>
+      )}
+
+      {showWelcome && <WelcomeDialog onClose={() => setShowWelcome(false)} />}
+
+      {showShortcuts && (
+        <ShortcutsDialog onClose={() => setShowShortcuts(false)} />
+      )}
+    </>
+  );
+}
