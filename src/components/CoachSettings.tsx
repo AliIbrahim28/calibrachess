@@ -30,6 +30,7 @@ import {
   MAX_WATCH_ANALYSIS_DEPTH,
   MIN_WATCH_ANALYSIS_DEPTH,
 } from '../watch/openings';
+import { BoardPicker } from './settings/BoardPicker';
 
 const RANK_SOUND_ITEMS: { rank: MoveClass; label: string }[] = [
   { rank: 'great', label: 'Great' },
@@ -484,24 +485,13 @@ export function CoachSettings({
           </div>
         </div>
 
-        <div className="setting-row">
-          <span className="setting-row__label">Board theme</span>
-          <div className="segmented segmented--three">
-            {(['wood', 'green', 'slate'] as BoardTheme[]).map((bt) => (
-              <button
-                key={bt}
-                type="button"
-                className={`segmented__btn ${
-                  boardTheme === bt ? 'segmented__btn--active' : ''
-                }`}
-                aria-pressed={boardTheme === bt}
-                onClick={() => onBoardThemeChange(bt)}
-              >
-                {bt[0].toUpperCase() + bt.slice(1)}
-              </button>
-            ))}
-          </div>
-        </div>
+        <BoardPicker
+
+          boardTheme={boardTheme}
+
+          onBoardThemeChange={onBoardThemeChange}
+
+        />
 
         <div className="setting-row">
           <span className="setting-row__label">Eval bar style</span>

@@ -1,5 +1,5 @@
 import type { Color, PieceSymbol } from 'chess.js';
-import { defaultPieces } from 'react-chessboard';
+import { usePieceRenderers } from '../../pieces/pieceSet';
 
 export type PlungerState = 'on' | 'thinking' | 'off';
 
@@ -38,6 +38,7 @@ export function PlayerStrip({
   plunger,
   plungerLabel,
 }: PlayerStripProps) {
+  const pieces = usePieceRenderers();
   const capturedColor: Color = side === 'w' ? 'b' : 'w';
   const capturedLabel =
     capturedPieces.length > 0
@@ -60,7 +61,7 @@ export function PlayerStrip({
       <span className="pstrip__caps" aria-label={capturedLabel}>
         {capturedPieces.map((piece, index) => {
           const key = `${capturedColor}${piece.toUpperCase()}`;
-          const PieceRenderer = defaultPieces[key];
+          const PieceRenderer = pieces[key];
           return (
             <span key={`${key}-${index}`} className="pstrip__cap" aria-hidden="true">
               {PieceRenderer ? (

@@ -4,6 +4,7 @@ import { getStrengthLabel } from '../engine/types';
 import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
 import { useVoiceChannels } from '../voice/voiceStore';
 import { Icon } from './Icons';
+import { BoardPicker } from './settings/BoardPicker';
 
 interface HeaderProps {
   statusMessage: string;
@@ -405,24 +406,15 @@ export function Header({
                   </div>
                 </div>
 
-                <div className="setting-row">
-                  <span className="setting-row__label">Board</span>
-                  <div className="segmented segmented--three">
-                    {(['wood', 'green', 'slate'] as BoardTheme[]).map((bt) => (
-                      <button
-                        key={bt}
-                        type="button"
-                        className={`segmented__btn ${
-                          boardTheme === bt ? 'segmented__btn--active' : ''
-                        }`}
-                        aria-pressed={boardTheme === bt}
-                        onClick={() => onBoardThemeChange(bt)}
-                      >
-                        {bt[0].toUpperCase() + bt.slice(1)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <BoardPicker
+
+                  boardTheme={boardTheme}
+
+                  onBoardThemeChange={onBoardThemeChange}
+
+                  compact
+
+                />
 
                 <div className="setting-row">
                   <label

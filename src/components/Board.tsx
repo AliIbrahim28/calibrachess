@@ -17,6 +17,7 @@ import type { MoveClass } from '../analysis/types';
 import type { LessonStep } from '../coach/lessons';
 import type { BoardOrientation, LastMove, LegalTarget } from '../game/types';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { usePieceRenderers } from '../pieces/pieceSet';
 import { Icon } from './Icons';
 import { LessonOverlay } from './LessonOverlay';
 import { MoveBadge } from './MoveBadge';
@@ -87,6 +88,7 @@ export function Board({
 }: BoardProps) {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
+  const pieces = usePieceRenderers();
   const [measuredSize, setMeasuredSize] = useState(0);
 
   useEffect(() => {
@@ -209,6 +211,7 @@ export function Board({
     () => ({
       id: 'chess-coach-board',
       position: fen,
+      pieces,
       boardOrientation,
       squareStyles,
       arrows: themedArrows,
@@ -221,21 +224,21 @@ export function Board({
       darkSquareStyle: { backgroundColor: 'var(--board-dark)' },
       lightSquareNotationStyle: {
         color: 'var(--board-coord-light)',
-        fontWeight: 600,
+        fontWeight: 700,
         fontSize: '10px',
       },
       darkSquareNotationStyle: {
         color: 'var(--board-coord-dark)',
-        fontWeight: 600,
+        fontWeight: 700,
         fontSize: '10px',
       },
       dropSquareStyle: {
         boxShadow: 'inset 0 0 0 2px var(--sq-drop-ring)',
       },
       boardStyle: {
-        borderRadius: 'var(--radius-sm)',
+        borderRadius: 'var(--board-radius)',
         overflow: 'hidden',
-        border: '1px solid var(--border-strong)',
+        boxShadow: 'var(--board-case)',
       },
       squareRenderer,
       canDragPiece: ({ square }) => canDragPiece(square as Square | null),
@@ -252,6 +255,7 @@ export function Board({
       onPieceDragStart,
       onPieceDrop,
       onSquareClick,
+      pieces,
       prefersReducedMotion,
       squareRenderer,
       squareStyles,

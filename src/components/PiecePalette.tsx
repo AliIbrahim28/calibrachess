@@ -1,5 +1,5 @@
 import type { Color, PieceSymbol, Square } from 'chess.js';
-import { defaultPieces } from 'react-chessboard';
+import { usePieceRenderers } from '../pieces/pieceSet';
 import { FILES, parseFenStrict, RANKS } from '../editor/fen';
 import { Icon } from './Icons';
 
@@ -32,8 +32,9 @@ export function PieceSvg({
   type: PieceSymbol;
   size?: number | string;
 }) {
+  const pieces = usePieceRenderers();
   const key = `${color}${type.toUpperCase()}`;
-  const Renderer = defaultPieces[key];
+  const Renderer = pieces[key];
   if (!Renderer) return null;
   return (
     <Renderer

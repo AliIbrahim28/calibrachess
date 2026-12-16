@@ -48,7 +48,7 @@
   --ivory-hover: #f7eedb;
   --case: #3a2618;
   --case-dark: #110a06;
-  --inlay: #c9b48e;
+  --inlay: #efe4cd;
   --ink-red: #f0634d;
   --ink-red-text: #f0634d;
   --threat: #e8543f;
@@ -119,7 +119,7 @@
   --ivory-hover: #4a321f;
   --case: #5a3c27;
   --case-dark: #2a1a10;
-  --inlay: #e8d9b8;
+  --inlay: #efe4cd;
   --ink-red: #c8381f;
   /* ink-red as text needs to be a touch darker on Day to clear 4.5:1 */
   --ink-red-text: #b0321b;
@@ -281,27 +281,58 @@
   --bottom-nav-h: 52px;
 }
 
-/* Board Themes */
+/* Board themes. A swatch can scope one theme with data-board-swatch. */
 :root,
-:root[data-board-theme='wood'] {
+:root[data-board-theme='claret'],
+[data-board-swatch='claret'] {
+  --board-light: #c4b5ba;
+  --board-dark: #a0606d;
+  --board-coord-light: #5a2d38;
+  --board-coord-dark: #ffffff;
+  --sq-last-move: rgba(240, 214, 140, 0.55);
+}
+
+:root[data-board-theme='wood'],
+[data-board-swatch='wood'] {
   --board-light: #e4d4b7;
   --board-dark: #8a6040;
   --board-coord-light: #6a4529;
   --board-coord-dark: #fbf4e6;
 }
 
-:root[data-board-theme='green'] {
+:root[data-board-theme='green'],
+[data-board-swatch='green'] {
   --board-light: #e5e2d3;
   --board-dark: #5a7058;
   --board-coord-light: #526a51;
   --board-coord-dark: #f7f9f2;
 }
 
-:root[data-board-theme='slate'] {
+:root[data-board-theme='slate'],
+[data-board-swatch='slate'] {
   --board-light: #d7dce0;
   --board-dark: #5c6a79;
   --board-coord-light: #52606b;
   --board-coord-dark: #f4f7fa;
+}
+
+/* The walnut case: ivory inlay, the case, its dark edge and one soft shadow.
+   Drawn with box-shadow so the board box itself never changes size. */
+:root {
+  --board-radius: 6px;
+  --board-case: 0 0 0 2px var(--inlay), 0 0 0 9px var(--case),
+    0 0 0 10px var(--case-dark), var(--shadow-soft);
+}
+
+@media (max-width: 899px) {
+  :root {
+    --board-case: 0 0 0 2px var(--inlay), 0 0 0 5px var(--case),
+      0 0 0 6px var(--case-dark);
+  }
+}
+
+:root[data-piece-faces='off'] .pebble-eyes {
+  display: none;
 }
 
 *,

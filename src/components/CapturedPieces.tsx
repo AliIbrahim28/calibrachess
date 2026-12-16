@@ -1,5 +1,5 @@
 import type { Color, PieceSymbol } from 'chess.js';
-import { defaultPieces } from 'react-chessboard';
+import { usePieceRenderers } from '../pieces/pieceSet';
 
 interface CapturedPiecesProps {
   side: Color;
@@ -29,6 +29,7 @@ export function CapturedPieces({
   isActiveTurn,
   isThinking = false,
 }: CapturedPiecesProps) {
+  const pieces = usePieceRenderers();
   const capturedColor: Color = side === 'w' ? 'b' : 'w';
   const sideLabel = displayName || (side === 'w' ? 'White' : 'Black');
 
@@ -61,7 +62,7 @@ export function CapturedPieces({
           <ul className="captured-tray__list">
             {capturedPieces.map((piece, index) => {
               const key = `${capturedColor}${piece.toUpperCase()}`;
-              const PieceRenderer = defaultPieces[key];
+              const PieceRenderer = pieces[key];
               return (
                 <li
                   key={`${key}-${index}`}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Color } from 'chess.js';
-import { defaultPieces } from 'react-chessboard';
+import { usePieceRenderers } from '../pieces/pieceSet';
 import { getStrengthLabel } from '../engine/types';
 
 interface NewGameDialogProps {
@@ -22,6 +22,7 @@ export function NewGameDialog({
   onStartGame,
   onClose,
 }: NewGameDialogProps) {
+  const pieces = usePieceRenderers();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const pickedRef = useRef(false);
 
@@ -90,8 +91,8 @@ export function NewGameDialog({
     onStartGame(color);
   };
 
-  const WhiteKing = defaultPieces.wK;
-  const BlackKing = defaultPieces.bK;
+  const WhiteKing = pieces.wK;
+  const BlackKing = pieces.bK;
 
   return (
     <dialog

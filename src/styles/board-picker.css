@@ -1,0 +1,110 @@
+/* Board, piece set and piece faces picker (Settings and quick settings). */
+.board-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.board-picker__preview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: 168px;
+  aspect-ratio: 1;
+  margin: var(--space-2) auto var(--space-3);
+  border-radius: var(--board-radius);
+  overflow: hidden;
+  box-shadow: var(--board-case);
+}
+
+.board-picker__sq {
+  display: block;
+}
+
+.board-picker__sq--light {
+  background: var(--board-light);
+}
+
+.board-picker__sq--dark {
+  background: var(--board-dark);
+}
+
+.board-picker__sq svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.board-picker__row {
+  align-items: flex-start;
+}
+
+.board-picker__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.board-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-hover) ease, color var(--dur-hover) ease;
+}
+
+.board-swatch:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.board-swatch--active {
+  color: var(--text);
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.board-swatch__squares {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--case-dark);
+}
+
+.board-swatch__squares span:nth-child(1),
+.board-swatch__squares span:nth-child(4) {
+  background: var(--board-light);
+}
+
+.board-swatch__squares span:nth-child(2),
+.board-swatch__squares span:nth-child(3) {
+  background: var(--board-dark);
+}
+
+.board-swatch:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.board-picker--compact .board-swatch__squares {
+  width: 26px;
+  height: 26px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-swatch {
+    transition: none;
+  }
+}
