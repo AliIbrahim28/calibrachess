@@ -60,8 +60,6 @@ interface CoachSettingsProps {
     patch: Partial<Omit<SoundSettings, 'ranks'>>,
   ) => void;
   onToggleRankSound: (rank: MoveClass) => void;
-  showDebug: boolean;
-  onToggleDebug: () => void;
   onUpdate: (patch: Partial<CoachSettingsType>) => void;
   onTestVoice: () => void;
   gemini: UseGeminiStatusResult;
@@ -100,8 +98,6 @@ export function CoachSettings({
   soundSettings,
   onUpdateSoundSettings,
   onToggleRankSound,
-  showDebug,
-  onToggleDebug,
   onUpdate,
   onTestVoice,
   gemini,
@@ -713,35 +709,6 @@ export function CoachSettings({
       {/* Debug & Legend */}
       <div className="settings-section">
         <h3 className="settings-section__title">Diagnostics</h3>
-        <div className="setting-row">
-          <span className="setting-row__label">Show debug metrics</span>
-          <div className="segmented">
-            <button
-              type="button"
-              className={`segmented__btn ${
-                showDebug ? 'segmented__btn--active' : ''
-              }`}
-              aria-pressed={showDebug}
-              onClick={() => {
-                if (!showDebug) onToggleDebug();
-              }}
-            >
-              ON
-            </button>
-            <button
-              type="button"
-              className={`segmented__btn ${
-                !showDebug ? 'segmented__btn--active' : ''
-              }`}
-              aria-pressed={!showDebug}
-              onClick={() => {
-                if (showDebug) onToggleDebug();
-              }}
-            >
-              OFF
-            </button>
-          </div>
-        </div>
 
         <ClassLegend />
       </div>

@@ -301,7 +301,6 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   const [boardOrientation, setBoardOrientation] =
     useState<BoardOrientation>('white');
   const [showEvalBar, setShowEvalBar] = useState(true);
-  const [showDebug, setShowDebug] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isGameOverDismissed, setIsGameOverDismissed] = useState(false);
 
@@ -523,30 +522,15 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     return Array.from(seen.values());
   }, [canPlayerMove, liveFen, selectedSquare]);
 
-  // Determine which player move's classification to show on the board and in LastMoveCard.
-  const {
-    boardBadgeSquare,
-    boardBadgeRecord,
-    activeCardMove,
-    activeCardRecord,
-    isActiveCardAnalyzing,
-    isActiveCardUnclassified,
-  } = useMemo<{
+  // Determine which player move's classification badge to show on the board.
+  const { boardBadgeSquare, boardBadgeRecord } = useMemo<{
     boardBadgeSquare: Square | null;
     boardBadgeRecord: ClassifiedMoveRecord | null;
-    activeCardMove: MoveRecord | null;
-    activeCardRecord: ClassifiedMoveRecord | null;
-    isActiveCardAnalyzing: boolean;
-    isActiveCardUnclassified: boolean;
   }>(() => {
     if (clampedViewIndex === 0 || coach.linePreview || lessonPreviewFen) {
       return {
         boardBadgeSquare: null,
         boardBadgeRecord: null,
-        activeCardMove: null,
-        activeCardRecord: null,
-        isActiveCardAnalyzing: false,
-        isActiveCardUnclassified: false,
       };
     }
 
@@ -569,37 +553,13 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       ? (analysis.recordsByPly[badgeTargetMove.ply] ?? null)
       : null;
 
-    const cardMove = isLive
-      ? latestPlayerMoveUpToView
-      : viewedMove?.color === playerColor
-        ? viewedMove
-        : latestPlayerMoveUpToView;
-
-    const cardRecord = cardMove
-      ? (analysis.recordsByPly[cardMove.ply] ?? null)
-      : null;
-
-    const isAnalyzing = cardMove
-      ? analysis.analyzingPlies.includes(cardMove.ply)
-      : false;
-
-    const isUnclassified = cardMove
-      ? analysis.unclassifiedPlies.includes(cardMove.ply)
-      : false;
-
     return {
       boardBadgeSquare:
         badgeRecord && badgeTargetMove ? badgeTargetMove.to : null,
       boardBadgeRecord: badgeRecord,
-      activeCardMove: cardMove,
-      activeCardRecord: cardRecord,
-      isActiveCardAnalyzing: isAnalyzing,
-      isActiveCardUnclassified: isUnclassified,
     };
   }, [
-    analysis.analyzingPlies,
     analysis.recordsByPly,
-    analysis.unclassifiedPlies,
     clampedViewIndex,
     coach.linePreview,
     history,
@@ -1551,10 +1511,6 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     setShowEvalBar((prev) => !prev);
   }, []);
 
-  const toggleDebug = useCallback(() => {
-    setShowDebug((prev) => !prev);
-  }, []);
-
   const goToMove = useCallback(
     (ply: number) => {
       stopLesson();
@@ -1656,12 +1612,6 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     unclassifiedPlies: analysis.unclassifiedPlies,
     boardBadgeSquare,
     boardBadgeRecord,
-    activeCardMove,
-    activeCardRecord,
-    isActiveCardAnalyzing,
-    isActiveCardUnclassified,
-    showDebug,
-    toggleDebug,
 
     // Coach state & actions
     coach,

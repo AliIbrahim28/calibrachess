@@ -801,11 +801,6 @@ export function CoachPanel({
         />
         <div className="coach-dock">
           {reviewCards}
-          {warningActions && (
-            <div className="coach-section coach-dock__warning">
-              {warningActions}
-            </div>
-          )}
           {liveGuidance}
         </div>
       </div>

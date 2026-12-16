@@ -9,7 +9,6 @@ import {
 } from 'react';
 import { Board } from '../components/Board';
 import type { CustomBotGameSetup } from '../components/BotSetupDialog';
-import { CapturedPieces } from '../components/CapturedPieces';
 import { CoachPanel } from '../components/CoachPanel';
 import { useCoachFeed } from '../components/coachFeed/useCoachFeed';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -18,7 +17,12 @@ import { EvalBar } from '../components/EvalBar';
 import { GameOverOverlay } from '../components/GameOverOverlay';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icons';
-import { LastMoveCard } from '../components/LastMoveCard';
+import { BoardActionDock } from '../components/play/BoardActionDock';
+import {
+  PlayerStrip,
+  type PlungerState,
+} from '../components/play/PlayerStrip';
+import { WarningActions } from '../components/WarningBanner';
 import { LessonControls } from '../components/LessonControls';
 import { MoveList } from '../components/MoveList';
 import { NewGameDialog } from '../components/NewGameDialog';
@@ -26,6 +30,7 @@ import { PromotionDialog } from '../components/PromotionDialog';
 import { SidePanel, type SideTabDefinition } from '../components/SidePanel';
 import { computeAverageAccuracy } from '../coach/explain';
 import { useChessGame } from '../game/useChessGame';
+import { useStillBoardSize } from '../hooks/useStillBoardSize';
 import { detectOpeningName } from '../history/openings';
 import {
   createSavedGameId,
@@ -150,7 +155,8 @@ export function PlayScreen({
   const [pendingConfirm, setPendingConfirm] =
     useState<PendingConfirmAction | null>(null);
   const boardStageRef = useRef<HTMLDivElement | null>(null);
-  const [boardSizePx, setBoardSizePx] = useState<number>(480);
+  const boardColumnRef = useRef<HTMLElement | null>(null);
+  const boardSizePx = useStillBoardSize(boardColumnRef, game.showEvalBar);
   const loadedInitialReviewRef = useRef(false);
   const loadedInitialPracticeRef = useRef(false);
   const loadedInitialBotSetupRef = useRef(false);
@@ -268,10 +274,11 @@ export function PlayScreen({
 
   // Refresh local History tab state whenever background import analysis updates a game
   const importQueueState = useImportQueue();
+  const { refreshFromStorage: refreshHistoryFromStorage } = gameHistory;
   useEffect(() => {
-    gameHistory.refreshFromStorage();
+    refreshHistoryFromStorage();
   }, [
-    gameHistory,
+    refreshHistoryFromStorage,
     importQueueState.completedGamesInBatch,
     importQueueState.doneMoves,
   ]);
@@ -285,43 +292,6 @@ export function PlayScreen({
     return gameHistory.games.find((g) => g.id === activeSavedGameId) ?? null;
   }, [activeSavedGameId, gameHistory.games]);
 
-  useEffect(() => {
-    const stage = boardStageRef.current;
-    if (!stage) return;
-
-    const computeSize = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const evalAllowance = game.showEvalBar ? 34 : 0;
-      const availW = Math.max(200, stage.clientWidth - evalAllowance);
-
-      if (vw < 600) {
-        const maxBoardH = Math.max(200, Math.floor(vh * 0.37));
-        setBoardSizePx(Math.floor(Math.min(availW, maxBoardH)));
-      } else if (vw < 900) {
-        const maxBoardH = Math.max(220, Math.floor(vh * 0.41));
-        setBoardSizePx(Math.floor(Math.min(availW, maxBoardH)));
-      } else {
-        const availH = Math.max(240, stage.clientHeight);
-        setBoardSizePx(Math.floor(Math.min(availW, availH)));
-      }
-    };
-
-    computeSize();
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', computeSize);
-      return () => window.removeEventListener('resize', computeSize);
-    }
-
-    const observer = new ResizeObserver(computeSize);
-    observer.observe(stage);
-    window.addEventListener('resize', computeSize);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', computeSize);
-    };
-  }, [game.showEvalBar]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -455,17 +425,52 @@ export function PlayScreen({
       ? Math.max(0, game.capturedPieces.materialAdvantage)
       : Math.max(0, -game.capturedPieces.materialAdvantage);
 
-  const getRoleLabel = (side: 'w' | 'b') => {
+  const opponentLevel = activeSavedGame
+    ? activeSavedGame.skillLevel
+    : game.skillLevel;
+
+  const getStripProps = (side: 'w' | 'b') => {
+    const isPlayer = side === game.playerColor;
+    const colorName = side === 'w' ? 'White' : 'Black';
+    let name: string;
+    let detail: string;
     if (game.practiceSession) {
-      return side === game.playerColor ? 'Practice' : 'Position';
+      name = isPlayer ? 'You' : 'Position';
+      detail = colorName;
+    } else if (game.engineStatus === 'error') {
+      name = colorName;
+      detail = 'Local play';
+    } else if (isPlayer) {
+      name = 'You';
+      detail = `${colorName}, coach ${coach.settings.enabled ? 'on' : 'off'}`;
+    } else {
+      name = 'Coach bot';
+      detail = `${colorName}, level ${opponentLevel}`;
     }
-    if (game.engineStatus === 'error') {
-      return 'Local';
+    const isOver = game.gameStatus.isGameOver;
+    const toMove = !isOver && game.turn === side;
+    const thinking = game.isEngineThinking && side === game.engineColor;
+    let plunger: PlungerState = 'off';
+    let plungerLabel = isOver ? 'Game over' : 'Waiting';
+    if (thinking) {
+      plunger = 'thinking';
+      plungerLabel = 'Thinking';
+    } else if (toMove) {
+      plunger = 'on';
+      plungerLabel = isPlayer ? 'Your move' : 'To move';
     }
-    return side === game.playerColor
-      ? 'You'
-      : `Stockfish · Lvl ${activeSavedGame ? activeSavedGame.skillLevel : game.skillLevel}`;
+    return {
+      side,
+      name,
+      detail,
+      avatarLabel: name === 'Coach bot' ? 'CB' : name === 'You' ? 'You' : colorName[0],
+      capturedPieces: getCapturedForSide(side),
+      materialAdvantage: getAdvantageForSide(side),
+      plunger,
+      plungerLabel,
+    };
   };
+
 
   const statusTone: 'default' | 'check' | 'gameover' | 'checkmate' = game
     .gameStatus.isGameOver
@@ -782,8 +787,6 @@ export function PlayScreen({
               soundSettings={game.soundSettings}
               onUpdateSoundSettings={game.updateSoundSettings}
               onToggleRankSound={game.toggleRankSound}
-              showDebug={game.showDebug}
-              onToggleDebug={game.toggleDebug}
               onUpdate={coach.updateSettings}
               onTestVoice={lesson.testVoice}
               gemini={coach.gemini}
@@ -832,6 +835,43 @@ export function PlayScreen({
       watchAnalysisDepth,
     ],
   );
+
+  const showLessonDock = lesson.status !== 'idle' && lesson.steps.length > 0;
+  const showWarningDock = coach.settings.enabled && activeWarning !== null;
+  const lessonControls = showLessonDock ? (
+    <LessonControls
+      status={lesson.status}
+      stepIndex={lesson.stepIndex}
+      totalSteps={lesson.steps.length}
+      isSpeaking={lesson.isSpeaking}
+      onPrev={lesson.prev}
+      onTogglePlayPause={lesson.togglePlayPause}
+      onNext={lesson.next}
+      onReplay={lesson.replay}
+      onSkip={lesson.skip}
+      onSelectStep={lesson.goToStep}
+    />
+  ) : null;
+  const boardDock =
+    showWarningDock && activeWarning ? (
+      <BoardActionDock
+        tone={activeWarning.moveRecord.class}
+        label={
+          coach.warningExplanation?.headline ??
+          `${activeWarning.moveRecord.san} was a ${activeWarning.moveRecord.class}`
+        }
+      >
+        <WarningActions
+          warning={activeWarning}
+          onTakeBack={takeBackFromWarning}
+          onShowHint={advanceWarningHint}
+          onContinue={continueAfterWarning}
+        />
+        {lessonControls}
+      </BoardActionDock>
+    ) : lessonControls ? (
+      <BoardActionDock label="Coach lesson">{lessonControls}</BoardActionDock>
+    ) : null;
 
   const railWidthPx = boardSizePx + (game.showEvalBar ? 34 : 0);
   const railStyle = { width: `${railWidthPx}px`, maxWidth: '100%' };
@@ -895,18 +935,14 @@ export function PlayScreen({
       )}
 
       <main className="workspace workspace--play">
-        <section className="board-column" aria-label="Chessboard">
+        <section
+          ref={boardColumnRef}
+          className="board-column board-column--still"
+          aria-label="Chessboard"
+          data-ply-count={game.history.length}
+        >
           <div className="board-rail" style={railStyle}>
-            <CapturedPieces
-              side={topSide}
-              roleLabel={getRoleLabel(topSide)}
-              capturedPieces={getCapturedForSide(topSide)}
-              materialAdvantage={getAdvantageForSide(topSide)}
-              isActiveTurn={!game.gameStatus.isGameOver && game.turn === topSide}
-              isThinking={
-                game.isEngineThinking && topSide === game.engineColor
-              }
-            />
+            <PlayerStrip {...getStripProps(topSide)} />
           </div>
 
           <div ref={boardStageRef} className="board-stage">
@@ -969,36 +1005,9 @@ export function PlayScreen({
           </div>
 
           <div className="board-rail" style={railStyle}>
-            <CapturedPieces
-              side={bottomSide}
-              roleLabel={getRoleLabel(bottomSide)}
-              capturedPieces={getCapturedForSide(bottomSide)}
-              materialAdvantage={getAdvantageForSide(bottomSide)}
-              isActiveTurn={
-                !game.gameStatus.isGameOver && game.turn === bottomSide
-              }
-              isThinking={
-                game.isEngineThinking && bottomSide === game.engineColor
-              }
-            />
+            <PlayerStrip {...getStripProps(bottomSide)} />
           </div>
 
-          {lesson.status !== 'idle' && lesson.steps.length > 0 && (
-            <div className="board-rail" style={railStyle}>
-              <LessonControls
-                status={lesson.status}
-                stepIndex={lesson.stepIndex}
-                totalSteps={lesson.steps.length}
-                isSpeaking={lesson.isSpeaking}
-                onPrev={lesson.prev}
-                onTogglePlayPause={lesson.togglePlayPause}
-                onNext={lesson.next}
-                onReplay={lesson.replay}
-                onSkip={lesson.skip}
-                onSelectStep={lesson.goToStep}
-              />
-            </div>
-          )}
 
           <div className="board-rail" style={railStyle}>
             <Controls
@@ -1020,15 +1029,7 @@ export function PlayScreen({
             />
           </div>
 
-          <div className="board-rail board-rail--last-move" style={railStyle}>
-            <LastMoveCard
-              move={game.activeCardMove}
-              record={game.activeCardRecord}
-              isAnalyzing={game.isActiveCardAnalyzing}
-              isUnclassified={game.isActiveCardUnclassified}
-              showDebug={game.showDebug}
-            />
-          </div>
+          {boardDock}
         </section>
 
         <aside className="side-column">

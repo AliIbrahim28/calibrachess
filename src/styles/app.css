@@ -600,43 +600,7 @@
   color: var(--text-muted);
 }
 
-/* ---------- Compact One-Line Last Move Analysis Strip ---------- */
-.analysis-strip-wrap {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-
-.analysis-strip {
-  width: 100%;
-  min-height: 32px;
-  padding: 5px 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  font-size: 0.78rem;
-  color: var(--text-primary);
-  text-align: left;
-}
-
-.analysis-strip-wrap .analysis-strip {
-  border: none;
-  border-radius: 0;
-}
-
-.analysis-strip--interactive {
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.analysis-strip--interactive:hover {
-  background-color: var(--bg-hover);
-}
-
+/* ---------- Classification chip ---------- */
 .analysis-chip {
   display: inline-flex;
   align-items: center;
@@ -647,122 +611,6 @@
   font-size: 0.72rem;
   font-weight: 700;
   flex-shrink: 0;
-}
-
-.analysis-strip__san {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  color: var(--text-primary);
-  flex-shrink: 0;
-}
-
-.analysis-strip__eval {
-  font-family: var(--font-mono);
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-
-.analysis-strip__best {
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.analysis-strip__best strong {
-  font-family: var(--font-mono);
-  color: var(--text-primary);
-}
-
-.analysis-strip__chevron {
-  margin-left: auto;
-  display: inline-flex;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.analysis-strip__muted {
-  color: var(--text-muted);
-  font-size: 0.76rem;
-}
-
-.analysis-strip__analyzing {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-secondary);
-  font-size: 0.76rem;
-}
-
-.analysis-strip__details {
-  padding: 8px 10px;
-  border-top: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface-2);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.76rem;
-}
-
-.analysis-strip__meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--text-secondary);
-}
-
-.analysis-strip__line code {
-  font-family: var(--font-mono);
-  color: var(--text-primary);
-}
-
-.analysis-strip__flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.analysis-flag {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 1px 7px;
-  border-radius: var(--radius-xs);
-  background-color: var(--danger-tint);
-  border: 1px solid var(--danger-border);
-  color: var(--danger);
-}
-
-.analysis-debug {
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-}
-
-.analysis-debug__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px 8px;
-}
-
-.analysis-debug__heading {
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 2px;
-}
-
-.analysis-debug__list {
-  margin: 0;
-  padding-left: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 /* ---------- Shared Flat Buttons ---------- */
@@ -9219,13 +9067,6 @@ dialog.modal-dialog::backdrop {
 @media (min-width: 900px) {
   .workspace--play {
     grid-template-columns: minmax(0, 1fr) 384px;
-  }
-}
-
-@media (max-width: 899px) {
-  /* The coach feed already shows the last move's verdict under the board. */
-  .board-rail--last-move {
-    display: none;
   }
 }
 

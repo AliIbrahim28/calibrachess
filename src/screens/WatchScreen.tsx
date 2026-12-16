@@ -149,7 +149,6 @@ export function WatchScreen({
   const [mobileTab, setMobileTab] = useState<MobileTabId>('coach');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [showDebug, setShowDebug] = useState(false);
   const [coachSettings, setCoachSettings] = useState<CoachSettings>(() =>
     loadCoachSettings(),
   );
@@ -863,8 +862,6 @@ export function WatchScreen({
               soundSettings={soundSettings}
               onUpdateSoundSettings={updateSoundSettings}
               onToggleRankSound={toggleRankSound}
-              showDebug={showDebug}
-              onToggleDebug={() => setShowDebug((prev) => !prev)}
               onUpdate={updateCoachSettings}
               onTestVoice={lesson.testVoice}
               gemini={gemini}
@@ -950,7 +947,6 @@ export function WatchScreen({
       onWatchDrawRulesChange,
       requestLeave,
       savedWatchGame?.id,
-      showDebug,
       showReportView,
       soundSettings,
       theme,
