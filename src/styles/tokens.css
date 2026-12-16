@@ -1,222 +1,307 @@
+/* =====================================================================
+   Tokens: the single source for colour, type, spacing, radii, shadows
+   and motion. Design "Tournament clock": Hall (dark, default) and Day
+   (light). data-theme on <html> stays 'dark' | 'light'
+   (dark = Hall, light = Day).
+   Every colour in the app comes from this file.
+   ===================================================================== */
+
+/* ---------- Fonts (self-hosted, latin subset) ---------- */
+@font-face {
+  font-family: 'Archivo';
+  src: url('../assets/fonts/archivo-latin-standard-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DSEG7';
+  src: url('../assets/fonts/DSEG7Classic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- Hall (dark, default) ---------- */
 :root,
 :root[data-theme='dark'] {
-  /* Palette: Warm Charcoal & Cream with Burnished Brass Accent */
-  --bg-app: #181614;
-  --bg-surface: #211e1b;
-  --bg-surface-2: #2a2622;
-  --bg-hover: #332e29;
-  --bg-active: #3c3630;
+  /* Core palette */
+  --bg: #22160f;
+  --surface: #2b1d15;
+  --surface-2: #36261c;
+  --line: #4e3929;
+  --rule: #3f2d21;
+  --text: #f3e9d6;
+  --text-2: #daccb3;
+  --muted: #b4a48b;
+  --accent-ink: #f3e9d6;
+  --on-accent: #22160f;
+  --key: #3b2a1f;
+  --key-edge: #110a06;
+  --key-ink: #f3e9d6;
+  --key-hover: #47331f;
+  --ivory: #efe4cd;
+  --ivory-edge: #8f7d60;
+  --ivory-ink: #22160f;
+  --ivory-hover: #f7eedb;
+  --case: #3a2618;
+  --case-dark: #110a06;
+  --inlay: #c9b48e;
+  --ink-red: #f0634d;
+  --ink-red-text: #f0634d;
+  --threat: #e8543f;
+  --lamp: #f0634d;
+  --eval-bg: #110a06;
+  --eval-fill: #f3e9d6;
+  --lcd-bg: #aeb79c;
+  --lcd-ink: #1a1f13;
+  --lcd-ghost: rgba(26, 31, 19, 0.09);
+  --shadow-color: rgba(8, 4, 2, 0.55);
 
-  --border-subtle: #312c27;
-  --border-strong: #474038;
+  /* Classification colours (always shown with a word + dot) */
+  --best: #bcddb2;
+  --good: #bcddb2;
+  --book: #b4a48b;
+  --inaccuracy: #eccb6c;
+  --mistake: #ff9c6e;
+  --blunder: #ff8389;
+  --brilliant: #a3cbff;
 
-  --text-primary: #efe9de;
-  --text-secondary: #b7ac9c;
-  --text-muted: #847a6c;
+  /* Board overlays */
+  --arrow-blue: rgba(163, 203, 255, 0.9);
+  --arrow-red: rgba(240, 99, 77, 0.9);
+  --arrow-green: rgba(140, 196, 128, 0.9);
+  --arrow-yellow: rgba(236, 203, 108, 0.9);
+  --arrow-orange: rgba(255, 156, 110, 0.9);
+  --sq-last-move: rgba(240, 214, 140, 0.45);
+  --sq-selected: rgba(188, 221, 178, 0.5);
+  --sq-check: rgba(240, 99, 77, 0.6);
+  --sq-hint: rgba(163, 203, 255, 0.4);
+  --sq-hint-ring: #a3cbff;
+  --sq-target-dot: rgba(17, 10, 6, 0.34);
+  --sq-drop-ring: rgba(239, 228, 205, 0.9);
+  --piece-white-dot: #f3e9d6;
+  --piece-white-dot-border: #6b5a52;
+  --piece-black-dot: #22160f;
+  --piece-black-dot-border: #8f7d60;
+  --played: #110a06;
+  --played-outline: #f3e9d6;
 
-  --accent: #c8a25a;
-  --accent-fg: #181614;
-  --accent-subtle: rgba(200, 162, 90, 0.14);
-  --accent-border: rgba(200, 162, 90, 0.45);
-  --focus-ring: #d6b26a;
-
-  /* Move Classification Colors */
-  --class-great: #4a95dc;
-  --class-best: #4a95dc;
-  --class-good: #57a665;
-  --class-inaccuracy: #d4ae3b;
-  --class-mistake: #d8833e;
-  --class-blunder: #cf5252;
-
-  --class-great-bg: rgba(74, 149, 220, 0.34);
-  --class-best-bg: rgba(74, 149, 220, 0.3);
-  --class-good-bg: rgba(87, 166, 101, 0.3);
-  --class-inaccuracy-bg: rgba(212, 174, 59, 0.34);
-  --class-mistake-bg: rgba(216, 131, 62, 0.36);
-  --class-blunder-bg: rgba(207, 82, 82, 0.4);
-
-  --class-great-tint: rgba(74, 149, 220, 0.13);
-  --class-best-tint: rgba(74, 149, 220, 0.13);
-  --class-good-tint: rgba(87, 166, 101, 0.13);
-  --class-inaccuracy-tint: rgba(212, 174, 59, 0.14);
-  --class-mistake-tint: rgba(216, 131, 62, 0.15);
-  --class-blunder-tint: rgba(207, 82, 82, 0.15);
-
-  /* Eval Bar (Flat) */
-  --eval-ahead: #57a665;
-  --eval-behind: #b54b4b;
-  --eval-ahead-fg: #121813;
-  --eval-behind-fg: #f8efef;
-  --eval-white: #ebe3d5;
-  --eval-black: #2b2723;
-  --eval-white-fg: #1b1815;
-  --eval-black-fg: #efe9de;
-  --eval-center-line: rgba(24, 22, 20, 0.55);
-
-  /* Board Highlights & Arrows */
-  --played: #1b1814;
-  --played-outline: #f1ead8;
-  --arrow-blue: rgba(74, 149, 220, 0.88);
-  --arrow-red: rgba(207, 82, 82, 0.88);
-  --arrow-green: rgba(87, 166, 101, 0.88);
-  --arrow-yellow: rgba(212, 174, 59, 0.88);
-  --arrow-orange: rgba(216, 131, 62, 0.88);
-
-  --sq-last-move: rgba(200, 162, 90, 0.38);
-  --sq-selected: rgba(87, 166, 101, 0.42);
-  --sq-check: rgba(207, 82, 82, 0.58);
-  --sq-hint: rgba(74, 149, 220, 0.36);
-  --sq-hint-ring: #4a95dc;
-  --sq-target-dot: rgba(24, 22, 20, 0.34);
-  --sq-drop-ring: rgba(200, 162, 90, 0.9);
-
-  /* Pieces, Dots, Overlays */
-  --piece-white-dot: #f2ece1;
-  --piece-white-dot-border: #6c6358;
-  --piece-black-dot: #23201c;
-  --piece-black-dot-border: #8a7f71;
-  --badge-fg: #161412;
-  --badge-border: #181614;
-  --bubble-bg: color-mix(in srgb, var(--bg-surface-2) 50%, transparent);
-  --bubble-border: color-mix(in srgb, var(--border-strong) 80%, transparent);
-  --bubble-text-halo: rgba(16, 14, 12, 0.9);
-  --backdrop: rgba(16, 14, 12, 0.7);
-  --overlay-scrim: rgba(16, 14, 12, 0.52);
-  --overlay-shadow: 0 8px 24px rgba(10, 8, 6, 0.45);
-  --danger: #cf5252;
-  --danger-tint: rgba(207, 82, 82, 0.14);
-  --danger-border: rgba(207, 82, 82, 0.48);
-  --warn: #d4ae3b;
-  --warn-tint: rgba(212, 174, 59, 0.14);
-  --warn-border: rgba(212, 174, 59, 0.45);
-  --info: #4a95dc;
-  --info-tint: rgba(74, 149, 220, 0.14);
-  --info-border: rgba(74, 149, 220, 0.45);
-  --success: #57a665;
-  --success-tint: rgba(87, 166, 101, 0.14);
-  --success-border: rgba(87, 166, 101, 0.45);
-
-  /* Typography */
-  --font-serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  /* Spacing & Radii */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-
-  --radius-xs: 3px;
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 9px;
-
-  /* Layout Metrics */
-  --header-h: 48px;
-  --bottom-nav-h: 52px;
-
-  /* Motion */
-  --transition-fast: 140ms ease;
-  --transition-base: 180ms ease;
+  /* Scrims */
+  --backdrop: rgba(17, 10, 6, 0.72);
+  --overlay-scrim: rgba(17, 10, 6, 0.55);
+  --bubble-text-halo: rgba(17, 10, 6, 0.9);
 
   color-scheme: dark;
 }
 
+/* ---------- Day (light) ---------- */
 :root[data-theme='light'] {
-  --bg-app: #f3ede2;
-  --bg-surface: #fbf8f2;
-  --bg-surface-2: #ede5d6;
-  --bg-hover: #e4d9c7;
-  --bg-active: #dacdb8;
+  --bg: #eae3d8;
+  --surface: #f7f3ec;
+  --surface-2: #efe8dd;
+  --line: #d3c6b3;
+  --rule: #e0d6c6;
+  --text: #24170f;
+  --text-2: #4a392b;
+  --muted: #685745;
+  --accent-ink: #3a2618;
+  --on-accent: #f7f3ec;
+  --key: #fffdf8;
+  --key-edge: #bcaa8e;
+  --key-ink: #24170f;
+  --key-hover: #ffffff;
+  --ivory: #3a2618;
+  --ivory-edge: #120a05;
+  --ivory-ink: #f7f3ec;
+  --ivory-hover: #4a321f;
+  --case: #5a3c27;
+  --case-dark: #2a1a10;
+  --inlay: #e8d9b8;
+  --ink-red: #c8381f;
+  /* ink-red as text needs to be a touch darker on Day to clear 4.5:1 */
+  --ink-red-text: #b0321b;
+  --threat: #c8381f;
+  --lamp: #e2462b;
+  --eval-bg: #2a1a10;
+  --eval-fill: #fffdf8;
+  --lcd-bg: #aeb79c;
+  --lcd-ink: #1a1f13;
+  --lcd-ghost: rgba(26, 31, 19, 0.09);
+  --shadow-color: rgba(58, 38, 24, 0.22);
 
-  --border-subtle: #ded4c3;
-  --border-strong: #c3b59e;
+  --best: #2c6a38;
+  --good: #2c6a38;
+  --book: #685745;
+  --inaccuracy: #7a5900;
+  --mistake: #b2381c;
+  --blunder: #ad2232;
+  --brilliant: #1e57a4;
 
-  --text-primary: #221e19;
-  --text-secondary: #5c5347;
-  --text-muted: #84796a;
+  --arrow-blue: rgba(30, 87, 164, 0.85);
+  --arrow-red: rgba(200, 56, 31, 0.85);
+  --arrow-green: rgba(44, 106, 56, 0.85);
+  --arrow-yellow: rgba(196, 150, 20, 0.88);
+  --arrow-orange: rgba(178, 56, 28, 0.85);
+  --sq-check: rgba(200, 56, 31, 0.55);
+  --sq-hint: rgba(30, 87, 164, 0.32);
+  --sq-hint-ring: #1e57a4;
+  --piece-white-dot: #fffdf8;
+  --piece-white-dot-border: #685745;
+  --piece-black-dot: #24170f;
+  --piece-black-dot-border: #685745;
+  --played: #24170f;
+  --played-outline: #fffdf8;
 
-  --accent: #9a742e;
-  --accent-fg: #fbf8f2;
-  --accent-subtle: rgba(154, 116, 46, 0.12);
-  --accent-border: rgba(154, 116, 46, 0.42);
-  --focus-ring: #9a742e;
-
-  --class-great: #2b74be;
-  --class-best: #2b74be;
-  --class-good: #3c8649;
-  --class-inaccuracy: #a98319;
-  --class-mistake: #bd6623;
-  --class-blunder: #ba3b3b;
-
-  --class-great-tint: rgba(43, 116, 190, 0.11);
-  --class-best-tint: rgba(43, 116, 190, 0.11);
-  --class-good-tint: rgba(60, 134, 73, 0.11);
-  --class-inaccuracy-tint: rgba(169, 131, 25, 0.13);
-  --class-mistake-tint: rgba(189, 102, 35, 0.13);
-  --class-blunder-tint: rgba(186, 59, 59, 0.13);
-
-  --eval-ahead: #448d51;
-  --eval-behind: #ba4444;
-  --eval-ahead-fg: #fbf8f2;
-  --eval-behind-fg: #fbf8f2;
-  --eval-white: #f7f2e8;
-  --eval-black: #322d28;
-  --eval-white-fg: #221e19;
-  --eval-black-fg: #f7f2e8;
-  --eval-center-line: rgba(34, 30, 25, 0.4);
-
-  --played: #1f1b16;
-  --played-outline: #fbf8f2;
-
-  --badge-fg: #fbf8f2;
-  --badge-border: #fbf8f2;
-  --bubble-bg: color-mix(in srgb, var(--bg-surface) 55%, transparent);
-  --bubble-border: color-mix(in srgb, var(--border-strong) 78%, transparent);
-  --bubble-text-halo: rgba(251, 248, 242, 0.92);
-  --backdrop: rgba(30, 26, 21, 0.48);
-  --overlay-scrim: rgba(30, 26, 21, 0.34);
-  --overlay-shadow: 0 8px 24px rgba(34, 30, 25, 0.22);
-
-  --danger: #ba3b3b;
-  --danger-tint: rgba(186, 59, 59, 0.12);
-  --danger-border: rgba(186, 59, 59, 0.42);
-  --warn: #9c7714;
-  --warn-tint: rgba(156, 119, 20, 0.13);
-  --warn-border: rgba(156, 119, 20, 0.4);
-  --info: #2b74be;
-  --info-tint: rgba(43, 116, 190, 0.11);
-  --info-border: rgba(43, 116, 190, 0.38);
-  --success: #3c8649;
-  --success-tint: rgba(60, 134, 73, 0.11);
-  --success-border: rgba(60, 134, 73, 0.38);
+  --backdrop: rgba(36, 23, 15, 0.45);
+  --overlay-scrim: rgba(36, 23, 15, 0.32);
+  --bubble-text-halo: rgba(247, 243, 236, 0.92);
 
   color-scheme: light;
+}
+
+/* ---------- Derived tokens (both themes) ---------- */
+:root {
+  /* Legacy names used across the app, mapped onto the palette */
+  --bg-app: var(--bg);
+  --bg-surface: var(--surface);
+  --bg-surface-2: var(--surface-2);
+  --bg-hover: color-mix(in srgb, var(--surface-2) 88%, var(--text));
+  --bg-active: color-mix(in srgb, var(--surface-2) 80%, var(--text));
+  --bg-canvas: var(--bg);
+  --border-subtle: var(--rule);
+  --border-strong: var(--line);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-2);
+  --text-muted: var(--muted);
+
+  --accent: var(--accent-ink);
+  --accent-fg: var(--on-accent);
+  --accent-hover: color-mix(in srgb, var(--accent-ink) 85%, var(--surface));
+  --accent-subtle: color-mix(in srgb, var(--accent-ink) 10%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent-ink) 40%, transparent);
+  --focus-ring: var(--ink-red);
+
+  --class-great: var(--brilliant);
+  --class-best: var(--best);
+  --class-good: var(--good);
+  --class-book: var(--book);
+  --class-inaccuracy: var(--inaccuracy);
+  --class-mistake: var(--mistake);
+  --class-blunder: var(--blunder);
+  --class-great-bg: color-mix(in srgb, var(--brilliant) 34%, transparent);
+  --class-best-bg: color-mix(in srgb, var(--best) 30%, transparent);
+  --class-good-bg: color-mix(in srgb, var(--good) 30%, transparent);
+  --class-inaccuracy-bg: color-mix(in srgb, var(--inaccuracy) 34%, transparent);
+  --class-mistake-bg: color-mix(in srgb, var(--mistake) 36%, transparent);
+  --class-blunder-bg: color-mix(in srgb, var(--blunder) 40%, transparent);
+  --class-great-tint: color-mix(in srgb, var(--brilliant) 13%, transparent);
+  --class-best-tint: color-mix(in srgb, var(--best) 13%, transparent);
+  --class-good-tint: color-mix(in srgb, var(--good) 13%, transparent);
+  --class-inaccuracy-tint: color-mix(in srgb, var(--inaccuracy) 14%, transparent);
+  --class-mistake-tint: color-mix(in srgb, var(--mistake) 15%, transparent);
+  --class-blunder-tint: color-mix(in srgb, var(--blunder) 15%, transparent);
+
+  --danger: var(--ink-red-text);
+  --danger-tint: color-mix(in srgb, var(--ink-red) 13%, transparent);
+  --danger-border: color-mix(in srgb, var(--ink-red) 48%, transparent);
+  --warn: var(--inaccuracy);
+  --warn-tint: color-mix(in srgb, var(--inaccuracy) 13%, transparent);
+  --warn-border: color-mix(in srgb, var(--inaccuracy) 45%, transparent);
+  --info: var(--brilliant);
+  --info-tint: color-mix(in srgb, var(--brilliant) 13%, transparent);
+  --info-border: color-mix(in srgb, var(--brilliant) 42%, transparent);
+  --success: var(--best);
+  --success-tint: color-mix(in srgb, var(--best) 13%, transparent);
+  --success-border: color-mix(in srgb, var(--best) 42%, transparent);
+
+  --eval-white: var(--eval-fill);
+  --eval-black: var(--eval-bg);
+  --eval-white-fg: var(--eval-bg);
+  --eval-black-fg: var(--eval-fill);
+  --eval-ahead: var(--best);
+  --eval-behind: var(--blunder);
+  --eval-ahead-fg: var(--bg);
+  --eval-behind-fg: var(--bg);
+  --eval-center-line: color-mix(in srgb, var(--eval-bg) 55%, transparent);
+
+  --badge-fg: var(--bg);
+  --badge-border: var(--bg);
+  --bubble-bg: color-mix(in srgb, var(--surface-2) 50%, transparent);
+  --bubble-border: color-mix(in srgb, var(--line) 80%, transparent);
+
+  /* Type */
+  --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-lcd: 'DSEG7', var(--font-sans);
+  /* Old names kept so nothing falls back to a serif or monospace face */
+  --font-serif: var(--font-sans);
+  --font-mono: var(--font-sans);
+  --display-stretch: 62%;
+  --display-weight: 800;
+  --display-tracking: -0.015em;
+
+  /* Spacing (4/8/12/16/24/32/48) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Radii (6/10/14) */
+  --radius-xs: 6px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Shadows */
+  --shadow-soft: 0 10px 28px var(--shadow-color);
+  --overlay-shadow: 0 12px 32px var(--shadow-color);
+  --key-depth: 4px;
+
+  /* Motion */
+  --ease-key: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-key: 70ms;
+  --dur-hover: 140ms;
+  --dur-move: 180ms;
+  --dur-plunger: 120ms;
+  --dur-arrive: 220ms;
+  --dur-sheet: 280ms;
+  --dur-eval: 400ms;
+  --transition-fast: 140ms ease;
+  --transition-base: 180ms ease;
+
+  /* Layout metrics */
+  --header-h: 48px;
+  --bottom-nav-h: 52px;
 }
 
 /* Board Themes */
 :root,
 :root[data-board-theme='wood'] {
   --board-light: #e4d4b7;
-  --board-dark: #9c724d;
-  --board-coord-light: #7c5636;
-  --board-coord-dark: #f0e2c8;
+  --board-dark: #8a6040;
+  --board-coord-light: #6a4529;
+  --board-coord-dark: #fbf4e6;
 }
 
 :root[data-board-theme='green'] {
   --board-light: #e5e2d3;
-  --board-dark: #6b8569;
+  --board-dark: #5a7058;
   --board-coord-light: #526a51;
-  --board-coord-dark: #eff0e6;
+  --board-coord-dark: #f7f9f2;
 }
 
 :root[data-board-theme='slate'] {
   --board-light: #d7dce0;
-  --board-dark: #6c7a86;
+  --board-dark: #5c6a79;
   --board-coord-light: #52606b;
-  --board-coord-dark: #e6ebef;
+  --board-coord-dark: #f4f7fa;
 }
 
 *,
@@ -234,6 +319,7 @@ body,
   background-color: var(--bg-app);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -246,5 +332,5 @@ input {
 
 :focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }

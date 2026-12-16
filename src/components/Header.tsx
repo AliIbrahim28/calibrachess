@@ -231,10 +231,10 @@ export function Header({
           type="button"
           className="header-icon-btn"
           aria-label={
-            theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+            theme === 'dark' ? 'Switch to Day theme (light)' : 'Switch to Hall theme (dark)'
           }
           title={
-            theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+            theme === 'dark' ? 'Switch to Day theme (light)' : 'Switch to Hall theme (dark)'
           }
           onClick={onToggleTheme}
         >

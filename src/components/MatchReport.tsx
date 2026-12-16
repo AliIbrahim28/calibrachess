@@ -112,7 +112,7 @@ function EvalGraph({
           const color = pt.moveClass
             ? `var(--class-${pt.moveClass})`
             : 'var(--accent)';
-          const stroke = pt.color === 'w' ? '#f2ece1' : '#181614';
+          const stroke = pt.color === 'w' ? 'var(--piece-white-dot)' : 'var(--piece-black-dot)';
           return (
             <g
               key={pt.ply}

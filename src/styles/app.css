@@ -38,10 +38,8 @@
 
 .app-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.12rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 22px;
   color: var(--text-primary);
   white-space: nowrap;
 }
@@ -161,7 +159,7 @@
 }
 
 .header-btn__mono {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
 }
 
@@ -195,9 +193,8 @@
 }
 
 .quick-popover__title {
-  font-family: var(--font-serif);
-  font-size: 0.9rem;
   font-weight: 700;
+  font-size: 0.9rem;
   color: var(--text-primary);
 }
 
@@ -394,7 +391,7 @@
   left: 0;
   right: 0;
   text-align: center;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -480,8 +477,6 @@
 .player-strip__turn-badge {
   font-size: 0.66rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 1px 6px;
   border-radius: var(--radius-xs);
   background-color: var(--accent-subtle);
@@ -532,7 +527,7 @@
 }
 
 .captured-tray__advantage {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--accent);
@@ -611,80 +606,6 @@
   font-size: 0.72rem;
   font-weight: 700;
   flex-shrink: 0;
-}
-
-/* ---------- Shared Flat Buttons ---------- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 6px 11px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background-color: var(--bg-surface-2);
-  color: var(--text-primary);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.btn:hover:not(:disabled) {
-  background-color: var(--bg-hover);
-}
-
-.btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-}
-
-.btn--sm {
-  padding: 4px 9px;
-  font-size: 0.76rem;
-}
-
-.btn--xs {
-  padding: 3px 8px;
-  font-size: 0.74rem;
-}
-
-.btn--danger {
-  background-color: var(--danger-tint);
-  border-color: var(--danger-border);
-  color: var(--danger);
-}
-
-.btn--danger:hover:not(:disabled) {
-  background-color: var(--danger);
-  border-color: var(--danger);
-  color: var(--badge-fg);
-}
-
-.btn--accent {
-  background-color: var(--accent-subtle);
-  border-color: var(--accent-border);
-  color: var(--accent);
-}
-
-.btn--accent:hover:not(:disabled) {
-  background-color: var(--bg-active);
-  border-color: var(--accent);
-}
-
-.btn--ghost {
-  background-color: transparent;
-  border-color: var(--border-subtle);
-  color: var(--text-secondary);
-}
-
-.btn--ghost:hover:not(:disabled) {
-  background-color: var(--bg-hover);
-  color: var(--text-primary);
 }
 
 /* ---------- Side Column (Tabbed Upper Panel + Always-visible Moves) ---------- */
@@ -785,7 +706,7 @@
 .tab-bar__badge--count {
   background-color: var(--bg-active);
   color: var(--text-secondary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .side-tabs-panel__body {
@@ -824,7 +745,7 @@
 }
 
 .coach-stat-chip strong {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 
@@ -874,9 +795,8 @@
 
 .coach-section__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 0.86rem;
   font-weight: 700;
+  font-size: 0.86rem;
   color: var(--text-primary);
 }
 
@@ -901,8 +821,6 @@
 .phase-pill {
   font-size: 0.68rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 1px 6px;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
@@ -921,7 +839,7 @@
 }
 
 .happening__eval-num {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.82rem;
   padding: 1px 6px;
   border-radius: var(--radius-xs);
@@ -969,14 +887,14 @@
 
 /* Best Move & Line Preview */
 .best-move__san {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--accent);
 }
 
 .best-move__eval {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
   color: var(--text-secondary);
 }
@@ -1016,8 +934,6 @@
 .line-preview__label {
   font-size: 0.7rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
@@ -1028,7 +944,7 @@
 }
 
 .line-preview__ply {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   padding: 2px 5px;
   border-radius: var(--radius-xs);
@@ -1051,7 +967,7 @@
 }
 
 .line-preview__step {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   color: var(--text-secondary);
 }
@@ -1079,7 +995,7 @@
 }
 
 .best-move__alt-chip {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
@@ -1194,7 +1110,7 @@
 }
 
 .kbd-hint {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.66rem;
   padding: 0 4px;
   border-radius: var(--radius-xs);
@@ -1249,9 +1165,8 @@
 
 /* Game Summary */
 .game-summary-card__title {
-  font-family: var(--font-serif);
-  font-size: 0.9rem;
   font-weight: 700;
+  font-size: 0.9rem;
   color: var(--accent);
 }
 
@@ -1280,12 +1195,11 @@
 
 .summary-stat__label {
   font-size: 0.66rem;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .summary-stat__value {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.86rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -1360,9 +1274,8 @@
 
 .settings-section__title {
   margin: 0 0 2px;
-  font-family: var(--font-serif);
-  font-size: 0.84rem;
   font-weight: 700;
+  font-size: 0.84rem;
   color: var(--accent);
 }
 
@@ -1393,7 +1306,7 @@
 }
 
 .setting-row__val {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   color: var(--text-primary);
 }
@@ -1626,7 +1539,7 @@
 }
 
 .text-input--mono {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
 }
 
@@ -1762,13 +1675,13 @@
 }
 
 .review-move-card__san {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8rem;
   color: var(--text-primary);
 }
 
 .review-move-card__eval {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.73rem;
   color: var(--text-muted);
 }
@@ -1964,11 +1877,9 @@
 
 .gameover-card__title {
   margin: 2px 0 0;
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 30px;
   color: var(--text-primary);
-  line-height: 1.25;
 }
 
 .gameover-card__subtitle {
@@ -2072,9 +1983,8 @@
 
 .move-panel__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 0.88rem;
   font-weight: 700;
+  font-size: 0.88rem;
   color: var(--text-primary);
 }
 
@@ -2095,8 +2005,6 @@
   padding: 4px var(--space-3);
   font-size: 0.68rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -2134,7 +2042,7 @@
 
 .move-list__num {
   padding-left: 6px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
   color: var(--text-muted);
 }
@@ -2149,7 +2057,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: transparent;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.82rem;
   color: var(--text-primary);
   cursor: pointer;
@@ -2275,7 +2183,7 @@
 }
 
 .lesson-status-label {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--text-secondary);
@@ -2360,9 +2268,8 @@ dialog.modal-dialog::backdrop {
 .promotion-dialog__title,
 .modal-dialog__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 26px;
   text-align: center;
 }
 
@@ -2698,8 +2605,8 @@ dialog.modal-dialog::backdrop {
 
 .empty-state__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1rem;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 24px;
   color: var(--text-primary);
 }
 
@@ -2713,7 +2620,7 @@ dialog.modal-dialog::backdrop {
 
 .empty-state__progress {
   margin: 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -2958,7 +2865,7 @@ dialog.modal-dialog::backdrop {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.71rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -3063,7 +2970,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .stats-mono-badge {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   color: var(--text-muted);
 }
@@ -3145,18 +3052,16 @@ dialog.modal-dialog::backdrop {
 .phase-stat-card__name {
   font-size: 0.7rem;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .phase-stat-card__acc {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.92rem;
   color: var(--text-primary);
 }
 
 .phase-stat-card__meta {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
   color: var(--text-secondary);
 }
@@ -3210,8 +3115,6 @@ dialog.modal-dialog::backdrop {
 .training-plan-box__label {
   font-size: 0.73rem;
   color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .training-plan-box__text {
@@ -3260,7 +3163,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .practice-move-code {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
 
@@ -3302,7 +3205,7 @@ dialog.modal-dialog::backdrop {
 
 .practice-progress-foot {
   margin: 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.71rem;
   color: var(--text-muted);
 }
@@ -3375,8 +3278,8 @@ dialog.modal-dialog::backdrop {
 
 .modal-card__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.15rem;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 28px;
   color: var(--text-primary);
   text-align: center;
 }
@@ -3504,7 +3407,7 @@ dialog.modal-dialog::backdrop {
   border: 1px solid var(--border-strong);
   background-color: var(--bg-surface-2);
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -3552,8 +3455,8 @@ dialog.modal-dialog::backdrop {
 
 .crash-card__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.15rem;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 28px;
 }
 
 .crash-card__text {
@@ -3616,11 +3519,9 @@ dialog.modal-dialog::backdrop {
 
 .home-heading {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.45rem;
-  font-weight: 700;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking);
+  font-size: 36px;
   color: var(--text-primary);
-  letter-spacing: -0.01em;
 }
 
 .home-subheading {
@@ -3699,9 +3600,8 @@ dialog.modal-dialog::backdrop {
 
 .home-card__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 24px;
   color: var(--text-primary);
 }
 
@@ -3798,9 +3698,8 @@ dialog.modal-dialog::backdrop {
 
 .setup-heading {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking);
+  font-size: 30px;
   color: var(--text-primary);
 }
 
@@ -3864,7 +3763,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .watch-bot-card__name {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--accent);
@@ -3914,7 +3813,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .watch-level-btn__rating {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -3969,7 +3868,7 @@ dialog.modal-dialog::backdrop {
   border: 1px solid var(--border-strong);
   background-color: var(--bg-surface-2);
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
 }
 
@@ -4065,7 +3964,7 @@ dialog.modal-dialog::backdrop {
   border-right: 1px solid var(--border-subtle);
   background: transparent;
   color: var(--text-secondary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -4155,8 +4054,6 @@ dialog.modal-dialog::backdrop {
   margin: 0;
   font-size: 0.78rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-secondary);
 }
 
@@ -4217,7 +4114,7 @@ dialog.modal-dialog::backdrop {
 
 .watch-last-move-card__san {
   margin-left: auto;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.88rem;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -4242,12 +4139,10 @@ dialog.modal-dialog::backdrop {
 .watch-metric__label {
   font-size: 0.69rem;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .watch-metric__value {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -4264,7 +4159,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .watch-last-move-card__line code {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   color: var(--text-primary);
   white-space: nowrap;
@@ -4412,9 +4307,8 @@ dialog.modal-dialog::backdrop {
 
 .draw-result-card__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 26px;
   color: var(--text-primary);
 }
 
@@ -4454,12 +4348,10 @@ dialog.modal-dialog::backdrop {
 .draw-result-card__label {
   font-size: 0.68rem;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .draw-result-card__val {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -4486,7 +4378,7 @@ dialog.modal-dialog::backdrop {
 
 .draw-result-card__bot-rating {
   margin-left: auto;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.73rem;
   color: var(--text-muted);
 }
@@ -4504,8 +4396,6 @@ dialog.modal-dialog::backdrop {
   margin: 0;
   font-size: 0.74rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-secondary);
 }
 
@@ -4613,7 +4503,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .scoreboard-side__acc {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   font-size: 0.78rem;
   color: var(--accent);
@@ -4642,7 +4532,7 @@ dialog.modal-dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   font-weight: 600;
 }
@@ -4693,7 +4583,7 @@ dialog.modal-dialog::backdrop {
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
@@ -4772,14 +4662,13 @@ dialog.modal-dialog::backdrop {
 
 .match-report-header__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 24px;
   color: var(--text-primary);
 }
 
 .match-report-header__eval {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--accent);
@@ -4843,7 +4732,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .bot-compare-card__acc {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--accent);
@@ -4853,7 +4742,7 @@ dialog.modal-dialog::backdrop {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.66rem;
 }
 
@@ -4880,7 +4769,7 @@ dialog.modal-dialog::backdrop {
 
 .bot-compare-stats__row dd {
   margin: 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   text-align: right;
 }
@@ -4890,7 +4779,7 @@ dialog.modal-dialog::backdrop {
   border: none;
   background: transparent;
   color: var(--accent);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -4919,7 +4808,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .bot-compare-phase strong {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   color: var(--text-primary);
 }
@@ -4936,9 +4825,8 @@ dialog.modal-dialog::backdrop {
 
 .match-report-verdict__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 0.9rem;
   font-weight: 700;
+  font-size: 0.9rem;
   color: var(--text-primary);
 }
 
@@ -5068,7 +4956,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .match-tour-item__swing {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   color: var(--text-muted);
 }
@@ -5176,8 +5064,6 @@ dialog.modal-dialog::backdrop {
   color: var(--accent);
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   flex-shrink: 0;
 }
 
@@ -5213,13 +5099,11 @@ dialog.modal-dialog::backdrop {
 .review-timeline__title {
   font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .review-timeline__counter {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
@@ -5379,7 +5263,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .review-walkthrough-card__counter {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
@@ -5441,7 +5325,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .review-move-card__san {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -5473,7 +5357,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .review-mistake-tag {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   color: var(--class-mistake);
@@ -5521,9 +5405,8 @@ dialog.modal-dialog::backdrop {
 
 .try-better-banner__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 0.9rem;
   font-weight: 700;
+  font-size: 0.9rem;
   color: var(--text-primary);
 }
 
@@ -5594,7 +5477,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .try-better-answer__line {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
@@ -5686,7 +5569,7 @@ dialog.modal-dialog::backdrop {
 
 .line-preview__depth-tag {
   margin-left: 6px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
   font-weight: 500;
   color: var(--text-muted);
@@ -6136,7 +6019,7 @@ dialog.modal-dialog::backdrop {
   border-radius: var(--radius-xs);
   background-color: var(--bg-surface-2);
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   line-height: 1.45;
   resize: vertical;
@@ -6182,7 +6065,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .import-dropzone__file {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   color: var(--accent);
 }
@@ -6292,7 +6175,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .review-time-trouble-tag {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -6304,7 +6187,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .review-clock-tag {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   padding: 1px 6px;
@@ -6406,8 +6289,6 @@ dialog.modal-dialog::backdrop {
 .review-best-panel__side {
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--text-secondary);
 }
 
@@ -6631,7 +6512,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .move-compare-row__san {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -6660,8 +6541,6 @@ dialog.modal-dialog::backdrop {
   font-family: var(--font-sans);
   font-size: 0.6rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--class-best);
   opacity: 0.85;
 }
@@ -6817,8 +6696,6 @@ dialog.modal-dialog::backdrop {
 .puzzle-kpi__label {
   font-size: 0.7rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
@@ -6829,7 +6706,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .puzzle-kpi__val {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -6843,7 +6720,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .puzzle-kpi__trend {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   font-weight: 600;
   padding: 1px 5px;
@@ -6877,7 +6754,7 @@ dialog.modal-dialog::backdrop {
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
@@ -6897,7 +6774,7 @@ dialog.modal-dialog::backdrop {
 .puzzle-goal__input {
   width: 54px;
   padding: 2px 6px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
 }
 
@@ -6989,13 +6866,12 @@ dialog.modal-dialog::backdrop {
 }
 
 .puzzle-quick-card__title {
-  font-family: var(--font-serif);
-  font-size: 0.94rem;
   font-weight: 700;
+  font-size: 0.94rem;
 }
 
 .puzzle-quick-card__badge {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
   font-weight: 600;
   padding: 1px 6px;
@@ -7074,14 +6950,13 @@ dialog.modal-dialog::backdrop {
 
 .puzzle-home-block__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 0.96rem;
   font-weight: 700;
+  font-size: 0.96rem;
   color: var(--text-primary);
 }
 
 .puzzle-home-block__meta {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   color: var(--text-muted);
 }
@@ -7151,13 +7026,13 @@ dialog.modal-dialog::backdrop {
 }
 
 .puzzle-level-card__range {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
   color: var(--text-secondary);
 }
 
 .puzzle-level-card__solved {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.66rem;
   color: var(--text-muted);
 }
@@ -7236,8 +7111,6 @@ dialog.modal-dialog::backdrop {
 .puzzle-themes-group__label {
   font-size: 0.68rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--accent);
 }
 
@@ -7283,7 +7156,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .puzzle-theme-chip__count {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.66rem;
   color: var(--text-muted);
 }
@@ -7378,13 +7251,11 @@ dialog.modal-dialog::backdrop {
   margin: 0;
   font-size: 0.74rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-secondary);
 }
 
 .puzzle-stats__meta {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -7421,13 +7292,13 @@ dialog.modal-dialog::backdrop {
 }
 
 .puzzle-stats-level-cell__acc {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.86rem;
   font-variant-numeric: tabular-nums;
 }
 
 .puzzle-stats-level-cell__count {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.66rem;
   color: var(--text-muted);
 }
@@ -7485,7 +7356,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .puzzle-stats-theme-row__val {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -7567,7 +7438,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .puzzle-meta-card__rating {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -7658,7 +7529,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .rush-timer__digits {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.05rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -7674,7 +7545,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .rush-timer__penalty {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--class-blunder);
@@ -7692,7 +7563,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .rush-timer__score-val {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.05rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -7784,9 +7655,8 @@ dialog.modal-dialog::backdrop {
 
 .puzzle-result-card__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 0.98rem;
   font-weight: 700;
+  font-size: 0.98rem;
 }
 
 .puzzle-result-card__meta-row {
@@ -7808,11 +7678,10 @@ dialog.modal-dialog::backdrop {
 .puzzle-result-card__stat-label {
   font-size: 0.66rem;
   color: var(--text-muted);
-  text-transform: uppercase;
 }
 
 .puzzle-result-card__stat-val {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -7843,9 +7712,8 @@ dialog.modal-dialog::backdrop {
 
 .puzzle-learn-block__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 0.88rem;
   font-weight: 700;
+  font-size: 0.88rem;
 }
 
 .puzzle-learn-theme-list {
@@ -7935,7 +7803,7 @@ dialog.modal-dialog::backdrop {
 
 .puzzle-analyze-bar__result {
   margin: 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   color: var(--text-primary);
 }
@@ -7954,8 +7822,8 @@ dialog.modal-dialog::backdrop {
 
 .puzzle-run-summary__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1;
+  font-size: 26px;
 }
 
 .puzzle-run-summary__stats {
@@ -8261,7 +8129,7 @@ dialog.modal-dialog::backdrop {
 .editor-paste-drawer__input {
   flex: 1 1 auto;
   min-width: 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   resize: vertical;
 }
@@ -8340,8 +8208,6 @@ dialog.modal-dialog::backdrop {
 .palette-row__label {
   font-size: 0.68rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
@@ -8549,8 +8415,6 @@ dialog.modal-dialog::backdrop {
 .editor-field__label {
   font-size: 0.68rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
@@ -8566,7 +8430,7 @@ dialog.modal-dialog::backdrop {
   border-radius: var(--radius-xs);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface-2);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.69rem;
   word-break: break-all;
   color: var(--text-secondary);
@@ -8591,7 +8455,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .editor-analysis-card__eval {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 
@@ -8604,7 +8468,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .editor-analysis-card__line {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
@@ -8629,9 +8493,8 @@ dialog.modal-dialog::backdrop {
 }
 
 .start-playing-panel__title {
-  font-family: var(--font-serif);
-  font-size: 0.88rem;
   font-weight: 700;
+  font-size: 0.88rem;
   color: var(--text-primary);
 }
 
@@ -8662,7 +8525,7 @@ dialog.modal-dialog::backdrop {
 
 .my-positions-panel__title {
   margin: 0;
-  font-family: var(--font-serif);
+  font-weight: 700;
   font-size: 0.96rem;
 }
 
@@ -8800,7 +8663,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .bot-setup-level-btn__elo {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
   color: var(--text-secondary);
 }
@@ -8853,7 +8716,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .sandbox-eval-card__num {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--accent);
@@ -8917,7 +8780,7 @@ dialog.modal-dialog::backdrop {
 }
 
 .sandbox-ideas-list__san {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--accent);
   flex-shrink: 0;
@@ -8961,7 +8824,7 @@ dialog.modal-dialog::backdrop {
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface-2);
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
   cursor: pointer;
 }
@@ -9111,23 +8974,6 @@ dialog.modal-dialog::backdrop {
   margin: 0;
 }
 
-/* Hover + press feedback for every button in the coach panel */
-.coach-body .btn {
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast),
-    transform 90ms ease-out;
-}
-
-.coach-body .btn:hover:not(:disabled) {
-  border-color: var(--accent-border);
-}
-
-.coach-body .btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
 /* ---------- Reduced Motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -9155,9 +9001,5 @@ dialog.modal-dialog::backdrop {
 
   .typing-dots__dot {
     opacity: 0.7;
-  }
-
-  .coach-body .btn:active:not(:disabled) {
-    transform: none;
   }
 }

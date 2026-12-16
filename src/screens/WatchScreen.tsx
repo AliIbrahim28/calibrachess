@@ -50,6 +50,7 @@ import {
 import type { WatchDrawRulesSettings } from '../watch/drawRules';
 import type { WatchMatchConfig } from '../watch/openings';
 import { useMatch, type MatchSpeedMultiplier } from '../watch/useMatch';
+import { Select } from '../components/ui/Select';
 
 const LazyHistoryTab = lazy(() => import('../components/HistoryTab'));
 const LazyStatsTab = lazy(() => import('../components/StatsTab'));
@@ -1236,7 +1237,7 @@ export function WatchScreen({
                   <span>{watchVoiceEnabled ? 'Voice' : 'Muted'}</span>
                 </button>
 
-                <select
+                <Select
                   id="watch-controls-commentary-select"
                   className="watch-controls-select"
                   aria-label="Commentary mode"
@@ -1251,7 +1252,7 @@ export function WatchScreen({
                   <option value="every-move">Every move</option>
                   <option value="key-moments">Key moments</option>
                   <option value="silent">Silent</option>
-                </select>
+                </Select>
 
                 <button
                   type="button"

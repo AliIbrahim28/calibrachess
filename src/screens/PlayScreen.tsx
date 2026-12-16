@@ -54,6 +54,7 @@ import { markMoveInput } from '../utils/coachTiming';
 import { useVoiceChannels } from '../voice/voiceStore';
 import type { WatchCommentarySettings } from '../watch/commentary';
 import type { WatchDrawRulesSettings } from '../watch/drawRules';
+import { Button } from '../components/ui/Button';
 
 const LazyHistoryTab = lazy(() => import('../components/HistoryTab'));
 const LazyStatsTab = lazy(() => import('../components/StatsTab'));
@@ -814,15 +815,13 @@ export function PlayScreen({
       : null;
   const momentActions = activeWarning ? (
     <>
-      <button type="button" className="pbtn pbtn--primary" onClick={takeBackFromWarning}>
-        Take back <kbd>⌫</kbd>
-      </button>
-      <button type="button" className="pbtn" onClick={coach.speakWarning}>
-        Show the line
-      </button>
-      <button type="button" className="pbtn pbtn--link" onClick={continueAfterWarning}>
+      <Button variant="primary" kbd="⌫" onClick={takeBackFromWarning}>
+        Take back
+      </Button>
+      <Button onClick={coach.speakWarning}>Show the line</Button>
+      <Button variant="link" onClick={continueAfterWarning}>
         Keep playing
-      </button>
+      </Button>
     </>
   ) : null;
 
@@ -971,16 +970,16 @@ export function PlayScreen({
 
   const panelStatus =
     lesson.speechBlocked && playVoiceEnabled ? (
-      <button
-        type="button"
-        className="pbtn pbtn--link"
+      <Button
+        variant="link"
+        size="sm"
         onClick={() => {
           lesson.dismissSpeechBlocked();
           lesson.replay();
         }}
       >
         Turn on voice
-      </button>
+      </Button>
     ) : coach.gemini.cooldownNotice ? (
       <span className="ppanel__status-text" title={coach.gemini.cooldownNotice}>
         AI notes paused

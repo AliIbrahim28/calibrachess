@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Button } from '../ui/Button';
 
 export type PanelView = 'coach' | 'moves' | 'stats' | 'history' | 'settings';
 
@@ -146,12 +147,12 @@ export function PlayPanel({
           </button>
         </div>
         <div className="ppanel__acts">
-          <button type="button" className="pbtn pbtn--link" disabled={!hint.enabled} onClick={hint.onClick}>
-            Hint <kbd>H</kbd>
-          </button>
-          <button type="button" className="pbtn pbtn--link" disabled={!bestMove.enabled} onClick={bestMove.onClick}>
-            Best move <kbd>B</kbd>
-          </button>
+          <Button variant="link" kbd="H" disabled={!hint.enabled} onClick={hint.onClick}>
+            Hint
+          </Button>
+          <Button variant="link" kbd="B" disabled={!bestMove.enabled} onClick={bestMove.onClick}>
+            Best move
+          </Button>
           <div className="ppanel__menu" ref={menuRef}>
             <button
               type="button"

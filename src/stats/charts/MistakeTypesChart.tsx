@@ -71,7 +71,7 @@ export function MistakeTypesChart({ items }: MistakeTypesChartProps) {
                 y={y + 12}
                 fill="var(--text-primary)"
                 fontSize="9"
-                fontFamily="var(--font-mono)"
+                fontFamily="var(--font-sans)"
               >
                 {`${item.count} (${Math.round(item.percent)}%)`}
               </text>

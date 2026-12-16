@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { EDITOR_TEMPLATES } from '../editor/templates';
 import { Icon } from './Icons';
+import { Select } from './ui/Select';
 
 interface EditorToolbarProps {
   canUndo: boolean;
@@ -131,7 +132,7 @@ export function EditorToolbar({
           <span>Redo</span>
         </button>
 
-        <select
+        <Select
           id="editor-template-select"
           className="select-input editor-template-select"
           aria-label="Load a template position"
@@ -149,7 +150,7 @@ export function EditorToolbar({
               {tpl.label}
             </option>
           ))}
-        </select>
+        </Select>
 
         <button
           id="editor-copy-fen-btn"

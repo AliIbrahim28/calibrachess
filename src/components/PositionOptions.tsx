@@ -1,5 +1,6 @@
 import type { Color, Square } from 'chess.js';
 import type { CastlingRights } from '../editor/fen';
+import { Select } from './ui/Select';
 
 interface PositionOptionsProps {
   turn: Color;
@@ -111,7 +112,7 @@ export function PositionOptions({
       <div className="editor-counters-grid">
         <label className="editor-field" htmlFor="editor-ep-select">
           <span className="editor-field__label">En passant</span>
-          <select
+          <Select
             id="editor-ep-select"
             className="select-input"
             value={epSquare ?? ''}
@@ -125,7 +126,7 @@ export function PositionOptions({
                 {sq}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
 
         <label className="editor-field" htmlFor="editor-halfmove-input">

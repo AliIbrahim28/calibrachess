@@ -1990,7 +1990,7 @@ export function useCoach({
         arrows.push({
           startSquare: activeWarning.bestMoveFrom,
           endSquare: activeWarning.bestMoveTo,
-          color: 'rgba(74, 163, 255, 0.88)',
+          color: 'var(--arrow-blue)',
         });
       }
       return { boardArrows: arrows, hintFromSquare: fromSq };
@@ -2004,7 +2004,7 @@ export function useCoach({
         arrows.push({
           startSquare: activeCarriedHint.from,
           endSquare: activeCarriedHint.to,
-          color: 'rgba(74, 163, 255, 0.88)',
+          color: 'var(--arrow-blue)',
         });
       }
       return { boardArrows: arrows, hintFromSquare: activeCarriedHint.from };
@@ -2022,7 +2022,7 @@ export function useCoach({
       arrows.push({
         startSquare: currentThreat.from,
         endSquare: currentThreat.to,
-        color: 'rgba(235, 87, 87, 0.85)',
+        color: 'var(--arrow-red)',
       });
     }
 
@@ -2031,7 +2031,7 @@ export function useCoach({
       arrows.push({
         startSquare: bestMoveAdvice.from,
         endSquare: bestMoveAdvice.to,
-        color: 'rgba(74, 163, 255, 0.88)',
+        color: 'var(--arrow-blue)',
       });
     }
 

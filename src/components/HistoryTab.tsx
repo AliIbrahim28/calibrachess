@@ -16,6 +16,7 @@ import {
 import { Icon } from './Icons';
 import { ImportProgress } from './ImportProgress';
 import { MiniBoardPreview } from './PiecePalette';
+import { Select } from './ui/Select';
 
 export interface HistoryTabProps {
   games: SavedGame[];
@@ -216,7 +217,7 @@ export function HistoryTab({
         </div>
 
         <div className="history-toolbar__row">
-          <select
+          <Select
             id="history-sort-select"
             className="select-input history-sort-select"
             aria-label="Sort games"
@@ -234,7 +235,7 @@ export function HistoryTab({
             <option value="accuracy-asc">Lowest accuracy</option>
             <option value="blunders-desc">Most blunders</option>
             <option value="blunders-asc">Fewest blunders</option>
-          </select>
+          </Select>
 
           <button
             id="history-filter-toggle"
@@ -269,7 +270,7 @@ export function HistoryTab({
               <label htmlFor="history-filter-result" className="setting-row__label">
                 Result
               </label>
-              <select
+              <Select
                 id="history-filter-result"
                 className="select-input"
                 value={filters.result}
@@ -284,14 +285,14 @@ export function HistoryTab({
                 <option value="win">Wins</option>
                 <option value="loss">Losses</option>
                 <option value="draw">Draws</option>
-              </select>
+              </Select>
             </div>
 
             <div className="history-filter-row">
               <label htmlFor="history-filter-color" className="setting-row__label">
                 Color
               </label>
-              <select
+              <Select
                 id="history-filter-color"
                 className="select-input"
                 value={filters.color}
@@ -305,14 +306,14 @@ export function HistoryTab({
                 <option value="all">Both sides</option>
                 <option value="w">White</option>
                 <option value="b">Black</option>
-              </select>
+              </Select>
             </div>
 
             <div className="history-filter-row">
               <label htmlFor="history-filter-mode" className="setting-row__label">
                 Mode
               </label>
-              <select
+              <Select
                 id="history-filter-mode"
                 className="select-input"
                 value={filters.mode}
@@ -329,7 +330,7 @@ export function HistoryTab({
                 <option value="watch">Watch</option>
                 <option value="imported">Imported</option>
                 <option value="custom">Custom</option>
-              </select>
+              </Select>
             </div>
 
             <div className="history-filter-row">

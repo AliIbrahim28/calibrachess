@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/buttons.css';
+import './styles/select.css';
 import './styles/play-layout.css';
 import './styles/play-panel.css';
 import App from './App.tsx';

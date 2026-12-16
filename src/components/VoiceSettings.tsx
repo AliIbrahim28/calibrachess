@@ -6,6 +6,7 @@ import {
   VOICE_RATE_MIN,
 } from '../voice/speech';
 import { useVoiceChannels } from '../voice/voiceStore';
+import { Select } from './ui/Select';
 
 const SLOW_VOICE_WPM_THRESHOLD = 130;
 
@@ -187,7 +188,7 @@ export function VoiceSettings({
           <label htmlFor="voice-picker" className="setting-row__label">
             Voice picker
           </label>
-          <select
+          <Select
             id="voice-picker"
             className="voice-select"
             value={settings.voiceName ?? ''}
@@ -201,7 +202,7 @@ export function VoiceSettings({
                 {voice.name} ({voice.lang})
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 
@@ -275,7 +276,7 @@ export function VoiceSettings({
         <label htmlFor="auto-speak-select" className="setting-row__label">
           Auto-speak
         </label>
-        <select
+        <Select
           id="auto-speak-select"
           className="voice-select"
           value={settings.autoSpeak}
@@ -287,7 +288,7 @@ export function VoiceSettings({
           <option value="warnings-best">Warnings and best move</option>
           <option value="everything">Everything</option>
           <option value="manual">Manual only</option>
-        </select>
+        </Select>
       </div>
 
       <div className="setting-row">
