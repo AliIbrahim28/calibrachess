@@ -123,6 +123,8 @@ export interface PlayScreenProps {
   onGamesChanged: () => void;
   /** Mode rail: open another mode (puzzles, review, watch, editor, import). */
   onOpenMode?: (mode: RailMode) => void;
+  /** Mode rail hover/focus: start loading that mode's code early. */
+  onPreloadMode?: (mode: RailMode) => void;
 }
 
 export function PlayScreen({
@@ -155,6 +157,7 @@ export function PlayScreen({
   onOpenInteractiveReview,
   onGamesChanged,
   onOpenMode,
+  onPreloadMode,
 }: PlayScreenProps) {
   const game = useChessGame({
     initialNewGameDialogOpen:
@@ -1091,7 +1094,12 @@ export function PlayScreen({
       className="app-shell app-shell--play play-shell"
       style={{ '--board-px': `${boardSizePx}px` } as CSSProperties}
     >
-      <ModeRail current="play" onSelect={handleRailSelect} onHome={handleRequestGoHome} />
+      <ModeRail
+        current="play"
+        onSelect={handleRailSelect}
+        onPreload={onPreloadMode}
+        onHome={handleRequestGoHome}
+      />
 
       <PlayTopBar
         title={openingTitle}

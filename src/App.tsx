@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { loadCoachSettings } from './coach/types';
 import type { CustomBotGameSetup } from './components/BotSetupDialog';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
@@ -10,19 +10,24 @@ import { sharedImportQueue } from './import/queue';
 import { HomeScreen, type LastUsedMode } from './screens/HomeScreen';
 import { ModeRail, type RailMode } from './components/shell/ModeRail';
 import { railModeForScreen } from './components/shell/railModeForScreen';
+import { ScreenLoading } from './components/shell/ScreenLoading';
 import { PlayScreen } from './screens/PlayScreen';
-import { WatchScreen } from './screens/WatchScreen';
-import { WatchSetupScreen } from './screens/WatchSetupScreen';
+import { lazyScreen } from './app/lazyScreen';
+import { createPreloader } from './app/preload';
+import { screenLoaders } from './app/screenLoaders';
 import type { PracticePosition } from './stats/practiceQueue';
 
-const LazyReviewScreen = lazy(() => import('./components/ReviewScreen'));
-const LazyImportScreen = lazy(() => import('./screens/ImportScreen'));
-const LazyPuzzleHomeScreen = lazy(() => import('./screens/PuzzleHomeScreen'));
-const LazySettingsScreen = lazy(() => import('./screens/SettingsScreen'));
-const LazyReviewEmptyScreen = lazy(() => import('./screens/ReviewEmptyScreen'));
-const LazyPuzzleScreen = lazy(() => import('./screens/PuzzleScreen'));
-const LazyEditorScreen = lazy(() => import('./screens/EditorScreen'));
-const LazySandboxScreen = lazy(() => import('./screens/SandboxScreen'));
+const LazyReviewScreen = lazyScreen('review', (m) => m.default);
+const LazyImportScreen = lazyScreen('import', (m) => m.default);
+const LazyPuzzleHomeScreen = lazyScreen('puzzleHome', (m) => m.default);
+const LazySettingsScreen = lazyScreen('settings', (m) => m.default);
+const LazyReviewEmptyScreen = lazyScreen('reviewEmpty', (m) => m.default);
+const LazyPuzzleScreen = lazyScreen('puzzle', (m) => m.default);
+const LazyEditorScreen = lazyScreen('editor', (m) => m.default);
+const LazySandboxScreen = lazyScreen('sandbox', (m) => m.default);
+const LazyWatchScreen = lazyScreen('watch', (m) => m.WatchScreen);
+const LazyWatchSetupScreen = lazyScreen('watchSetup', (m) => m.WatchSetupScreen);
+const screenPreloader = createPreloader(screenLoaders);
 import type { PuzzleSessionConfig } from './puzzles/types';
 import {
   loadWatchCommentarySettings,
@@ -385,6 +390,10 @@ export default function App() {
     ],
   );
 
+  // Fetch the other screens' code while the browser is idle, so switching
+  // modes later doesn't wait on the network.
+  useEffect(() => screenPreloader.preloadWhenIdle(window), []);
+
   const railCurrent = railModeForScreen(screen);
 
   return (
@@ -426,12 +435,18 @@ export default function App() {
           }
           onGamesChanged={refreshSavedGames}
           onOpenMode={openRailMode}
+          onPreloadMode={screenPreloader.preloadMode}
         />
       )}
 
       {screen !== 'play' && (
         <div className="app-frame">
-          <ModeRail current={railCurrent} onSelect={openRailMode} onHome={navigateHome} />
+          <ModeRail
+            current={railCurrent}
+            onSelect={openRailMode}
+            onPreload={screenPreloader.preloadMode}
+            onHome={navigateHome}
+          />
           <div className="app-frame__main">
       {screen === 'home' && (
         <HomeScreen
@@ -470,7 +485,8 @@ export default function App() {
 
 
       {screen === 'watch-setup' && (
-        <WatchSetupScreen
+        <Suspense fallback={<ScreenLoading label="Loading Watch…" />}>
+        <LazyWatchSetupScreen
           initialConfig={watchConfig}
           drawRules={watchDrawRules}
           onDrawRulesChange={handleWatchDrawRulesChange}
@@ -484,10 +500,12 @@ export default function App() {
           onOpenEditor={() => openEditorScreen()}
           onStartMatch={startWatchMatch}
         />
+        </Suspense>
       )}
 
       {screen === 'watch' && (
-        <WatchScreen
+        <Suspense fallback={<ScreenLoading label="Loading Watch…" />}>
+        <LazyWatchScreen
           key={watchSessionKey}
           initialConfig={watchConfig}
           savedWatchGame={watchSavedGame}
@@ -530,6 +548,7 @@ export default function App() {
           }
           onGamesChanged={refreshSavedGames}
         />
+        </Suspense>
       )}
 
       {screen === 'review' && reviewContext && (
