@@ -1,7 +1,7 @@
+import type { ReactNode } from 'react';
 import type { Square } from 'chess.js';
 import { MOVE_CLASS_META, type MoveClass } from '../analysis/types';
 import type { BoardOrientation } from '../game/types';
-import { Icon } from './Icons';
 
 interface MoveBadgeProps {
   square: Square;
@@ -10,6 +10,41 @@ interface MoveBadgeProps {
   boardSize: number;
 }
 
+const GLYPH_STROKE = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+/** "?" drawn in a 16x16 box, scaled/offset by the caller. */
+function QuestionMark({ dx = 0, scale = 1 }: { dx?: number; scale?: number }) {
+  return (
+    <g transform={`translate(${dx} 0) translate(8 8) scale(${scale}) translate(-8 -8)`}>
+      <path
+        d="M5.2 5.6a2.8 2.8 0 1 1 4.1 2.5c-.8.4-1.3 1-1.3 1.9v.4"
+        strokeWidth={2.3}
+        {...GLYPH_STROKE}
+      />
+      <circle cx={8} cy={13.1} r={1.25} fill="currentColor" />
+    </g>
+  );
+}
+
+/** "!" drawn in a 16x16 box, scaled/offset by the caller. */
+function ExclamationMark({ dx = 0, scale = 1 }: { dx?: number; scale?: number }) {
+  return (
+    <g transform={`translate(${dx} 0) translate(8 8) scale(${scale}) translate(-8 -8)`}>
+      <path d="M8 3v6.6" strokeWidth={2.4} {...GLYPH_STROKE} />
+      <circle cx={8} cy={13.1} r={1.25} fill="currentColor" />
+    </g>
+  );
+}
+
+/**
+ * Move-classification glyph as a small original SVG icon (star, checks,
+ * question/exclamation marks). Colour comes from `currentColor`.
+ */
 export function MoveClassGlyph({
   moveClass,
   size = 11,
@@ -17,13 +52,62 @@ export function MoveClassGlyph({
   moveClass: MoveClass;
   size?: number;
 }) {
-  if (moveClass === 'great') {
-    return <Icon name="star" size={size} strokeWidth={2.4} />;
+  let content: ReactNode;
+  switch (moveClass) {
+    case 'great':
+      content = (
+        <path
+          d="M8 1.9l1.8 3.8 4.1.5-3 2.8.8 4.1L8 11.1l-3.7 2 .8-4.1-3-2.8 4.1-.5z"
+          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth={0.8}
+          strokeLinejoin="round"
+        />
+      );
+      break;
+    case 'best':
+      content = (
+        <path d="M3 8.4l3.1 3.1L13 4.6" strokeWidth={2.6} {...GLYPH_STROKE} />
+      );
+      break;
+    case 'good':
+      content = (
+        <path d="M3.6 8.6l2.8 2.8 6-6" strokeWidth={2.1} {...GLYPH_STROKE} />
+      );
+      break;
+    case 'inaccuracy':
+      content = (
+        <>
+          <QuestionMark dx={-2.6} scale={0.92} />
+          <ExclamationMark dx={3.6} scale={0.92} />
+        </>
+      );
+      break;
+    case 'mistake':
+      content = <QuestionMark />;
+      break;
+    case 'blunder':
+      content = (
+        <>
+          <QuestionMark dx={-3} scale={0.88} />
+          <QuestionMark dx={3} scale={0.88} />
+        </>
+      );
+      break;
   }
-  if (moveClass === 'best' || moveClass === 'good') {
-    return <Icon name="check" size={size} strokeWidth={2.6} />;
-  }
-  return <>{MOVE_CLASS_META[moveClass].badge}</>;
+
+  return (
+    <svg
+      className="move-class-glyph"
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      data-glyph={moveClass}
+    >
+      {content}
+    </svg>
+  );
 }
 
 export function MoveBadge({

@@ -59,7 +59,6 @@ export interface CoachSettings {
   voiceVolume: number;
   autoSpeak: AutoSpeakMode;
   autoAdvanceSilent: boolean;
-  showBoardBubble: boolean;
   /** Number of plies (half-moves) ahead to explain and preview (1..20, default 6). */
   movesAhead: number;
   /** How detailed each mistake lesson sequence is: short, normal, or full. */
@@ -90,7 +89,6 @@ export const DEFAULT_COACH_SETTINGS: CoachSettings = {
   voiceVolume: 1.0,
   autoSpeak: 'warnings',
   autoAdvanceSilent: true,
-  showBoardBubble: true,
   movesAhead: MOVES_AHEAD_DEFAULT,
   lessonLength: 'normal',
   reviewCommentOn: 'mistakes-and-key',
@@ -104,6 +102,8 @@ export const DEFAULT_COACH_SETTINGS: CoachSettings = {
 /**
  * Safely loads and migrates CoachSettings from localStorage (fills new Stage/Review
  * fields with defaults and strips legacy fields without ever throwing).
+ * Legacy fields that are dropped here: `showBoardBubble` (the on-board speech
+ * bubble was removed; coach text now lives in the coach panel feed).
  */
 export function loadCoachSettings(
   storageKey: string = COACH_SETTINGS_STORAGE_KEY,
@@ -172,10 +172,6 @@ export function loadCoachSettings(
         typeof parsed.autoAdvanceSilent === 'boolean'
           ? parsed.autoAdvanceSilent
           : DEFAULT_COACH_SETTINGS.autoAdvanceSilent,
-      showBoardBubble:
-        typeof parsed.showBoardBubble === 'boolean'
-          ? parsed.showBoardBubble
-          : DEFAULT_COACH_SETTINGS.showBoardBubble,
       movesAhead:
         typeof parsed.movesAhead === 'number'
           ? clampMovesAhead(parsed.movesAhead)

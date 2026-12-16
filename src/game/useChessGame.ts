@@ -1653,6 +1653,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
 
     // Move classification state
     moveRecordsByPly: analysis.recordsByPly,
+    unclassifiedPlies: analysis.unclassifiedPlies,
     boardBadgeSquare,
     boardBadgeRecord,
     activeCardMove,

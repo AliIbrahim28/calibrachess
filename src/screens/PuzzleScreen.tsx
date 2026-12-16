@@ -2702,13 +2702,6 @@ export default function PuzzleScreen({
               arrows={[]}
               hintFromSquare={hintFromSquare}
               lessonStep={activeLessonStep}
-              lessonStepIndex={0}
-              lessonTotalSteps={1}
-              isLessonSpeaking={false}
-              showLessonBubble={
-                coachSettings.showBoardBubble &&
-                Boolean(activeLessonStep?.text)
-              }
               showBadgeWithOverlay
               isCoachPreviewActive={
                 Boolean(linePreview) || isPlayingLineOnBoard

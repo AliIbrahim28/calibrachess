@@ -871,7 +871,7 @@ export default function SandboxScreen({
     return getLegalTargets(chess, selectedSquare);
   }, [boardInteractive, chess, selectedSquare]);
 
-  // Derived ArrowBubble overlay (never stale!)
+  // Derived LessonOverlay (never stale!)
   const activeLessonStep = useMemo<LessonStep | null>(() => {
     if (bestMoveInfo && bestMoveInfo.fen === currentFen && !linePreview) {
       return {
@@ -1014,10 +1014,6 @@ export default function SandboxScreen({
                 arrows={[]}
                 hintFromSquare={null}
                 lessonStep={activeLessonStep}
-                lessonStepIndex={0}
-                lessonTotalSteps={1}
-                isLessonSpeaking={false}
-                showLessonBubble={false}
                 showBadgeWithOverlay
                 isCoachPreviewActive={Boolean(linePreview)}
                 onExitCoachPreview={() => setLinePreview(null)}

@@ -312,7 +312,6 @@ export interface UseMatchOptions {
   drawRules: WatchDrawRulesSettings;
   commentarySettings: WatchCommentarySettings;
   coachStyle: ExplanationStyle;
-  showBoardBubble: boolean;
   isCoachSpeaking: boolean;
   soundSettings: SoundSettings;
   isMuted: boolean;
@@ -329,7 +328,6 @@ export function useMatch({
   drawRules,
   commentarySettings,
   coachStyle,
-  showBoardBubble,
   isCoachSpeaking,
   soundSettings,
   isMuted,
@@ -469,7 +467,6 @@ export function useMatch({
   const drawRulesRef = useRef(drawRules);
   const commentarySettingsRef = useRef(commentarySettings);
   const coachStyleRef = useRef(coachStyle);
-  const showBoardBubbleRef = useRef(showBoardBubble);
   const isCoachSpeakingRef = useRef(isCoachSpeaking);
   const lastCommentedSideRef = useRef<Color | null>(null);
   const activeBubbleUntilRef = useRef<number>(0);
@@ -515,10 +512,6 @@ export function useMatch({
   useEffect(() => {
     coachStyleRef.current = coachStyle;
   }, [coachStyle]);
-
-  useEffect(() => {
-    showBoardBubbleRef.current = showBoardBubble;
-  }, [showBoardBubble]);
 
   useEffect(() => {
     isCoachSpeakingRef.current = isCoachSpeaking;
@@ -1270,11 +1263,11 @@ export function useMatch({
           }
 
           // When commentary voice is muted, NEVER wait for speech.
-          // Wait only for the capped reading-time delay if a bubble is visible.
+          // Wait only for the capped reading-time delay of the current coach line
+          // (shown in the Watch coach panel now that the board bubble is gone).
           if (!getVoiceChannelEnabled('watch')) {
-            const bubbleRemainingMs = showBoardBubbleRef.current
-              ? activeBubbleUntilRef.current - performance.now()
-              : 0;
+            const bubbleRemainingMs =
+              activeBubbleUntilRef.current - performance.now();
             if (bubbleRemainingMs > 30) {
               clearPaceTimers();
               paceTimerRef.current = window.setTimeout(() => {

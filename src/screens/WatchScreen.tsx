@@ -227,7 +227,6 @@ export function WatchScreen({
     drawRules: watchDrawRules,
     commentarySettings,
     coachStyle: coachSettings.style,
-    showBoardBubble: coachSettings.showBoardBubble,
     isCoachSpeaking: lesson.isSpeaking,
     soundSettings,
     isMuted,
@@ -1056,10 +1055,6 @@ export function WatchScreen({
                 arrows={[]}
                 hintFromSquare={null}
                 lessonStep={lesson.currentStep}
-                lessonStepIndex={lesson.stepIndex}
-                lessonTotalSteps={lesson.steps.length}
-                isLessonSpeaking={lesson.isSpeaking}
-                showLessonBubble={coachSettings.showBoardBubble}
                 canDragPiece={noopDrag}
                 onPieceDrop={noopDrop}
                 onPieceDragStart={noopVoid}

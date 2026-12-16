@@ -1,8 +1,17 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Board } from '../components/Board';
 import type { CustomBotGameSetup } from '../components/BotSetupDialog';
 import { CapturedPieces } from '../components/CapturedPieces';
 import { CoachPanel } from '../components/CoachPanel';
+import { useCoachFeed } from '../components/coachFeed/useCoachFeed';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Controls } from '../components/Controls';
 import { EvalBar } from '../components/EvalBar';
@@ -26,6 +35,7 @@ import {
 import { sharedImportQueue, useImportQueue } from '../import/queue';
 import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
 import type { PracticePosition } from '../stats/practiceQueue';
+import { markMoveInput } from '../utils/coachTiming';
 import { useVoiceChannels } from '../voice/voiceStore';
 import type { WatchCommentarySettings } from '../watch/commentary';
 import type { WatchDrawRulesSettings } from '../watch/drawRules';
@@ -162,6 +172,37 @@ export function PlayScreen({
   } = game;
   const { activeWarning, advanceWarningHint, continueAfterWarning, lesson } =
     coach;
+
+  // Live coach feed (chat messages beside the board). Kept here, not in
+  // CoachPanel, so it survives switching side tabs.
+  const coachFeed = useCoachFeed({
+    history: game.history,
+    playerColor: game.playerColor,
+    recordsByPly: game.moveRecordsByPly,
+    unclassifiedPlies: game.unclassifiedPlies,
+    engineUnavailable: game.engineStatus === 'error',
+    praiseToast: coach.praiseToast,
+    activeWarning: coach.activeWarning,
+    warningExplanation: coach.warningExplanation,
+    lesson,
+  });
+
+  // Dev-only timing: mark the moment the player's move input happens.
+  const { handlePieceDrop, handleSquareClick } = game;
+  const handlePieceDropTimed = useCallback(
+    (...args: Parameters<typeof handlePieceDrop>) => {
+      markMoveInput();
+      return handlePieceDrop(...args);
+    },
+    [handlePieceDrop],
+  );
+  const handleSquareClickTimed = useCallback(
+    (...args: Parameters<typeof handleSquareClick>) => {
+      markMoveInput();
+      return handleSquareClick(...args);
+    },
+    [handleSquareClick],
+  );
 
   // Load initial review game once if navigated from Home ("Open last review")
   useEffect(() => {
@@ -658,6 +699,7 @@ export function PlayScreen({
             onPrevPractice={game.prevPracticePosition}
             onRevealPracticeAnswer={game.revealPracticeAnswer}
             onExitPractice={game.exitPracticeSession}
+            feedEntries={coachFeed}
           />
         ),
       },
@@ -776,6 +818,7 @@ export function PlayScreen({
       activeSavedGameId,
       boardTheme,
       coach,
+      coachFeed,
       game,
       gameHistory,
       lesson,
@@ -851,7 +894,7 @@ export function PlayScreen({
         </div>
       )}
 
-      <main className="workspace">
+      <main className="workspace workspace--play">
         <section className="board-column" aria-label="Chessboard">
           <div className="board-rail" style={railStyle}>
             <CapturedPieces
@@ -897,10 +940,6 @@ export function PlayScreen({
                 arrows={coach.boardArrows}
                 hintFromSquare={coach.hintFromSquare}
                 lessonStep={lesson.currentStep}
-                lessonStepIndex={lesson.stepIndex}
-                lessonTotalSteps={lesson.steps.length}
-                isLessonSpeaking={lesson.isSpeaking}
-                showLessonBubble={coach.settings.showBoardBubble}
                 overlay={
                   game.showGameOverOverlay ? (
                     <GameOverOverlay
@@ -922,9 +961,9 @@ export function PlayScreen({
                   ) : null
                 }
                 canDragPiece={game.canDragPiece}
-                onPieceDrop={game.handlePieceDrop}
+                onPieceDrop={handlePieceDropTimed}
                 onPieceDragStart={game.handlePieceDragStart}
-                onSquareClick={game.handleSquareClick}
+                onSquareClick={handleSquareClickTimed}
               />
             </div>
           </div>
@@ -981,7 +1020,7 @@ export function PlayScreen({
             />
           </div>
 
-          <div className="board-rail" style={railStyle}>
+          <div className="board-rail board-rail--last-move" style={railStyle}>
             <LastMoveCard
               move={game.activeCardMove}
               record={game.activeCardRecord}

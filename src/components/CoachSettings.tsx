@@ -363,29 +363,6 @@ export function CoachSettings({
 
         <div className="setting-row">
           <label
-            htmlFor="settings-board-bubble-switch"
-            className="setting-row__label"
-          >
-            Board speech bubble
-          </label>
-          <button
-            id="settings-board-bubble-switch"
-            type="button"
-            role="switch"
-            aria-checked={settings.showBoardBubble}
-            className={`toggle-switch ${
-              settings.showBoardBubble ? 'toggle-switch--on' : ''
-            }`}
-            onClick={() =>
-              onUpdate({ showBoardBubble: !settings.showBoardBubble })
-            }
-          >
-            <span className="toggle-switch__thumb" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="setting-row">
-          <label
             htmlFor="settings-always-best-review-switch"
             className="setting-row__label"
           >

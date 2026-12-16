@@ -16,8 +16,9 @@ import {
 import type { MoveClass } from '../analysis/types';
 import type { LessonStep } from '../coach/lessons';
 import type { BoardOrientation, LastMove, LegalTarget } from '../game/types';
-import { ArrowBubble } from './ArrowBubble';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { Icon } from './Icons';
+import { LessonOverlay } from './LessonOverlay';
 import { MoveBadge } from './MoveBadge';
 
 interface BoardProps {
@@ -33,11 +34,8 @@ interface BoardProps {
   badgeClass: MoveClass | null;
   arrows: Arrow[];
   hintFromSquare: Square | null;
+  /** Arrows, highlights and ghost pieces for the active coach lesson step (coach text is never drawn on the board). */
   lessonStep: LessonStep | null;
-  lessonStepIndex: number;
-  lessonTotalSteps: number;
-  isLessonSpeaking: boolean;
-  showLessonBubble: boolean;
   /** Keep the move-class badge visible even when an arrow/lesson overlay is active (used in Review). */
   showBadgeWithOverlay?: boolean;
   /** Highlight board with a dashed blue border and "Coach's idea, not the real game" banner during line previews. */
@@ -49,6 +47,9 @@ interface BoardProps {
   onPieceDragStart: (square: Square | null) => void;
   onSquareClick: (square: Square) => void;
 }
+
+/** Piece slide duration for every move on the board (player, bot, step-through). */
+export const PIECE_ANIMATION_MS = 180;
 
 function mapArrowColorToToken(raw: string): string {
   const lower = raw.toLowerCase();
@@ -75,10 +76,6 @@ export function Board({
   arrows,
   hintFromSquare,
   lessonStep,
-  lessonStepIndex,
-  lessonTotalSteps,
-  isLessonSpeaking,
-  showLessonBubble,
   showBadgeWithOverlay = false,
   isCoachPreviewActive = false,
   onExitCoachPreview,
@@ -89,6 +86,7 @@ export function Board({
   onSquareClick,
 }: BoardProps) {
   const frameRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [measuredSize, setMeasuredSize] = useState(0);
 
   useEffect(() => {
@@ -217,7 +215,8 @@ export function Board({
       allowDragging: isInteractive,
       allowDrawingArrows: false,
       dragActivationDistance: 4,
-      animationDurationInMs: 140,
+      animationDurationInMs: PIECE_ANIMATION_MS,
+      showAnimations: !prefersReducedMotion,
       lightSquareStyle: { backgroundColor: 'var(--board-light)' },
       darkSquareStyle: { backgroundColor: 'var(--board-dark)' },
       lightSquareNotationStyle: {
@@ -253,6 +252,7 @@ export function Board({
       onPieceDragStart,
       onPieceDrop,
       onSquareClick,
+      prefersReducedMotion,
       squareRenderer,
       squareStyles,
       themedArrows,
@@ -299,6 +299,7 @@ export function Board({
       )}
       {badgeSquare && badgeClass && (showBadgeWithOverlay || !lessonStep) && (
         <MoveBadge
+          key={`${badgeSquare}-${badgeClass}`}
           square={badgeSquare}
           moveClass={badgeClass}
           boardOrientation={boardOrientation}
@@ -306,14 +307,10 @@ export function Board({
         />
       )}
       {lessonStep && (
-        <ArrowBubble
+        <LessonOverlay
           step={lessonStep}
           boardOrientation={boardOrientation}
           boardSize={effectiveSize}
-          isSpeaking={isLessonSpeaking}
-          showBubble={showLessonBubble}
-          stepIndex={lessonStepIndex}
-          totalSteps={lessonTotalSteps}
         />
       )}
       {overlay}

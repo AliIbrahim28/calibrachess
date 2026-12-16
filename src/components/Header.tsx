@@ -448,33 +448,6 @@ export function Header({
                   </button>
                 </div>
 
-                <div className="setting-row">
-                  <label
-                    htmlFor="popover-board-bubble-switch"
-                    className="setting-row__label"
-                  >
-                    Board speech bubble
-                  </label>
-                  <button
-                    id="popover-board-bubble-switch"
-                    type="button"
-                    role="switch"
-                    aria-checked={coachSettings.showBoardBubble}
-                    className={`toggle-switch ${
-                      coachSettings.showBoardBubble ? 'toggle-switch--on' : ''
-                    }`}
-                    onClick={() =>
-                      onUpdateCoachSettings({
-                        showBoardBubble: !coachSettings.showBoardBubble,
-                      })
-                    }
-                  >
-                    <span
-                      className="toggle-switch__thumb"
-                      aria-hidden="true"
-                    />
-                  </button>
-                </div>
               </div>
             </div>
           )}

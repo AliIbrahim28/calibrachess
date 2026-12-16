@@ -2340,6 +2340,8 @@
 .move-badge {
   position: absolute;
   z-index: 20;
+  transform-origin: center;
+  animation: badge-pop 200ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -2400,112 +2402,6 @@
   to {
     opacity: 1;
   }
-}
-
-.speech-bubble {
-  position: absolute;
-  z-index: 30;
-  background-color: var(--bubble-bg);
-  color: var(--text-primary);
-  border: 1.5px solid var(--bubble-border);
-  border-radius: 22px 24px 20px 22px;
-  padding: 9px 13px;
-  pointer-events: none;
-  animation: bubble-fade 160ms ease-out;
-}
-
-@keyframes bubble-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.speech-bubble__cloud-dot {
-  position: absolute;
-  border-radius: 50%;
-  background-color: var(--bubble-bg);
-  border: 1.5px solid var(--bubble-border);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.speech-bubble__cloud-dot--lg {
-  width: 10px;
-  height: 10px;
-}
-
-.speech-bubble__cloud-dot--sm {
-  width: 6px;
-  height: 6px;
-}
-
-.speech-bubble__cloud-dot--bottom-lg {
-  bottom: -11px;
-}
-
-.speech-bubble__cloud-dot--bottom-sm {
-  bottom: -19px;
-}
-
-.speech-bubble__cloud-dot--top-lg {
-  top: -11px;
-}
-
-.speech-bubble__cloud-dot--top-sm {
-  top: -19px;
-}
-
-.speech-bubble__meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 3px;
-}
-
-.speech-bubble__accent-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.speech-bubble__step-badge {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  text-shadow:
-    0 0 1px var(--bubble-text-halo),
-    0 1px 1px var(--bubble-text-halo);
-}
-
-.speech-bubble__speaking {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--accent);
-  text-shadow:
-    0 0 1px var(--bubble-text-halo),
-    0 1px 1px var(--bubble-text-halo);
-}
-
-.speech-bubble__text {
-  margin: 0;
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.38;
-  color: var(--text-primary);
-  text-shadow:
-    0 0 1px var(--bubble-text-halo),
-    0 1px 1px var(--bubble-text-halo),
-    1px 0 1px var(--bubble-text-halo),
-    -1px 0 1px var(--bubble-text-halo);
 }
 
 /* Lesson Playback Controls Bar */
@@ -6803,21 +6699,6 @@ dialog.modal-dialog::backdrop {
   text-overflow: ellipsis;
 }
 
-.speech-bubble__coach-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 5px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--accent-border);
-  background-color: var(--accent-subtle);
-  color: var(--accent);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
 /* Coach preview dashed blue board border & banner */
 .board-frame--coach-preview {
   outline: 2px dashed var(--class-best);
@@ -9317,6 +9198,279 @@ dialog.modal-dialog::backdrop {
   }
 }
 
+/* ---------- Move badge pop-in (remounts per move, see Board.tsx) ---------- */
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.move-class-glyph {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ---------- Play screen: fixed-width coach panel on desktop ---------- */
+@media (min-width: 900px) {
+  .workspace--play {
+    grid-template-columns: minmax(0, 1fr) 384px;
+  }
+}
+
+@media (max-width: 899px) {
+  /* The coach feed already shows the last move's verdict under the board. */
+  .board-rail--last-move {
+    display: none;
+  }
+}
+
+/* ---------- Live coach panel: feed on top, action dock below ---------- */
+.coach-body--live {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.coach-body--live > .coach-stats-bar,
+.coach-body--live > .gemini-cooldown-notice,
+.coach-body--live > .voice-hint-banner,
+.coach-body--live > .voice-unavailable-note {
+  flex: 0 0 auto;
+}
+
+.coach-feed {
+  flex: 1 1 0;
+  min-height: 96px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.coach-feed__empty {
+  margin: auto 0 0;
+  padding: 8px 2px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.coach-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  animation: coach-msg-in 150ms ease-out both;
+}
+
+/* Spacer that pushes the first messages to the bottom of the feed. */
+.coach-feed > :first-child {
+  margin-top: auto;
+}
+
+@keyframes coach-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.coach-avatar {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.coach-avatar__tile {
+  fill: var(--accent-subtle);
+  stroke: var(--accent-border);
+  stroke-width: 1;
+}
+
+.coach-avatar__head,
+.coach-avatar__body {
+  fill: var(--accent);
+}
+
+.coach-avatar__base {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.coach-msg__bubble {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px 7px;
+  border-radius: 4px var(--radius-md) var(--radius-md) var(--radius-md);
+  background-color: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+
+.coach-msg[data-move-class] .coach-msg__bubble {
+  border-left: 3px solid var(--class-good);
+}
+
+.coach-msg[data-move-class='great'] .coach-msg__bubble { border-left-color: var(--class-great); }
+.coach-msg[data-move-class='best'] .coach-msg__bubble { border-left-color: var(--class-best); }
+.coach-msg[data-move-class='good'] .coach-msg__bubble { border-left-color: var(--class-good); }
+.coach-msg[data-move-class='inaccuracy'] .coach-msg__bubble { border-left-color: var(--class-inaccuracy); }
+.coach-msg[data-move-class='mistake'] .coach-msg__bubble { border-left-color: var(--class-mistake); }
+.coach-msg[data-move-class='blunder'] .coach-msg__bubble { border-left-color: var(--class-blunder); }
+
+.coach-msg__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 18px;
+  margin-bottom: 2px;
+}
+
+.coach-msg__move,
+.coach-msg__label {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.coach-msg__class {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.coach-msg__content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 20px;
+  animation: coach-content-in 150ms ease-out both;
+}
+
+@keyframes coach-content-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.coach-msg__text,
+.coach-msg__line,
+.coach-msg__detail {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.coach-msg__text {
+  font-weight: 600;
+}
+
+.coach-msg__detail,
+.coach-msg__line {
+  color: var(--text-secondary);
+}
+
+.coach-msg--unclassified .coach-msg__text {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.coach-msg .warning-banner--message {
+  margin: 2px 0 0;
+}
+
+/* Typing dots while Stockfish classifies the move */
+.typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+
+.typing-dots__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+  animation: typing-dot 1s ease-in-out infinite;
+}
+
+.typing-dots__dot:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.typing-dots__dot:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.coach-dock {
+  flex: 0 1 auto;
+  max-height: 55%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.coach-dock:empty {
+  display: none;
+}
+
+.warning-actions {
+  margin: 0;
+}
+
+/* Hover + press feedback for every button in the coach panel */
+.coach-body .btn {
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform 90ms ease-out;
+}
+
+.coach-body .btn:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+
+.coach-body .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 /* ---------- Reduced Motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -9335,9 +9489,20 @@ dialog.modal-dialog::backdrop {
     animation: none;
   }
 
-  .speech-bubble,
   .spinner,
-  .gemini-text-fade {
+  .gemini-text-fade,
+  .move-badge,
+  .coach-msg,
+  .coach-msg__content,
+  .typing-dots__dot {
     animation: none;
+  }
+
+  .typing-dots__dot {
+    opacity: 0.7;
+  }
+
+  .coach-body .btn:active:not(:disabled) {
+    transform: none;
   }
 }

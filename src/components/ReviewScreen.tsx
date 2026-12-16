@@ -2522,31 +2522,6 @@ export function ReviewScreen({
 
               <div className="setting-row">
                 <label
-                  htmlFor="review-tab-bubble-switch"
-                  className="setting-row__label"
-                >
-                  Board speech bubble
-                </label>
-                <button
-                  id="review-tab-bubble-switch"
-                  type="button"
-                  role="switch"
-                  aria-checked={coachSettings.showBoardBubble}
-                  className={`toggle-switch ${
-                    coachSettings.showBoardBubble ? 'toggle-switch--on' : ''
-                  }`}
-                  onClick={() =>
-                    updateCoachSettings({
-                      showBoardBubble: !coachSettings.showBoardBubble,
-                    })
-                  }
-                >
-                  <span className="toggle-switch__thumb" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="setting-row">
-                <label
                   htmlFor="review-tab-always-best-switch"
                   className="setting-row__label"
                 >
@@ -2845,15 +2820,6 @@ export function ReviewScreen({
                 arrows={[]}
                 hintFromSquare={hintFromSquare}
                 lessonStep={derivedOverlays.lessonStep}
-                lessonStepIndex={walkthrough.subStepIndex}
-                lessonTotalSteps={
-                  walkthrough.currentWalkthroughStep?.lessonSteps.length ?? 0
-                }
-                isLessonSpeaking={walkthrough.isSpeaking}
-                showLessonBubble={
-                  derivedOverlays.hasWalkthroughBubble &&
-                  coachSettings.showBoardBubble
-                }
                 showBadgeWithOverlay
                 isCoachPreviewActive={activeLinePreview !== null}
                 onExitCoachPreview={() => {

@@ -383,9 +383,9 @@ export interface DeriveReviewOverlaysInput {
 export interface DerivedReviewOverlays {
   arrows: OwnedArrow[];
   highlights: OwnedHighlight[];
-  /** Unified LessonStep passed to Board/ArrowBubble (handles animated SVG arrows + highlights + optional bubble). */
+  /** Unified LessonStep passed to Board/LessonOverlay (animated SVG arrows + highlights; text goes to the side panel). */
   lessonStep: LessonStep | null;
-  /** Whether the cloud speech bubble should be rendered (true ONLY for walkthrough steps). */
+  /** True ONLY for walkthrough steps. (The board no longer draws a speech bubble; coach text lives in the side panel.) */
   hasWalkthroughBubble: boolean;
 }
 

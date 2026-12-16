@@ -5,14 +5,10 @@ import type { BoardOrientation } from '../game/types';
 import { GhostPieceSvg } from './GhostPieceSvg';
 import { Icon } from './Icons';
 
-interface ArrowBubbleProps {
+interface LessonOverlayProps {
   step: LessonStep;
   boardOrientation: BoardOrientation;
   boardSize: number;
-  isSpeaking: boolean;
-  showBubble: boolean;
-  stepIndex: number;
-  totalSteps: number;
 }
 
 const COLOR_TOKEN: Record<LessonColor, string> = {
@@ -107,15 +103,16 @@ interface PlacedChip {
   top: number;
 }
 
-export function ArrowBubble({
+/**
+ * Board overlay for a coach lesson step: square highlights, played/coach/threat
+ * arrows, ghost pieces and arrow label chips. Coach text never renders on the
+ * board; it lives in the coach feed beside the board.
+ */
+export function LessonOverlay({
   step,
   boardOrientation,
   boardSize,
-  isSpeaking,
-  showBubble,
-  stepIndex,
-  totalSteps,
-}: ArrowBubbleProps) {
+}: LessonOverlayProps) {
   if (boardSize <= 0) {
     return null;
   }
@@ -124,41 +121,6 @@ export function ArrowBubble({
   const strokeWidth = Math.max(5, Math.min(9.5, sqSize * 0.13));
   const headLength = Math.max(13, Math.min(21, sqSize * 0.29));
   const headHalfWidth = headLength * 0.6;
-
-  const anchor = getSquareMetrics(step.bubbleSquare, boardOrientation, boardSize);
-  const bubbleMargin = 8;
-  const cloudTailGap = 16;
-  const bubbleWidth = Math.min(248, Math.max(164, boardSize - bubbleMargin * 2));
-  const bubbleLeft = Math.max(
-    bubbleMargin,
-    Math.min(boardSize - bubbleWidth - bubbleMargin, anchor.cx - bubbleWidth / 2),
-  );
-
-  const placeAbove = anchor.row >= 4;
-  const tailLeft = Math.max(
-    22,
-    Math.min(bubbleWidth - 22, anchor.cx - bubbleLeft),
-  );
-
-  const bubblePositionStyle: CSSProperties = placeAbove
-    ? {
-        left: `${bubbleLeft}px`,
-        bottom: `${Math.max(
-          bubbleMargin + cloudTailGap,
-          Math.min(boardSize - 92, boardSize - anchor.top + cloudTailGap),
-        )}px`,
-        width: `${bubbleWidth}px`,
-      }
-    : {
-        left: `${bubbleLeft}px`,
-        top: `${Math.max(
-          bubbleMargin + cloudTailGap,
-          Math.min(boardSize - 92, anchor.top + sqSize + cloudTailGap),
-        )}px`,
-        width: `${bubbleWidth}px`,
-      };
-
-  const bubbleAccent = COLOR_TOKEN[step.bubbleColor];
 
   // Collect played-move from-square rings and coach ghost pieces
   const playedFromSquares = step.arrows.filter((a) => a.style === 'played');
@@ -219,11 +181,7 @@ export function ArrowBubble({
   }
 
   return (
-    <div
-      className="lesson-overlay"
-      aria-live="polite"
-      data-lesson-step={step.id}
-    >
+    <div className="lesson-overlay" data-lesson-step={step.id}>
       {/* Flat square highlights */}
       {step.highlights.map((hl, idx) => {
         const m = getSquareMetrics(hl.square, boardOrientation, boardSize);
@@ -483,68 +441,6 @@ export function ArrowBubble({
           </div>
         );
       })}
-
-      {/* Anchored Translucent Cloud Speech Bubble */}
-      {showBubble && step.text.trim().length > 0 && (
-        <div
-          className={`speech-bubble ${
-            placeAbove ? 'speech-bubble--above' : 'speech-bubble--below'
-          }`}
-          data-bubble-square={step.bubbleSquare}
-          style={{
-            ...bubblePositionStyle,
-            borderColor: `color-mix(in srgb, ${bubbleAccent} 68%, var(--bubble-border))`,
-          }}
-        >
-          <span
-            className={`speech-bubble__cloud-dot speech-bubble__cloud-dot--lg ${
-              placeAbove
-                ? 'speech-bubble__cloud-dot--bottom-lg'
-                : 'speech-bubble__cloud-dot--top-lg'
-            }`}
-            style={{
-              left: `${tailLeft}px`,
-              borderColor: `color-mix(in srgb, ${bubbleAccent} 68%, var(--bubble-border))`,
-            }}
-            aria-hidden="true"
-          />
-          <span
-            className={`speech-bubble__cloud-dot speech-bubble__cloud-dot--sm ${
-              placeAbove
-                ? 'speech-bubble__cloud-dot--bottom-sm'
-                : 'speech-bubble__cloud-dot--top-sm'
-            }`}
-            style={{
-              left: `${tailLeft}px`,
-              borderColor: `color-mix(in srgb, ${bubbleAccent} 68%, var(--bubble-border))`,
-            }}
-            aria-hidden="true"
-          />
-
-          <div className="speech-bubble__meta">
-            <span className="speech-bubble__coach-chip">
-              <Icon name="coach" size={11} />
-              <span>Coach</span>
-            </span>
-            <span
-              className="speech-bubble__accent-dot"
-              style={{ backgroundColor: bubbleAccent }}
-              aria-hidden="true"
-            />
-            <span className="speech-bubble__step-badge">
-              {stepIndex + 1} / {totalSteps}
-            </span>
-            {isSpeaking && (
-              <span className="speech-bubble__speaking" aria-label="Speaking">
-                <Icon name="volumeOn" size={12} />
-                Speaking
-              </span>
-            )}
-          </div>
-
-          <p className="speech-bubble__text">{step.text}</p>
-        </div>
-      )}
     </div>
   );
 }
