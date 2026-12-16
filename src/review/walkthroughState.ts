@@ -385,8 +385,6 @@ export interface DerivedReviewOverlays {
   highlights: OwnedHighlight[];
   /** Unified LessonStep passed to Board/LessonOverlay (animated SVG arrows + highlights; text goes to the side panel). */
   lessonStep: LessonStep | null;
-  /** True ONLY for walkthrough steps. (The board no longer draws a speech bubble; coach text lives in the side panel.) */
-  hasWalkthroughBubble: boolean;
 }
 
 function effectiveStyleOf(arrow: LessonArrow): LessonArrowStyle {
@@ -471,14 +469,12 @@ export function deriveReviewOverlays({
           bubbleSquare: owned.to,
           bubbleColor: 'blue',
         },
-        hasWalkthroughBubble: false,
       };
     }
     return {
       arrows: [],
       highlights: [],
       lessonStep: null,
-      hasWalkthroughBubble: false,
     };
   }
 
@@ -499,7 +495,6 @@ export function deriveReviewOverlays({
         arrows: [],
         highlights: [],
         lessonStep: null,
-        hasWalkthroughBubble: false,
       };
     }
 
@@ -516,7 +511,6 @@ export function deriveReviewOverlays({
         bubbleSquare: anchor,
         bubbleColor: 'blue',
       },
-      hasWalkthroughBubble: false,
     };
   }
 
@@ -588,7 +582,6 @@ export function deriveReviewOverlays({
         arrows,
         highlights,
       },
-      hasWalkthroughBubble: true,
     };
   }
 
@@ -608,7 +601,6 @@ export function deriveReviewOverlays({
         bubbleSquare: first.to,
         bubbleColor: first.color,
       },
-      hasWalkthroughBubble: false,
     };
   }
 
@@ -616,6 +608,5 @@ export function deriveReviewOverlays({
     arrows: [],
     highlights: [],
     lessonStep: null,
-    hasWalkthroughBubble: false,
   };
 }

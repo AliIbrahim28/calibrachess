@@ -25,8 +25,6 @@ import { MoveClassGlyph } from './MoveBadge';
 import { SpeakButton } from './SpeakButton';
 import { StrategyCard } from './StrategyCard';
 import { WarningActions, WarningMessage } from './WarningBanner';
-import { CoachFeed } from './coachFeed/CoachFeed';
-import type { FeedEntry } from './coachFeed/feedModel';
 
 interface CoachPanelProps {
   settings: CoachSettingsType;
@@ -85,8 +83,8 @@ interface CoachPanelProps {
   onPrevPractice: () => void;
   onRevealPracticeAnswer: () => void;
   onExitPractice: () => void;
-  /** Live coach feed (Play screen). When given, coach text shows as chat messages. */
-  feedEntries?: FeedEntry[];
+  /** Only the game summary / review cards (the Play scoresheet shows everything else). */
+  summaryOnly?: boolean;
 }
 
 const PHASE_LABELS: Record<StrategyPlan['phase'], string> = {
@@ -152,7 +150,7 @@ export function CoachPanel({
   onPrevPractice,
   onRevealPracticeAnswer,
   onExitPractice,
-  feedEntries,
+  summaryOnly = false,
 }: CoachPanelProps) {
   const { playVoiceEnabled } = useVoiceChannels();
   const isReviewingSaved = activeSavedGame !== null;
@@ -380,14 +378,6 @@ export function CoachPanel({
           </button>
         )}
 
-        {lesson.speechSupported &&
-          !lesson.hasVoices &&
-          playVoiceEnabled &&
-          settings.enabled && (
-            <p className="voice-unavailable-note" role="status">
-              No voice available on this device. Coach messages continue silently.
-            </p>
-          )}
 
     </>
   );
@@ -781,28 +771,10 @@ export function CoachPanel({
       />
     ) : null;
 
-  // Live game: chat-style coach feed on top, actions docked below it.
-  if (feedEntries && settings.enabled && !isReviewingSaved) {
-    const warningMoveId =
-      activeWarning && warningMessage
-        ? `move-${activeWarning.ply}-${activeWarning.moveRecord.san}`
-        : null;
+  if (summaryOnly) {
     return (
-      <div className="coach-body coach-body--live" aria-label="Chess Coach">
-        {topNotices}
-        <CoachFeed
-          entries={feedEntries}
-          slot={
-            warningMoveId && warningMessage
-              ? { moveId: warningMoveId, content: warningMessage }
-              : null
-          }
-          emptyText="Make your move. I’ll comment on each one here."
-        />
-        <div className="coach-dock">
-          {reviewCards}
-          {liveGuidance}
-        </div>
+      <div className="coach-body coach-body--summary" aria-label="Game summary">
+        {reviewCards}
       </div>
     );
   }

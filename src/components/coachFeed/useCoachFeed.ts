@@ -1,34 +1,37 @@
-import type { Color } from 'chess.js';
 import { useMemo, useState } from 'react';
-import type { MoveRecord as ClassifiedMoveRecord } from '../../analysis/types';
 import type { WarningExplanationText } from '../../coach/explain';
 import type { CoachWarning } from '../../coach/types';
 import type { MoveRecord as GameMoveRecord } from '../../game/types';
 import type { UseLessonPlayerResult } from '../../hooks/useLessonPlayer';
+import type { StrategyPlan } from '../../coach/types';
+import type { PlanNote } from '../play/scoresheetModel';
 import {
-  buildCoachFeed,
   moveEntryId,
   upsertLessonLog,
   type ActiveLessonProgress,
-  type FeedEntry,
   type FeedNote,
   type LessonLogItem,
 } from './feedModel';
 
 interface UseCoachFeedParams {
   history: GameMoveRecord[];
-  playerColor: Color;
-  recordsByPly: Record<number, ClassifiedMoveRecord>;
-  unclassifiedPlies: number[];
-  engineUnavailable: boolean;
+  /** Current plan; a new phase adds one plan tip to the feed. Null when the coach is off or it is not the player's turn. */
+  strategyPlan: StrategyPlan | null;
   praiseToast: { ply: number; text: string } | null;
   activeWarning: CoachWarning | null;
   warningExplanation: WarningExplanationText | null;
   lesson: Pick<UseLessonPlayerResult, 'transcript' | 'status' | 'stepIndex'>;
 }
 
+export interface CoachFeedCapture {
+  notes: Record<string, FeedNote>;
+  lessonLog: LessonLogItem[];
+  activeLesson: ActiveLessonProgress | null;
+  planNotes: PlanNote[];
+}
+
 /**
- * Keeps the live coach feed for the Play screen. Lives in PlayScreen (always
+ * Captures what the coach says during a live game (Play screen). Lives in PlayScreen (always
  * mounted) so the feed survives switching side tabs.
  *
  * It only *records* what the coach already decided to say (praise toast,
@@ -36,22 +39,22 @@ interface UseCoachFeedParams {
  */
 export function useCoachFeed({
   history,
-  playerColor,
-  recordsByPly,
-  unclassifiedPlies,
-  engineUnavailable,
+  strategyPlan,
   praiseToast,
   activeWarning,
   warningExplanation,
   lesson,
-}: UseCoachFeedParams): FeedEntry[] {
+}: UseCoachFeedParams): CoachFeedCapture {
   const [notes, setNotes] = useState<Record<string, FeedNote>>({});
   const [log, setLog] = useState<{ items: LessonLogItem[]; counter: number }>({
     items: [],
     counter: 0,
   });
+  const [planNotes, setPlanNotes] = useState<PlanNote[]>([]);
   const historyLength = history.length;
   const { transcript } = lesson;
+  const planPhase = strategyPlan?.phase ?? null;
+  const planText = strategyPlan?.tips[0]?.text ?? null;
 
   // All captures below run during render when their source changes (React's
   // "adjust state on prop change" pattern), so the feed never lags a commit.
@@ -61,6 +64,7 @@ export function useCoachFeed({
     warningExplanation,
     transcript,
     history,
+    planPhase,
   });
 
   if (
@@ -68,9 +72,38 @@ export function useCoachFeed({
     seen.activeWarning !== activeWarning ||
     seen.warningExplanation !== warningExplanation ||
     seen.transcript !== transcript ||
-    seen.history !== history
+    seen.history !== history ||
+    seen.planPhase !== planPhase
   ) {
-    setSeen({ praiseToast, activeWarning, warningExplanation, transcript, history });
+    setSeen({
+      praiseToast,
+      activeWarning,
+      warningExplanation,
+      transcript,
+      history,
+      planPhase,
+    });
+
+    // Plan tips: one per game phase, anchored where the phase was first seen.
+    let nextPlans = planNotes.filter((plan) => plan.anchorPly <= historyLength);
+    if (historyLength === 0) nextPlans = [];
+    if (
+      planPhase &&
+      planText &&
+      historyLength > 0 &&
+      !nextPlans.some((plan) => plan.id === `plan-${planPhase}`)
+    ) {
+      nextPlans = [
+        ...nextPlans,
+        { id: `plan-${planPhase}`, anchorPly: historyLength, text: planText },
+      ];
+    }
+    if (
+      nextPlans.length !== planNotes.length ||
+      nextPlans.some((plan, idx) => plan !== planNotes[idx])
+    ) {
+      setPlanNotes(nextPlans);
+    }
 
     let nextNotes = notes;
     const setNote = (id: string, note: FeedNote) => {
@@ -145,26 +178,7 @@ export function useCoachFeed({
   }, [lesson.status, lesson.stepIndex, transcript]);
 
   return useMemo(
-    () =>
-      buildCoachFeed({
-        moves: history,
-        playerColor,
-        recordsByPly,
-        unclassifiedPlies,
-        engineUnavailable,
-        notes,
-        lessonLog,
-        activeLesson,
-      }),
-    [
-      activeLesson,
-      engineUnavailable,
-      history,
-      lessonLog,
-      notes,
-      playerColor,
-      recordsByPly,
-      unclassifiedPlies,
-    ],
+    () => ({ notes, lessonLog, activeLesson, planNotes }),
+    [activeLesson, lessonLog, notes, planNotes],
   );
 }

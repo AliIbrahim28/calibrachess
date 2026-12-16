@@ -680,6 +680,12 @@ export function CoachSettings({
       {/* Voice Settings */}
       <div className="settings-section">
         <h3 className="settings-section__title">Voice</h3>
+        {speechSupported && voices.length === 0 && (
+          <p className="settings-notice" role="note">
+            No voice is available on this device, so the coach speaks in text
+            only.
+          </p>
+        )}
         <VoiceSettings
           settings={settings}
           speechSupported={speechSupported}

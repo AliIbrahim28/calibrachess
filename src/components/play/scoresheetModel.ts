@@ -1,0 +1,555 @@
+import type { Color, Square } from 'chess.js';
+import {
+  MOVE_CLASS_META,
+  type MoveClass,
+  type MoveRecord as ClassifiedMoveRecord,
+} from '../../analysis/types';
+import { formatEvalNumber } from '../../coach/explain';
+import { matchOpeningBook } from '../../history/openings';
+import {
+  findLessonMoveId,
+  formatMoveLabel,
+  moveEntryId,
+  revealLessonLines,
+  type ActiveLessonProgress,
+  type FeedLessonLine,
+  type FeedNote,
+  type LessonLogItem,
+} from '../coachFeed/feedModel';
+
+/**
+ * Pure model for the Play screen scoresheet feed (Batch 3, P2).
+ *
+ * Every move is one quiet line on a scoresheet (move no. | White | Black |
+ * remark | eval). Only real moments get more room: the player's inaccuracy or
+ * worse, a great ("brilliant") move, an opponent slip, and coach plan tips.
+ * Items are only ever appended or filled in place while a game goes on, so the
+ * panel never pushes rows that are already on screen.
+ *
+ * Display only: it reads classifications, it never decides them.
+ */
+
+export interface SheetMoveInput {
+  ply: number;
+  moveNumber: number;
+  color: Color;
+  san: string;
+  to: Square;
+}
+
+export interface PlanNote {
+  id: string;
+  /** History length when the tip was captured; it sits after that ply. */
+  anchorPly: number;
+  text: string;
+}
+
+export type RemarkStatus = 'thinking' | 'ready' | 'unclassified';
+export type RemarkTone = MoveClass | 'book';
+
+export interface SheetRemark {
+  status: RemarkStatus;
+  tone: RemarkTone | null;
+  word: string;
+  reason: string | null;
+}
+
+export interface SheetCell {
+  ply: number;
+  san: string;
+  isPlayer: boolean;
+}
+
+export interface SheetRowItem {
+  kind: 'row';
+  id: string;
+  moveNumber: number;
+  white: SheetCell | null;
+  black: SheetCell | null;
+  /** True when White's half of this move sits in the row above (a moment came between). */
+  continued: boolean;
+  remark: SheetRemark | null;
+  evalText: string | null;
+  /** Feed id of the player's move in this row (for timing + tests). */
+  playerFeedId: string | null;
+}
+
+export interface SheetBookItem {
+  kind: 'book';
+  id: 'book';
+  fromMove: number;
+  toMove: number;
+  opening: string | null;
+  rows: SheetRowItem[];
+}
+
+export interface SheetMomentItem {
+  kind: 'moment';
+  id: string;
+  ply: number;
+  side: 'player' | 'opponent';
+  moveLabel: string;
+  tone: MoveClass | 'opponent';
+  tagWord: string;
+  evalBefore: string;
+  evalAfter: string;
+  verdict: string;
+  body: string | null;
+  /** Part of `body` to underline (the key line). Always a substring of body when set. */
+  highlight: string | null;
+  better: string | null;
+}
+
+export interface SheetTipItem {
+  kind: 'tip';
+  id: string;
+  lines: FeedLessonLine[];
+}
+
+export type SheetItem = SheetRowItem | SheetBookItem | SheetMomentItem | SheetTipItem;
+
+/** Eval drop (pawns x100) that earns the "dropped material" remark on a Good-or-better move. */
+export const DROPPED_MATERIAL_CP = 150;
+/** Swing (pawns x100) in the player's favour that makes an opponent move a moment. */
+export const OPPONENT_SLIP_CP = 150;
+/** Above this the player is already winning big; an extra swing is not news. */
+export const OPPONENT_SLIP_MAX_BEFORE_CP = 300;
+const EVAL_CLAMP_CP = 1500;
+
+const MOMENT_CLASSES: ReadonlySet<MoveClass> = new Set([
+  'inaccuracy',
+  'mistake',
+  'blunder',
+  'great',
+]);
+const GOOD_OR_BETTER: ReadonlySet<MoveClass> = new Set(['great', 'best', 'good']);
+
+export function classWord(tone: RemarkTone): string {
+  if (tone === 'book') return 'Book';
+  if (tone === 'great') return 'Brilliant';
+  return MOVE_CLASS_META[tone].label;
+}
+
+function clampCp(cp: number): number {
+  return Math.max(-EVAL_CLAMP_CP, Math.min(EVAL_CLAMP_CP, cp));
+}
+
+/** True when a Good-or-better move still lost 1.5+ pawns of eval (item 8 of the brief). */
+export function keptResultButDroppedMaterial(record: ClassifiedMoveRecord): boolean {
+  if (!GOOD_OR_BETTER.has(record.class)) return false;
+  if (record.mateBefore !== null || record.mateAfter !== null) return false;
+  return record.evalBeforeCp - record.evalAfterCp >= DROPPED_MATERIAL_CP;
+}
+
+/** Short reason shown after the class word on a routine line. */
+export function shortReason(record: ClassifiedMoveRecord): string | null {
+  if (record.flags.allowedMate) return 'allows a mate';
+  if (record.flags.missedMate) return 'missed a mate';
+  if (record.flags.hungPiece) return 'leaves a piece hanging';
+  if (keptResultButDroppedMaterial(record)) {
+    return 'kept the result, but dropped material';
+  }
+  if (record.flags.missedOpportunity) return 'missed a chance';
+  return null;
+}
+
+export function isPlayerMoment(record: ClassifiedMoveRecord): boolean {
+  return MOMENT_CLASSES.has(record.class);
+}
+
+/**
+ * How far the opponent's move between two player moves swung the eval to the
+ * player (pawns x100), or null when it is not a moment.
+ */
+export function opponentSlipCp(
+  previous: ClassifiedMoveRecord | undefined,
+  next: ClassifiedMoveRecord | undefined,
+): number | null {
+  if (!previous || !next) return null;
+  if (next.ply !== previous.ply + 2) return null;
+  const before = clampCp(previous.evalAfterCp);
+  const after = clampCp(next.evalBeforeCp);
+  if (before > OPPONENT_SLIP_MAX_BEFORE_CP) return null;
+  const swing = after - before;
+  return swing >= OPPONENT_SLIP_CP ? swing : null;
+}
+
+function firstSentences(text: string, count: number): string {
+  const parts = text.match(/[^.!?]+[.!?]+(\s|$)/g);
+  if (!parts || parts.length <= count) return text.trim();
+  return parts.slice(0, count).join('').trim();
+}
+
+/**
+ * Short headline for a player moment. The coach's own headline repeats the
+ * class word ("Blunder! You lost ..."), which the tag already shows, so the
+ * verdict is built here from the record (display only).
+ */
+export function momentVerdict(record: ClassifiedMoveRecord): string {
+  if (record.class === 'great') return 'The one strong move.';
+  if (record.flags.allowedMate) return 'That allows a forced mate.';
+  if (record.flags.missedMate) return 'There was a mate here.';
+  if (record.flags.hungPiece) return 'That leaves a piece hanging.';
+  const before = clampCp(record.evalBeforeCp);
+  const after = clampCp(record.evalAfterCp);
+  const swing = Math.round((before - after) / 10) / 10;
+  if (swing >= 1) {
+    const pawns = swing === 1 ? '1 pawn' : `${swing} pawns`;
+    if (record.class === 'blunder') return `That gives away ${pawns}.`;
+    if (record.class === 'mistake') return `That costs about ${pawns}.`;
+    return `A small slip, about ${pawns}.`;
+  }
+  if (record.class === 'blunder') return 'That costs a lot.';
+  if (record.class === 'mistake') return 'That gives something away.';
+  return 'A small slip.';
+}
+
+function buildPlayerMoment(
+  move: SheetMoveInput,
+  record: ClassifiedMoveRecord,
+  note: FeedNote | undefined,
+): SheetMomentItem {
+  const isGreat = record.class === 'great';
+  let verdict: string;
+  let body: string | null;
+  if (isGreat) {
+    verdict = momentVerdict(record);
+    body = note?.text ?? 'Only this move kept your edge.';
+  } else {
+    verdict = momentVerdict(record);
+    body = note?.detail ? firstSentences(note.detail, 2) : null;
+  }
+
+  // Underline the key line: the stronger move if the body names it.
+  const bestSan = record.bestMoveSan;
+  let highlight: string | null = null;
+  const lineSans = record.bestLineSan ?? [];
+  if (body && bestSan && body.includes(bestSan)) {
+    highlight = bestSan;
+  } else if (!isGreat && lineSans.length > 1) {
+    const line = lineSans.slice(0, 3).join(' ');
+    body = body ? `${body} The idea was ${line}.` : `The idea was ${line}.`;
+    highlight = line;
+  }
+
+  const better =
+    !isGreat && bestSan && bestSan !== record.san ? bestSan : null;
+
+  return {
+    kind: 'moment',
+    id: `moment-${move.ply}-${move.san}`,
+    ply: move.ply,
+    side: 'player',
+    moveLabel: formatMoveLabel(move),
+    tone: record.class,
+    tagWord: classWord(record.class),
+    evalBefore: formatEvalNumber(record.evalBeforeCp, record.mateBefore),
+    evalAfter: formatEvalNumber(record.evalAfterCp, record.mateAfter),
+    verdict,
+    body,
+    highlight,
+    better,
+  };
+}
+
+function buildOpponentMoment(
+  opponentMove: SheetMoveInput,
+  previous: ClassifiedMoveRecord,
+  next: ClassifiedMoveRecord,
+): SheetMomentItem {
+  const kept = GOOD_OR_BETTER.has(next.class);
+  const body = kept
+    ? `${opponentMove.san} gave you a chance, and ${next.san} took it.`
+    : `${opponentMove.san} gave you a chance. ${next.san} let some of it go.`;
+  return {
+    kind: 'moment',
+    id: `moment-opp-${opponentMove.ply}-${opponentMove.san}`,
+    ply: opponentMove.ply,
+    side: 'opponent',
+    moveLabel: formatMoveLabel(opponentMove),
+    tone: 'opponent',
+    tagWord: 'Opponent slip',
+    evalBefore: formatEvalNumber(previous.evalAfterCp, previous.mateAfter),
+    evalAfter: formatEvalNumber(next.evalBeforeCp, next.mateBefore),
+    verdict: 'Your opponent slipped.',
+    body,
+    highlight: opponentMove.san,
+    better: null,
+  };
+}
+
+export interface BuildScoresheetParams {
+  moves: SheetMoveInput[];
+  playerColor: Color;
+  recordsByPly: Record<number, ClassifiedMoveRecord>;
+  unclassifiedPlies: number[];
+  engineUnavailable: boolean;
+  coachEnabled: boolean;
+  /** Group the opening book (off for games from a custom position). */
+  useBook: boolean;
+  notes: Record<string, FeedNote>;
+  lessonLog: LessonLogItem[];
+  activeLesson: ActiveLessonProgress | null;
+  planNotes?: PlanNote[];
+}
+
+/** Leading plies that are shown inside the collapsed book group (whole moves only). */
+export function bookCutPly(
+  moves: SheetMoveInput[],
+  playerColor: Color,
+  recordsByPly: Record<number, ClassifiedMoveRecord>,
+): { plies: number; opening: string | null } {
+  const { plies, name } = matchOpeningBook(moves.map((m) => m.san));
+  let cut = Math.min(plies, moves.length);
+  // A player book move the engine still flagged stays out of the group.
+  for (const move of moves.slice(0, cut)) {
+    const record = recordsByPly[move.ply];
+    if (
+      move.color === playerColor &&
+      record &&
+      record.san === move.san &&
+      isPlayerMoment(record)
+    ) {
+      cut = move.ply - 1;
+      break;
+    }
+  }
+  cut -= cut % 2;
+  if (moves[0] && moves[0].color !== 'w') cut = 0;
+  return { plies: cut, opening: name };
+}
+
+export function buildScoresheet({
+  moves,
+  playerColor,
+  recordsByPly,
+  unclassifiedPlies,
+  engineUnavailable,
+  coachEnabled,
+  useBook,
+  notes,
+  lessonLog,
+  activeLesson,
+  planNotes = [],
+}: BuildScoresheetParams): SheetItem[] {
+  const historyLength = moves.length;
+  const items: SheetItem[] = [];
+  const playerMoves = moves.filter((m) => m.color === playerColor);
+
+  // Standalone coach tips (lessons not about one move), by anchor ply.
+  const liveLog = lessonLog.filter((item) => item.anchorPly <= historyLength);
+  const newestLessonId = liveLog[liveLog.length - 1]?.id ?? null;
+  const tipsByPly = new Map<number, SheetTipItem[]>();
+  const pushTip = (anchor: number, tip: SheetTipItem) => {
+    const list = tipsByPly.get(anchor) ?? [];
+    list.push(tip);
+    tipsByPly.set(anchor, list);
+  };
+  if (coachEnabled) {
+    for (const item of liveLog) {
+      if (findLessonMoveId(item.firstStepId, playerMoves)) continue;
+      if (/^(warn|praise)-/.test(item.firstStepId)) continue;
+      pushTip(item.anchorPly, {
+        kind: 'tip',
+        id: item.id,
+        lines: revealLessonLines(item, activeLesson, item.id === newestLessonId),
+      });
+    }
+    for (const plan of planNotes) {
+      if (plan.anchorPly > historyLength) continue;
+      pushTip(plan.anchorPly, {
+        kind: 'tip',
+        id: plan.id,
+        lines: [{ id: `${plan.id}-line`, text: plan.text }],
+      });
+    }
+  }
+
+  const book = useBook
+    ? bookCutPly(moves, playerColor, recordsByPly)
+    : { plies: 0, opening: null };
+
+  const makeRemark = (move: SheetMoveInput): {
+    remark: SheetRemark | null;
+    evalText: string | null;
+  } => {
+    const record = recordsByPly[move.ply];
+    const isClassified = Boolean(record && record.san === move.san);
+    if (isClassified && record) {
+      if (move.ply <= book.plies) {
+        return {
+          remark: { status: 'ready', tone: 'book', word: 'Book', reason: null },
+          evalText: formatEvalNumber(record.evalAfterCp, record.mateAfter),
+        };
+      }
+      return {
+        remark: {
+          status: 'ready',
+          tone: record.class,
+          word: classWord(record.class),
+          reason: shortReason(record),
+        },
+        evalText: formatEvalNumber(record.evalAfterCp, record.mateAfter),
+      };
+    }
+    if (engineUnavailable || unclassifiedPlies.includes(move.ply)) {
+      return {
+        remark: {
+          status: 'unclassified',
+          tone: null,
+          word: 'Not checked',
+          reason: engineUnavailable ? 'engine unavailable' : 'ran out of time',
+        },
+        evalText: null,
+      };
+    }
+    if (move.ply <= book.plies) {
+      return {
+        remark: { status: 'ready', tone: 'book', word: 'Book', reason: null },
+        evalText: null,
+      };
+    }
+    if (!coachEnabled) return { remark: null, evalText: null };
+    return {
+      remark: { status: 'thinking', tone: null, word: '', reason: null },
+      evalText: null,
+    };
+  };
+
+  let current: SheetRowItem | null = null;
+  const bookRows: SheetRowItem[] = [];
+  let target: SheetItem[] = items;
+
+  const flush = () => {
+    if (current) {
+      target.push(current);
+      current = null;
+    }
+  };
+
+  for (const tip of tipsByPly.get(0) ?? []) items.push(tip);
+
+  if (book.plies > 0) {
+    target = bookRows;
+  }
+
+  for (const move of moves) {
+    const isPlayer = move.color === playerColor;
+    const cell: SheetCell = { ply: move.ply, san: move.san, isPlayer };
+    const feedId = moveEntryId(move);
+
+    if (move.color === 'w') {
+      flush();
+      current = {
+        kind: 'row',
+        id: `row-${move.ply}-${move.san}`,
+        moveNumber: move.moveNumber,
+        white: cell,
+        black: null,
+        continued: false,
+        remark: null,
+        evalText: null,
+        playerFeedId: null,
+      };
+    } else {
+      const open = current as SheetRowItem | null;
+      if (open && open.moveNumber === move.moveNumber && !open.black) {
+        open.black = cell;
+      } else {
+        flush();
+        current = {
+          kind: 'row',
+          id: `row-${move.ply}-${move.san}`,
+          moveNumber: move.moveNumber,
+          white: null,
+          black: cell,
+          continued: true,
+          remark: null,
+          evalText: null,
+          playerFeedId: null,
+        };
+      }
+    }
+
+    if (isPlayer && current) {
+      const row = current as SheetRowItem;
+      const { remark, evalText } = makeRemark(move);
+      row.remark = remark;
+      row.evalText = evalText;
+      row.playerFeedId = feedId;
+    }
+
+    if (move.ply === book.plies && book.plies > 0) {
+      flush();
+      target = items;
+      items.push({
+        kind: 'book',
+        id: 'book',
+        fromMove: 1,
+        toMove: moves[book.plies - 1].moveNumber,
+        opening: book.opening,
+        rows: bookRows,
+      });
+      continue;
+    }
+    if (move.ply < book.plies) continue;
+
+    const extras: SheetItem[] = [];
+    if (coachEnabled && isPlayer) {
+      const record = recordsByPly[move.ply];
+      if (record && record.san === move.san) {
+        const previous = recordsByPly[move.ply - 2];
+        const opponentMove = moves[move.ply - 2];
+        if (
+          opponentMove &&
+          previous &&
+          previous.san === moves[move.ply - 3]?.san &&
+          opponentSlipCp(previous, record) !== null
+        ) {
+          extras.push(buildOpponentMoment(opponentMove, previous, record));
+        }
+        if (isPlayerMoment(record)) {
+          extras.push(buildPlayerMoment(move, record, notes[feedId]));
+        }
+      }
+    }
+    for (const tip of tipsByPly.get(move.ply) ?? []) extras.push(tip);
+
+    if (extras.length > 0) {
+      flush();
+      items.push(...extras);
+    }
+  }
+  flush();
+
+  // Tips anchored inside the book go right after the group.
+  if (book.plies > 0) {
+    const bookIndex = items.findIndex((item) => item.kind === 'book');
+    const inside: SheetTipItem[] = [];
+    for (let ply = 1; ply < book.plies; ply += 1) {
+      inside.push(...(tipsByPly.get(ply) ?? []));
+    }
+    if (bookIndex >= 0 && inside.length > 0) {
+      items.splice(bookIndex + 1, 0, ...inside);
+    }
+  }
+
+  return items;
+}
+
+/** Feed ids of player moves with their remark status, newest last (for timing). */
+export function collectRemarkStatuses(
+  items: SheetItem[],
+): Array<{ id: string; status: RemarkStatus }> {
+  const out: Array<{ id: string; status: RemarkStatus }> = [];
+  const visit = (row: SheetRowItem) => {
+    if (row.playerFeedId && row.remark) {
+      out.push({ id: row.playerFeedId, status: row.remark.status });
+    }
+  };
+  for (const item of items) {
+    if (item.kind === 'row') visit(item);
+    else if (item.kind === 'book') item.rows.forEach(visit);
+  }
+  return out;
+}
