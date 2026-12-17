@@ -341,7 +341,7 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.averageAccuracy !== null
                 ? `${Math.round(stats.averageAccuracy)}%`
-                : '—'}
+                : '–'}
             </span>
           </div>
         </div>
@@ -395,7 +395,7 @@ export function StatsTab({
                 <strong className="phase-stat-card__acc">
                   {p.averageAccuracy !== null
                     ? `${Math.round(p.averageAccuracy)}%`
-                    : '—'}
+                    : '–'}
                 </strong>
                 <span className="phase-stat-card__meta">
                   {p.moveCount > 0
@@ -447,7 +447,7 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.avgFirstMistakeMove !== null
                 ? `Move ${stats.avgFirstMistakeMove.toFixed(1)}`
-                : '—'}
+                : '–'}
             </span>
           </div>
           <div className="summary-stat">
@@ -455,7 +455,7 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.avgBiggestSwingMove !== null
                 ? `Move ${stats.avgBiggestSwingMove.toFixed(1)}`
-                : '—'}
+                : '–'}
             </span>
           </div>
           <div className="summary-stat">
@@ -465,7 +465,7 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.colorSplit.white.averageAccuracy !== null
                 ? `${Math.round(stats.colorSplit.white.averageAccuracy)}%`
-                : '—'}
+                : '–'}
             </span>
           </div>
           <div className="summary-stat">
@@ -475,7 +475,7 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.colorSplit.black.averageAccuracy !== null
                 ? `${Math.round(stats.colorSplit.black.averageAccuracy)}%`
-                : '—'}
+                : '–'}
             </span>
           </div>
         </div>

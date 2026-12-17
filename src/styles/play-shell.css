@@ -62,20 +62,6 @@
   }
 }
 
-/* ---------- Eval bar: a 10px column beside the case ---------- */
-.play-shell .eval-bar {
-  width: 10px;
-  flex: 0 0 10px;
-  border: 0;
-  border-radius: 5px;
-  box-shadow: 0 0 0 1px var(--case-dark);
-}
-
-.play-shell .eval-bar__label,
-.play-shell .eval-bar__center-line {
-  display: none;
-}
-
 .eval-bar__white-fill,
 .eval-bar__green-fill {
   transition: height var(--dur-eval) var(--ease-move);

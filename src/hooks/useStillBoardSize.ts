@@ -18,7 +18,8 @@ export const STILL_BOARD_LAYOUT = {
   panelNarrowAtPx: 1200,
   stripPx: 48,
   gapPx: 8,
-  evalBarPx: 18,
+  /** 12px eval track plus a gap of the case's 10px reach and 12px clear air. */
+  evalBarPx: 34,
   phoneStripPx: 44,
   phoneActionBarPx: 60,
   phonePanelMinPx: 200,

@@ -47,7 +47,7 @@ import { PromotionDialog } from '../components/PromotionDialog';
 import { computeAverageAccuracy } from '../coach/explain';
 import { useChessGame } from '../game/useChessGame';
 import { useLiveGameReport, type LiveGameSummary } from '../app/liveGame';
-import { useStillBoardSize } from '../hooks/useStillBoardSize';
+import { STILL_BOARD_LAYOUT, useStillBoardSize } from '../hooks/useStillBoardSize';
 import { detectOpeningName, matchOpeningBook } from '../history/openings';
 import {
   createSavedGameId,
@@ -58,7 +58,7 @@ import { sharedImportQueue, useImportQueue } from '../import/queue';
 import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
 import type { PracticePosition } from '../stats/practiceQueue';
 import { markMoveInput } from '../utils/coachTiming';
-import { useVoiceChannels } from '../voice/voiceStore';
+import { useBackgroundVoice, useVoiceChannels } from '../voice/voiceStore';
 import type { WatchCommentarySettings } from '../watch/commentary';
 import type { WatchDrawRulesSettings } from '../watch/drawRules';
 import { Button } from '../components/ui/Button';
@@ -128,6 +128,8 @@ export interface PlayScreenProps {
   onPreloadMode?: (mode: RailMode) => void;
   /** Home's "Continue game" card: the game in progress, or null. */
   onLiveGameChange?: (summary: LiveGameSummary | null) => void;
+  /** False while Play is kept behind another screen (Home). */
+  inFront?: boolean;
 }
 
 export function PlayScreen({
@@ -162,6 +164,7 @@ export function PlayScreen({
   onOpenMode,
   onPreloadMode,
   onLiveGameChange,
+  inFront = true,
 }: PlayScreenProps) {
   const game = useChessGame({
     initialNewGameDialogOpen:
@@ -169,8 +172,10 @@ export function PlayScreen({
       !initialReviewGame &&
       !initialCustomBotSetup &&
       (!initialPracticePositions || initialPracticePositions.length === 0),
+    silent: !inFront,
   });
   const { togglePlayVoice, playVoiceEnabled } = useVoiceChannels();
+  useBackgroundVoice('play', !inFront);
   useLiveGameReport(game, onLiveGameChange);
 
   const [panelView, setPanelView] = useState<PanelView>(initialSideTab);
@@ -1088,13 +1093,12 @@ export function PlayScreen({
       onSelectStep={lesson.goToStep}
     />
   ) : null;
-  // Board overlay: lesson step controls only. Warning buttons live in the
-  // moment in the feed on every screen size (Batch 3 P5).
+  // Lesson steps: panel band on wide screens, board overlay on phones.
   const boardDock = lessonControls ? (
-    <BoardActionDock label="Coach lesson">{lessonControls}</BoardActionDock>
+    <BoardActionDock label="Coach lesson" phoneOnly>{lessonControls}</BoardActionDock>
   ) : null;
 
-  const evalAllowancePx = game.showEvalBar ? 18 : 0;
+  const evalAllowancePx = game.showEvalBar ? STILL_BOARD_LAYOUT.evalBarPx : 0;
   const railStyle = { width: `${boardSizePx + evalAllowancePx}px`, maxWidth: '100%' };
   const soundButton = <SoundButton muted={game.isMuted} onToggle={game.toggleMute} />;
 
@@ -1248,6 +1252,7 @@ export function PlayScreen({
             hint={{ enabled: canAskHint, onClick: askHint }}
             bestMove={{ enabled: canAskBestMove, onClick: revealBestMove }}
             menuItems={gameMenuItems}
+            dock={lessonControls}
           />
         </aside>
       </main>

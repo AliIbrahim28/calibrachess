@@ -3,11 +3,13 @@ import { Speaker } from './speech';
 import {
   getVoiceChannel,
   getVoiceChannelEnabled,
+  isVoiceChannelAudible,
   LEGACY_VOICE_ENABLED_KEY,
   LEGACY_VOICE_MUTED_KEY,
   PLAY_VOICE_STORAGE_KEY,
   resetVoiceStoreForTests,
   setVoiceChannelEnabled,
+  setVoiceChannelInBackground,
   subscribeVoiceChannels,
   toggleVoiceChannel,
   WATCH_VOICE_STORAGE_KEY,
@@ -279,5 +281,18 @@ describe('Independent voice channels store and Speaker per-channel mute', () => 
     ) as Record<string, unknown>;
     expect('voiceEnabled' in cleanedCoach).toBe(false);
     expect(cleanedCoach.style).toBe('simple');
+  });
+});
+
+describe('background channels (Batch 4 bug 11)', () => {
+  it('silences a channel kept behind another screen without changing its setting', () => {
+    resetVoiceStoreForTests();
+    expect(isVoiceChannelAudible('play')).toBe(true);
+    setVoiceChannelInBackground('play', true);
+    expect(isVoiceChannelAudible('play')).toBe(false);
+    expect(getVoiceChannelEnabled('play')).toBe(true);
+    expect(isVoiceChannelAudible('review')).toBe(true);
+    setVoiceChannelInBackground('play', false);
+    expect(isVoiceChannelAudible('play')).toBe(true);
   });
 });

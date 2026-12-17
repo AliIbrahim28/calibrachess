@@ -1,3 +1,4 @@
+import { displayResultMessage } from '../game/resultCopy';
 import {
   useCallback,
   useEffect,
@@ -2084,8 +2085,11 @@ export function ReviewScreen({
             ? `Step ${walkthrough.stepIndex + 1} of ${walkthroughSteps.length}`
             : walkthrough.status === 'paused'
               ? `Paused at step ${walkthrough.stepIndex + 1} of ${walkthroughSteps.length}`
-              : `${walkthroughSteps.length} stops, read aloud`}
+              : walkthrough.voiceStatus === 'unavailable'
+                ? `${walkthroughSteps.length} stops`
+                : `${walkthroughSteps.length} stops, read aloud`}
         </span>
+        {walkthrough.voiceStatus !== 'unavailable' && (
         <button
           id="review-voice-toggle-chip"
           type="button"
@@ -2097,6 +2101,7 @@ export function ReviewScreen({
           <Icon name={reviewVoiceEnabled ? 'volumeOn' : 'volumeOff'} size={12} />
           <span>{reviewVoiceEnabled ? 'Voice on' : 'Voice off'}</span>
         </button>
+        )}
       </div>
       {walkthrough.voiceStatus === 'blocked' && (
         <div
@@ -2114,17 +2119,6 @@ export function ReviewScreen({
           >
             Click to enable voice
           </button>
-        </div>
-      )}
-
-      {walkthrough.voiceStatus === 'unavailable' && (
-        <div
-          id="review-voice-unavailable-notice"
-          className="review-voice-notice review-voice-notice--muted"
-          role="status"
-        >
-          <Icon name="volumeOff" size={13} />
-          <span>Voice unavailable on this device</span>
         </div>
       )}
 
@@ -2630,7 +2624,7 @@ export function ReviewScreen({
   };
 
   const resultWord = isStudyBothSides
-    ? (savedGame.resultMessage || 'Finished').replace(/\s+—\s+/g, ', ')
+    ? displayResultMessage(savedGame.resultMessage || 'Finished')
     : savedGame.result === 'win'
       ? 'Won'
       : savedGame.result === 'loss'

@@ -87,7 +87,7 @@ export function judgeTryBetterAttempt(params: {
       attemptSan,
       attemptUci,
       headline: `That is the same mistake (${attemptSan}).`,
-      detail: 'Try a different move — or press Hint for a nudge.',
+      detail: 'Try a different move, or press Hint for a nudge.',
       engineBestSan: record.bestMoveSan,
       engineBestUci: record.bestMoveUci,
       hasEngineAlternative: false,
@@ -159,7 +159,7 @@ export function judgeTryBetterAttempt(params: {
       kind: 'worse',
       attemptSan,
       attemptUci,
-      headline: `${attemptSan} — ${explanation.headline}.`,
+      headline: `${attemptSan}: ${explanation.headline}.`,
       detail: `${explanation.body} Try another move or press Hint.`,
       engineBestSan: record.bestMoveSan,
       engineBestUci: record.bestMoveUci,
@@ -233,7 +233,7 @@ export function buildTryBetterHint(
 
   return {
     level: 3,
-    text: `Hint 3/3: ${record.bestMoveSan} — ${advice?.explanation ?? 'keeps your pieces coordinated and safe.'}`,
+    text: `Hint 3/3: ${record.bestMoveSan}. ${advice?.explanation ?? 'keeps your pieces coordinated and safe.'}`,
     arrows: [{ from, to, color: 'blue' }],
     highlights: [
       { square: from, color: 'blue' },

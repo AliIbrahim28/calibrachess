@@ -1,6 +1,7 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { loadCoachSettings } from './coach/types';
 import type { CustomBotGameSetup } from './components/BotSetupDialog';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
 import { WelcomeDialog } from './components/WelcomeDialog';
 import { loadSavedGames, type SavedGame } from './history/storage';
@@ -94,6 +95,16 @@ function saveLastUsedMode(
   } catch {
     // Ignore storage errors
   }
+}
+
+interface PlayScreenRequest {
+  tab?: PlayInitialTab;
+  reviewGame?: SavedGame | null;
+  fromFen?: string | null;
+  customBotSetup?: CustomBotGameSetup | null;
+  practicePositions?: PracticePosition[] | null;
+  skipDialog?: boolean;
+  recordLastUsed?: boolean;
 }
 
 export default function App() {
@@ -220,16 +231,8 @@ export default function App() {
     setScreen('home');
   }, [refreshSavedGames]);
 
-  const openPlayScreen = useCallback(
-    (options?: {
-      tab?: PlayInitialTab;
-      reviewGame?: SavedGame | null;
-      fromFen?: string | null;
-      customBotSetup?: CustomBotGameSetup | null;
-      practicePositions?: PracticePosition[] | null;
-      skipDialog?: boolean;
-      recordLastUsed?: boolean;
-    }) => {
+  const startPlayScreen = useCallback(
+    (options?: PlayScreenRequest) => {
       if (options?.recordLastUsed !== false) {
         saveLastUsedMode('play');
         setLastUsedMode('play');
@@ -244,6 +247,21 @@ export default function App() {
       setScreen('play');
     },
     [],
+  );
+
+  // Opening Play starts a fresh session, which would drop a game still being
+  // played. Ask first (Batch 4); the person can go back to their game instead.
+  const liveGameRef = useRef(liveGame);
+  useEffect(() => {
+    liveGameRef.current = liveGame;
+  }, [liveGame]);
+  const [pendingPlay, setPendingPlay] = useState<PlayScreenRequest | null>(null);
+  const openPlayScreen = useCallback(
+    (options?: PlayScreenRequest) => {
+      if (liveGameRef.current) setPendingPlay(options ?? {});
+      else startPlayScreen(options);
+    },
+    [startPlayScreen],
   );
 
   const openInteractiveReview = useCallback(
@@ -468,6 +486,7 @@ export default function App() {
           onOpenMode={openRailMode}
           onPreloadMode={screenPreloader.preloadMode}
           onLiveGameChange={setLiveGame}
+          inFront={screen === 'play'}
         />
         </div>
       )}
@@ -810,6 +829,21 @@ export default function App() {
       )}
           </div>
         </div>
+      )}
+
+      {pendingPlay && (
+        <ConfirmDialog
+          title="End the game in progress?"
+          message={`You're still playing (move ${liveGame?.moveNumber ?? 1}). Going on ends that game.`}
+          confirmLabel="End game and go on"
+          cancelLabel="Keep my game"
+          onConfirm={() => {
+            const request = pendingPlay;
+            setPendingPlay(null);
+            startPlayScreen(request);
+          }}
+          onCancel={() => setPendingPlay(null)}
+        />
       )}
 
       {showWelcome && <WelcomeDialog onClose={() => setShowWelcome(false)} />}

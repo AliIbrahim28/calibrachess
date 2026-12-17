@@ -595,8 +595,8 @@ export function buildAnnotatedWatchPgn(params: {
   const datePart = dateIso.slice(0, 10).replace(/-/g, '.');
 
   const headers = [
-    `[Event "Chess Coach Watch Match"]`,
-    `[Site "Chess Coach"]`,
+    `[Event "calibrachess Watch Match"]`,
+    `[Site "calibrachess"]`,
     `[Date "${datePart}"]`,
     `[White "${whiteBotName}"]`,
     `[Black "${blackBotName}"]`,

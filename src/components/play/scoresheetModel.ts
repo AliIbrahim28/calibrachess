@@ -145,7 +145,12 @@ export function keptResultButDroppedMaterial(record: ClassifiedMoveRecord): bool
 export function shortReason(record: ClassifiedMoveRecord): string | null {
   if (record.flags.allowedMate) return 'allows a mate';
   if (record.flags.missedMate) return 'missed a mate';
-  if (record.flags.hungPiece) return 'leaves a piece hanging';
+  // The hanging-piece flag is a static check. When the engine still rates
+  // the move Good or better, the piece is not really lost (it is defended
+  // tactically, or taking it loses), so the remark would contradict the tag.
+  if (record.flags.hungPiece && !GOOD_OR_BETTER.has(record.class)) {
+    return 'leaves a piece hanging';
+  }
   if (keptResultButDroppedMaterial(record)) {
     return 'kept the result, but dropped material';
   }

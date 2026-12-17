@@ -81,7 +81,7 @@ export function useGeminiStatus(): UseGeminiStatusResult {
 
     if (!config.apiKey) {
       return {
-        statusLine: 'Using built-in explanations — no API key configured',
+        statusLine: 'Using built-in explanations: no API key configured',
         statusTone: 'muted',
         cooldownNotice: null,
       };
@@ -89,7 +89,7 @@ export function useGeminiStatus(): UseGeminiStatusResult {
 
     if (!config.enabled) {
       return {
-        statusLine: 'Using built-in explanations — turned off in Settings',
+        statusLine: 'Using built-in explanations: turned off in Settings',
         statusTone: 'muted',
         cooldownNotice: null,
       };
@@ -97,7 +97,7 @@ export function useGeminiStatus(): UseGeminiStatusResult {
 
     if (fatalError) {
       return {
-        statusLine: `Using built-in explanations — ${fatalError.message}`,
+        statusLine: `Using built-in explanations: ${fatalError.message}`,
         statusTone: 'error',
         cooldownNotice: null,
       };
@@ -106,9 +106,9 @@ export function useGeminiStatus(): UseGeminiStatusResult {
     if (cooldownSecondsLeft > 0) {
       const reason = cooldownReason ?? 'Rate limit reached';
       return {
-        statusLine: `Using built-in explanations — ${reason} (cooldown ${cooldownSecondsLeft}s)`,
+        statusLine: `Using built-in explanations: ${reason} (cooldown ${cooldownSecondsLeft}s)`,
         statusTone: 'warn',
-        cooldownNotice: `${reason} — using built-in explanations for ${cooldownSecondsLeft}s.`,
+        cooldownNotice: `${reason}. Using built-in explanations for ${cooldownSecondsLeft}s.`,
       };
     }
 

@@ -37,7 +37,7 @@
 /* ---------- Player strip ---------- */
 .pstrip {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 132px 32px 104px;
+  grid-template-columns: 36px minmax(64px, 1fr) auto 32px 104px;
   align-items: center;
   gap: 10px;
   height: 48px;
@@ -87,19 +87,38 @@
   text-overflow: ellipsis;
 }
 
+/* Captured pieces (Batch 4): one 24px icon per type in the board's own
+   piece set, "×N" when more than one, inside the fixed 48px strip. */
 .pstrip__caps {
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  height: 22px;
+  gap: 4px;
+  height: 26px;
+  max-width: 210px;
   overflow: hidden;
 }
 
 .pstrip__cap {
-  width: 20px;
-  height: 20px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  margin-right: -6px;
+}
+
+.pstrip__cap-icon {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.pstrip__cap-count {
+  margin-left: -1px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
 
 .pstrip__diff {
@@ -220,7 +239,7 @@
 
   .pstrip {
     height: 44px;
-    grid-template-columns: 30px minmax(0, 1fr) 56px 24px 84px;
+    grid-template-columns: 30px minmax(40px, 1fr) auto 24px 84px;
     gap: 6px;
   }
 
@@ -234,13 +253,32 @@
     height: 26px;
   }
 
-  .pstrip__cap {
-    margin-right: -7px;
+  /* Phones: 20px icons, the count as a small badge on the icon's corner. */
+  .pstrip__caps {
+    gap: 3px;
+    height: 22px;
+    max-width: 128px;
   }
 
-  .pstrip__cap {
-    width: 16px;
-    height: 16px;
+  .pstrip__cap-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .pstrip__cap-count {
+    position: absolute;
+    right: -3px;
+    bottom: -2px;
+    margin: 0;
+    padding: 0 2px;
+    border-radius: 4px;
+    font-size: 9px;
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .pstrip__cap:has(.pstrip__cap-count) {
+    margin-right: 3px;
   }
 
   .board-dock {

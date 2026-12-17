@@ -72,7 +72,7 @@ export function MoveList({
             data-ply={ply}
             data-move-class={record?.class}
             aria-current={isActive ? 'step' : undefined}
-            title={meta ? `${san} — ${meta.label}` : san}
+            title={meta ? `${san}: ${meta.label}` : san}
             onClick={() => onSelectMove(ply)}
           >
             <span className="move-list__san">{san}</span>
@@ -109,7 +109,7 @@ export function MoveList({
         data-ply={ply}
         data-move-class={record?.class}
         aria-current={isActive ? 'step' : undefined}
-        title={meta ? `${san} — ${meta.label}` : san}
+        title={meta ? `${san}: ${meta.label}` : san}
         onClick={() => onSelectMove(ply)}
       >
         <span className="move-list__san">{san}</span>

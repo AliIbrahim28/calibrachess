@@ -137,7 +137,7 @@ export function getWatchGameStatus(
         isCheck: false,
         outcome: 'resigned',
         winner: termination.winner,
-        message: `Match decided — ${winnerLabel} ahead by +10+`,
+        message: `Match decided: ${winnerLabel} ahead by +10+`,
       };
     }
     return {
@@ -160,7 +160,7 @@ export function getWatchGameStatus(
       isCheck: true,
       outcome: 'checkmate',
       winner,
-      message: `Checkmate — ${winnerLabel} wins`,
+      message: `Checkmate. ${winnerLabel} wins`,
     };
   }
 
@@ -170,7 +170,7 @@ export function getWatchGameStatus(
       isCheck: false,
       outcome: 'stalemate',
       winner: null,
-      message: 'Draw — Stalemate',
+      message: 'Draw by stalemate',
     };
   }
 
@@ -180,7 +180,7 @@ export function getWatchGameStatus(
       isCheck: false,
       outcome: 'draw_insufficient',
       winner: null,
-      message: 'Draw — Insufficient material',
+      message: 'Draw by insufficient material',
     };
   }
 
@@ -190,7 +190,7 @@ export function getWatchGameStatus(
       isCheck: false,
       outcome: 'draw_threefold',
       winner: null,
-      message: 'Draw — Threefold repetition',
+      message: 'Draw by threefold repetition',
     };
   }
 
@@ -200,7 +200,7 @@ export function getWatchGameStatus(
       isCheck: false,
       outcome: 'draw_fifty_move',
       winner: null,
-      message: 'Draw — 50-move rule',
+      message: 'Draw by the 50-move rule',
     };
   }
 

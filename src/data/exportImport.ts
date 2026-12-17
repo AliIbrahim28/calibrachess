@@ -250,7 +250,7 @@ export function validateBackupText(
   } catch {
     return {
       ok: false,
-      error: 'Invalid JSON file. Choose a Chess Coach backup file.',
+      error: 'Invalid JSON file. Choose a calibrachess backup file.',
     };
   }
 

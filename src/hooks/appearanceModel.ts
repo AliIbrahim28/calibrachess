@@ -1,5 +1,5 @@
 export type UiTheme = 'dark' | 'light';
-export type BoardTheme = 'claret' | 'wood' | 'green' | 'slate';
+export type BoardTheme = 'wood' | 'green' | 'slate';
 export type PieceSet = 'pebble' | 'classic';
 
 export interface AppearanceSettings {
@@ -13,15 +13,14 @@ export interface AppearanceSettings {
 export const APPEARANCE_VERSION = 2;
 
 export const BOARD_THEMES: { id: BoardTheme; label: string }[] = [
-  { id: 'claret', label: 'Claret' },
-  { id: 'wood', label: 'Wood' },
-  { id: 'green', label: 'Green' },
-  { id: 'slate', label: 'Slate' },
+  { id: 'wood', label: 'Walnut' },
+  { id: 'green', label: 'Olive' },
+  { id: 'slate', label: 'Ebony' },
 ];
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   theme: 'dark',
-  boardTheme: 'claret',
+  boardTheme: 'wood',
   pieceSet: 'pebble',
   pieceFaces: true,
 };
@@ -34,8 +33,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * Reads the saved appearance and applies one-time migrations.
- * Version 2 (Batch 3): everyone moves to the Claret board and Pebble pieces once;
- * after that their own pick is kept. Garbage never throws.
+ * Version 2 (Batch 3): everyone moves to the default board and Pebble pieces
+ * once; after that their own pick is kept. Batch 4 retired the Claret board:
+ * a saved Claret becomes Walnut. Garbage never throws.
  */
 export function parseAppearance(raw: string | null): {
   settings: AppearanceSettings;
@@ -65,6 +65,8 @@ export function parseAppearance(raw: string | null): {
     };
   }
 
+  const retiredClaret = parsed.boardTheme === 'claret';
+
   return {
     settings: {
       theme,
@@ -81,7 +83,7 @@ export function parseAppearance(raw: string | null): {
           ? parsed.pieceFaces
           : DEFAULT_APPEARANCE.pieceFaces,
     },
-    migrated: false,
+    migrated: retiredClaret,
   };
 }
 

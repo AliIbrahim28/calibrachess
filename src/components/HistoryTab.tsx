@@ -576,7 +576,7 @@ export function HistoryTab({
                           <strong>
                             {game.watchMeta.report.white.accuracy !== null
                               ? `${Math.round(game.watchMeta.report.white.accuracy)}%`
-                              : '—'}
+                              : '–'}
                           </strong>
                         </span>
                         <span className="history-metric">
@@ -584,7 +584,7 @@ export function HistoryTab({
                           <strong>
                             {game.watchMeta.report.black.accuracy !== null
                               ? `${Math.round(game.watchMeta.report.black.accuracy)}%`
-                              : '—'}
+                              : '–'}
                           </strong>
                         </span>
                         <span className="history-metric history-metric--blunder">
@@ -602,7 +602,7 @@ export function HistoryTab({
                           <strong>
                             {game.accuracy !== null
                               ? `${Math.round(game.accuracy)}%`
-                              : '—'}
+                              : '–'}
                           </strong>
                         </span>
                         <span className="history-metric history-metric--blunder">

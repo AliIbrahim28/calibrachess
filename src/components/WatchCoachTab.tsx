@@ -133,7 +133,7 @@ export function WatchCoachTab({
                 id="watch-voice-off-indicator"
                 className="coach-stat-chip voice-off-chip"
                 role="status"
-                title="Commentary voice (Watch) is muted — press M or click Voice to unmute"
+                title="Commentary voice (Watch) is muted. Press M or click Voice to unmute"
               >
                 <Icon name="micOff" size={12} />
                 <span>Voice off</span>
@@ -225,7 +225,7 @@ export function WatchCoachTab({
                 id="watch-voice-off-indicator"
                 className="coach-stat-chip voice-off-chip"
                 role="status"
-                title="Commentary voice (Watch) is muted — press M or click Voice to unmute"
+                title="Commentary voice (Watch) is muted. Press M or click Voice to unmute"
               >
                 <Icon name="micOff" size={12} />
                 <span>Voice off</span>
@@ -317,14 +317,14 @@ export function WatchCoachTab({
                 <span className="watch-metric__value">
                   {activeRecord
                     ? `${formatEvalNumber(activeRecord.evalBeforeCp, activeRecord.mateBefore)} → ${formatEvalNumber(activeRecord.evalAfterCp, activeRecord.mateAfter)}`
-                    : '—'}
+                    : '–'}
                 </span>
               </div>
 
               <div className="watch-metric">
                 <span className="watch-metric__label">Best move</span>
                 <span className="watch-metric__value">
-                  {activeRecord ? activeRecord.bestMoveSan : '—'}
+                  {activeRecord ? activeRecord.bestMoveSan : '–'}
                 </span>
               </div>
             </div>

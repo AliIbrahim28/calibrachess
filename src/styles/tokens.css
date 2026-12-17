@@ -281,39 +281,32 @@
   --bottom-nav-h: 52px;
 }
 
-/* Board themes. A swatch can scope one theme with data-board-swatch. */
+/* Board themes (Batch 4): every palette comes from this design's own
+   family (walnut case, ivory inlay, LCD olive), so the board and the UI
+   never fight. A swatch can scope one theme with data-board-swatch. */
 :root,
-:root[data-board-theme='claret'],
-[data-board-swatch='claret'] {
-  --board-light: #c4b5ba;
-  --board-dark: #a0606d;
-  --board-coord-light: #5a2d38;
-  --board-coord-dark: #ffffff;
-  --sq-last-move: rgba(240, 214, 140, 0.55);
-}
-
 :root[data-board-theme='wood'],
 [data-board-swatch='wood'] {
-  --board-light: #e4d4b7;
-  --board-dark: #8a6040;
-  --board-coord-light: #6a4529;
+  --board-light: #e6d6b8;
+  --board-dark: #8f6440;
+  --board-coord-light: #5e3f26;
   --board-coord-dark: #fbf4e6;
 }
 
 :root[data-board-theme='green'],
 [data-board-swatch='green'] {
-  --board-light: #e5e2d3;
-  --board-dark: #5a7058;
-  --board-coord-light: #526a51;
-  --board-coord-dark: #f7f9f2;
+  --board-light: #e2e4d0;
+  --board-dark: #66734b;
+  --board-coord-light: #46512f;
+  --board-coord-dark: #f7f8ee;
 }
 
 :root[data-board-theme='slate'],
 [data-board-swatch='slate'] {
-  --board-light: #d7dce0;
-  --board-dark: #5c6a79;
-  --board-coord-light: #52606b;
-  --board-coord-dark: #f4f7fa;
+  --board-light: #dfd1b8;
+  --board-dark: #54453a;
+  --board-coord-light: #4a3b30;
+  --board-coord-dark: #f4ecdc;
 }
 
 /* The walnut case: ivory inlay, the case, its dark edge and one soft shadow.
@@ -322,12 +315,16 @@
   --board-radius: 6px;
   --board-case: 0 0 0 2px var(--inlay), 0 0 0 9px var(--case),
     0 0 0 10px var(--case-dark), var(--shadow-soft);
+  /* How far the case reaches past the board box; anything beside the board
+     keeps at least 12px clear of it. */
+  --case-reach: 10px;
 }
 
 @media (max-width: 899px) {
   :root {
     --board-case: 0 0 0 2px var(--inlay), 0 0 0 5px var(--case),
       0 0 0 6px var(--case-dark);
+    --case-reach: 6px;
   }
 }
 

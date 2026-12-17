@@ -15,7 +15,7 @@ describe('computeStillBoardSize', () => {
   });
 
   it('is limited by width at 1024, with the narrow panel and the eval bar', () => {
-    // 1024 - 76 rail - 64 padding - 32 gap - 340 panel - 18 eval bar = 494
+    // 1024 - 76 rail - 64 padding - 32 gap - 340 panel - 34 eval bar = 478
     expect(panelWidthFor(1024)).toBe(340);
     expect(panelWidthFor(1440)).toBe(420);
     expect(
@@ -26,7 +26,7 @@ describe('computeStillBoardSize', () => {
         workspaceTop: 0,
         showEvalBar: true,
       }),
-    ).toBe(494);
+    ).toBe(478);
   });
 
   it('does not depend on the measured column width on wide windows', () => {

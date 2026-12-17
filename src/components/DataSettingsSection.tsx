@@ -199,7 +199,7 @@ export function DataSettingsSection({
         type="file"
         accept="application/json,.json"
         className="sr-only"
-        aria-label="Select Chess Coach backup JSON file"
+        aria-label="Select calibrachess backup JSON file"
         onChange={(e) => void handleFileSelected(e.target.files?.[0] ?? null)}
       />
 

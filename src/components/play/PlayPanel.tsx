@@ -32,6 +32,8 @@ interface PlayPanelProps {
   hint: { enabled: boolean; onClick: () => void };
   bestMove: { enabled: boolean; onClick: () => void };
   menuItems: GameMenuItem[];
+  /** Lesson step controls, shown above the footer on wide screens (Batch 4). */
+  dock?: ReactNode;
 }
 
 /**
@@ -52,6 +54,7 @@ export function PlayPanel({
   hint,
   bestMove,
   menuItems,
+  dock = null,
 }: PlayPanelProps) {
   const [mounted, setMounted] = useState<Set<PanelView>>(() => new Set([view]));
 
@@ -111,6 +114,12 @@ export function PlayPanel({
           ) : null,
         )}
       </div>
+
+      {dock && (
+        <div className="ppanel__dock" role="region" aria-label="Coach lesson">
+          {dock}
+        </div>
+      )}
 
       <footer className="ppanel__foot">
         <div className="ppanel__nav" role="group" aria-label="Move navigation">

@@ -131,6 +131,10 @@ export function VoiceSettings({
   if (!speechSupported) {
     return (
       <div className="voice-settings">
+        <p className="settings-notice" id="voice-unavailable-note" role="note">
+          Voice isn't available in this browser, so the coach shows its words
+          on screen instead.
+        </p>
         {channelToggles}
         <div className="setting-row">
           <span className="setting-row__label">Auto-advance bubbles</span>

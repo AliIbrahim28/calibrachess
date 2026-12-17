@@ -9,7 +9,7 @@ export function MistakeTypesChart({ items }: MistakeTypesChartProps) {
   if (nonZero.length === 0) {
     return (
       <p className="stats-muted">
-        No categorized mistakes yet — keep playing clean games.
+        No categorized mistakes yet. Keep playing clean games.
       </p>
     );
   }

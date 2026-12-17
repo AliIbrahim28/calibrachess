@@ -297,7 +297,7 @@ export async function checkPuzzleMove(
 
   const note = cleanExpected
     ? `Also a good move. The puzzle's main line was ${mainLineSan}.`
-    : 'Strong move — keeping the winning advantage.';
+    : 'Strong move that keeps the winning advantage.';
 
   return {
     kind: 'also-winning',

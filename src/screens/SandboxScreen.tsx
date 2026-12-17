@@ -240,7 +240,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'checkmate',
       result: winner === 'w' ? 'win' : 'loss',
       winner,
-      message: `Checkmate — ${winner === 'w' ? 'White' : 'Black'} wins`,
+      message: `Checkmate. ${winner === 'w' ? 'White' : 'Black'} wins`,
     };
   }
   if (chess.isStalemate()) {
@@ -249,7 +249,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'stalemate',
       result: 'draw',
       winner: null,
-      message: 'Draw — Stalemate',
+      message: 'Draw by stalemate',
     };
   }
   if (chess.isInsufficientMaterial()) {
@@ -258,7 +258,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'draw_insufficient',
       result: 'draw',
       winner: null,
-      message: 'Draw — Insufficient material',
+      message: 'Draw by insufficient material',
     };
   }
   if (chess.isThreefoldRepetition()) {
@@ -267,7 +267,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'draw_threefold',
       result: 'draw',
       winner: null,
-      message: 'Draw — Threefold repetition',
+      message: 'Draw by threefold repetition',
     };
   }
   if (chess.isDrawByFiftyMoves()) {
@@ -276,7 +276,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'draw_fifty_move',
       result: 'draw',
       winner: null,
-      message: 'Draw — 50-move rule',
+      message: 'Draw by the 50-move rule',
     };
   }
   return {
@@ -758,7 +758,7 @@ export default function SandboxScreen({
         setIdeasPanel({
           fen: targetFen,
           kind: 'in-check-replies',
-          title: `${c.turn() === 'w' ? 'White' : 'Black'} is in check — legal replies`,
+          title: `${c.turn() === 'w' ? 'White' : 'Black'} is in check: legal replies`,
           items,
         });
         return;

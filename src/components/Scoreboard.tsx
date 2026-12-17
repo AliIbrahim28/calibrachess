@@ -114,7 +114,7 @@ function SideScoreRow({
           <span className="scoreboard-side__name">{botName}</span>
         </span>
         <span className="scoreboard-side__acc">
-          {stats.accuracy !== null ? `${Math.round(stats.accuracy)}%` : '—'}
+          {stats.accuracy !== null ? `${Math.round(stats.accuracy)}%` : '–'}
         </span>
       </div>
 

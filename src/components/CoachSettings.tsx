@@ -742,7 +742,7 @@ export function CoachSettings({
 
       <div id="settings-sec-about" className="settings-anchor">
         {/* About & Attribution */}
-        <div className="settings-section" aria-label="About Chess Coach">
+        <div className="settings-section" aria-label="About calibrachess">
           <h3 className="settings-section__title">About</h3>
           <p className="puzzle-settings-info">
             Tactical puzzles are sourced from the{' '}

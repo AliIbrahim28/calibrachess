@@ -84,7 +84,7 @@ export function useGameHistory(): UseGameHistoryResult {
       }
       if (result.trimmedCount > 0) {
         setTrimmedNotice(
-          `History limit reached (200 games) — removed ${result.trimmedCount} oldest ${result.trimmedCount === 1 ? 'game' : 'games'}.`,
+          `History limit reached (200 games). Removed ${result.trimmedCount} oldest ${result.trimmedCount === 1 ? 'game' : 'games'}.`,
         );
       }
       refreshUsage();

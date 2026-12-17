@@ -7,20 +7,20 @@ import {
 } from './appearanceModel';
 
 describe('parseAppearance', () => {
-  it('uses Hall, Claret and Pebble with faces when nothing is saved', () => {
+  it('uses Hall, Walnut and Pebble with faces when nothing is saved', () => {
     expect(parseAppearance(null)).toEqual({
       settings: DEFAULT_APPEARANCE,
       migrated: false,
     });
     expect(DEFAULT_APPEARANCE).toEqual({
       theme: 'dark',
-      boardTheme: 'claret',
+      boardTheme: 'wood',
       pieceSet: 'pebble',
       pieceFaces: true,
     });
   });
 
-  it('moves an old save to Claret and Pebble once but keeps the theme', () => {
+  it('moves an old save to the default board and Pebble once but keeps the theme', () => {
     const old = JSON.stringify({ theme: 'light', boardTheme: 'slate' });
     const { settings, migrated } = parseAppearance(old);
     expect(migrated).toBe(true);
@@ -55,6 +55,24 @@ describe('parseAppearance', () => {
       pieceFaces: 'yes',
     });
     expect(parseAppearance(raw).settings).toEqual(DEFAULT_APPEARANCE);
+  });
+
+  it('turns a saved Claret board into Walnut (Batch 4)', () => {
+    const raw = JSON.stringify({
+      version: APPEARANCE_VERSION,
+      theme: 'light',
+      boardTheme: 'claret',
+      pieceSet: 'classic',
+      pieceFaces: true,
+    });
+    const { settings, migrated } = parseAppearance(raw);
+    expect(migrated).toBe(true);
+    expect(settings).toEqual({
+      theme: 'light',
+      boardTheme: 'wood',
+      pieceSet: 'classic',
+      pieceFaces: true,
+    });
   });
 
   it('never throws on garbage', () => {

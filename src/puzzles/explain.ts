@@ -480,7 +480,7 @@ export async function rewritePuzzleExplanationWithGemini(
     'Reply with JSON only in this exact shape:',
     '{ "whyItWorks": string, "wrongAttemptText": string, "nextTimeTip": string }',
     '',
-    `Theme: ${base.primaryTheme.name} — ${base.primaryTheme.description}`,
+    `Theme: ${base.primaryTheme.name}. ${base.primaryTheme.description}`,
     `Solution line: ${base.solutionSan.join(' ')}`,
     `Allowed move tokens: ${base.allowedMoveTokens.join(', ')}`,
     `Draft why it works: ${base.whyItWorks}`,

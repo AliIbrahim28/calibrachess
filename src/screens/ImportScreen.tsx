@@ -240,7 +240,7 @@ export function ImportScreen({
       if (isSingleReview) {
         setStatusNotice({
           tone: 'info',
-          text: `Analyzing "${newlySaved[0].opening}" — review will open automatically when finished.${trimSuffix}`,
+          text: `Analyzing "${newlySaved[0].opening}". Review will open automatically when finished.${trimSuffix}`,
         });
       } else {
         setStatusNotice({

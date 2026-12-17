@@ -1,5 +1,6 @@
 import type { Color, PieceSymbol } from 'chess.js';
 import { usePieceRenderers } from '../../pieces/pieceSet';
+import { capturedLabel, groupCaptured } from './capturedGroups';
 
 export type PlungerState = 'on' | 'thinking' | 'off';
 
@@ -13,15 +14,6 @@ interface PlayerStripProps {
   plunger: PlungerState;
   plungerLabel: string;
 }
-
-const PIECE_NAMES: Record<PieceSymbol, string> = {
-  q: 'queen',
-  r: 'rook',
-  b: 'bishop',
-  n: 'knight',
-  p: 'pawn',
-  k: 'king',
-};
 
 /**
  * Fixed-height player strip. Every slot (avatar, name, captured pieces,
@@ -40,10 +32,7 @@ export function PlayerStrip({
 }: PlayerStripProps) {
   const pieces = usePieceRenderers();
   const capturedColor: Color = side === 'w' ? 'b' : 'w';
-  const capturedLabel =
-    capturedPieces.length > 0
-      ? `Captured: ${capturedPieces.map((p) => PIECE_NAMES[p]).join(', ')}`
-      : 'No captures yet';
+  const groups = groupCaptured(capturedPieces);
 
   return (
     <div
@@ -58,19 +47,22 @@ export function PlayerStrip({
         <b>{name}</b>
         <span>{detail}</span>
       </span>
-      <span className="pstrip__caps" aria-label={capturedLabel}>
-        {capturedPieces.map((piece, index) => {
+      <span className="pstrip__caps" role="img" aria-label={capturedLabel(groups)}>
+        {groups.map(({ piece, count }) => {
           const key = `${capturedColor}${piece.toUpperCase()}`;
           const PieceRenderer = pieces[key];
           return (
-            <span key={`${key}-${index}`} className="pstrip__cap" aria-hidden="true">
-              {PieceRenderer ? (
-                <PieceRenderer
-                  svgStyle={{ width: '100%', height: '100%', display: 'block' }}
-                />
-              ) : (
-                piece.toUpperCase()
-              )}
+            <span key={key} className="pstrip__cap" aria-hidden="true">
+              <span className="pstrip__cap-icon">
+                {PieceRenderer ? (
+                  <PieceRenderer
+                    svgStyle={{ width: '100%', height: '100%', display: 'block' }}
+                  />
+                ) : (
+                  piece.toUpperCase()
+                )}
+              </span>
+              {count > 1 && <span className="pstrip__cap-count">×{count}</span>}
             </span>
           );
         })}

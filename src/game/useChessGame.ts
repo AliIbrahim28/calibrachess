@@ -86,7 +86,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: true,
       outcome: 'checkmate',
       winner,
-      message: `Checkmate — ${winner === 'w' ? 'White' : 'Black'} wins!`,
+      message: `Checkmate. ${winner === 'w' ? 'White' : 'Black'} wins!`,
     };
   }
 
@@ -96,7 +96,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: false,
       outcome: 'stalemate',
       winner: null,
-      message: 'Draw — Stalemate',
+      message: 'Draw by stalemate',
     };
   }
 
@@ -106,7 +106,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: false,
       outcome: 'draw_insufficient',
       winner: null,
-      message: 'Draw — Insufficient material',
+      message: 'Draw by insufficient material',
     };
   }
 
@@ -116,7 +116,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: false,
       outcome: 'draw_threefold',
       winner: null,
-      message: 'Draw — Threefold repetition',
+      message: 'Draw by threefold repetition',
     };
   }
 
@@ -126,7 +126,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: false,
       outcome: 'draw_fifty_move',
       winner: null,
-      message: 'Draw — 50-move rule',
+      message: 'Draw by the 50-move rule',
     };
   }
 
@@ -226,6 +226,8 @@ export interface PracticeSessionState {
 
 export interface UseChessGameOptions {
   initialNewGameDialogOpen?: boolean;
+  /** True while the screen is kept mounted behind another: no sounds. */
+  silent?: boolean;
 }
 
 export function useChessGame(options: UseChessGameOptions = {}) {
@@ -317,8 +319,9 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     useSoundSettings();
   // The master mute is saved with the sound settings (Batch 3 P5).
   const isMuted = soundSettings.muted;
+  const isSilent = isMuted || Boolean(options.silent);
 
-  const isMutedRef = useRef(isMuted);
+  const isMutedRef = useRef(isSilent);
   const soundSettingsRef = useRef(soundSettings);
   const playerColorRef = useRef(playerColor);
   const lastPlayerMoveTimeRef = useRef(0);
@@ -326,8 +329,8 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   const rankSoundTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    isMutedRef.current = isMuted;
-  }, [isMuted]);
+    isMutedRef.current = isSilent;
+  }, [isSilent]);
 
   useEffect(() => {
     soundSettingsRef.current = soundSettings;
@@ -357,7 +360,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
         isCheck: false,
         outcome: 'resigned',
         winner,
-        message: `${loserLabel} resigned — ${winnerLabel} wins!`,
+        message: `${loserLabel} resigned. ${winnerLabel} wins!`,
       };
     }
     return boardStatus;
@@ -1559,7 +1562,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   }, [exitLinePreview, history.length, stopLesson]);
 
   const toggleMute = useCallback(() => {
-    updateSoundSettings({ muted: !isMutedRef.current });
+    updateSoundSettings({ muted: !soundSettingsRef.current.muted });
   }, [updateSoundSettings]);
 
   return {

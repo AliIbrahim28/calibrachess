@@ -1,9 +1,8 @@
 import type { CSSProperties } from 'react';
 import type { Square } from 'chess.js';
-import type { LessonArrow, LessonColor, LessonStep } from '../coach/lessons';
+import type { LessonColor, LessonStep } from '../coach/lessons';
 import type { BoardOrientation } from '../game/types';
 import { GhostPieceSvg } from './GhostPieceSvg';
-import { Icon } from './Icons';
 
 interface LessonOverlayProps {
   step: LessonStep;
@@ -57,56 +56,10 @@ function getSquareMetrics(
   };
 }
 
-function SolidArrowMiniIcon() {
-  return (
-    <svg
-      width={12}
-      height={12}
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      className="arrow-chip__icon"
-    >
-      <line
-        x1="2"
-        y1="8"
-        x2="11"
-        y2="8"
-        stroke="var(--played-outline)"
-        strokeWidth="4.2"
-        strokeLinecap="round"
-      />
-      <line
-        x1="2"
-        y1="8"
-        x2="11"
-        y2="8"
-        stroke="var(--played)"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <polygon
-        points="15,8 10,4.5 10,11.5"
-        fill="var(--played)"
-        stroke="var(--played-outline)"
-        strokeWidth="0.9"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-interface PlacedChip {
-  key: string;
-  arrow: LessonArrow;
-  left: number;
-  top: number;
-}
-
 /**
  * Board overlay for a coach lesson step: square highlights, played/coach/threat
- * arrows, ghost pieces and arrow label chips. Coach text never renders on the
- * board; it lives in the coach feed beside the board.
+ * arrows and ghost pieces. No words render on the board (Batch 4): what an
+ * arrow means is said in the coach feed beside the board.
  */
 export function LessonOverlay({
   step,
@@ -131,54 +84,6 @@ export function LessonOverlay({
       ghost: a.ghostPiece!,
       owner: a.owner ?? 'bestMove',
     }));
-
-  // Compute clamped chip positions near each labeled arrow's destination, avoiding overlap
-  const placedChips: PlacedChip[] = [];
-  const chipHeight = 24;
-  const chipMargin = 5;
-
-  for (let idx = 0; idx < step.arrows.length; idx += 1) {
-    const arrow = step.arrows[idx];
-    if (!arrow.label) continue;
-    const end = getSquareMetrics(arrow.to, boardOrientation, boardSize);
-    const estWidth = Math.min(
-      boardSize - chipMargin * 2,
-      Math.max(92, arrow.label.length * 6.8 + 26),
-    );
-    const left = Math.max(
-      chipMargin,
-      Math.min(boardSize - estWidth - chipMargin, end.cx - estWidth / 2),
-    );
-    // Place chip above destination on lower ranks, below on upper ranks
-    const preferredTop =
-      end.row >= 4 ? end.top - chipHeight - 4 : end.top + sqSize + 4;
-    let top = Math.max(
-      chipMargin,
-      Math.min(boardSize - chipHeight - chipMargin, preferredTop),
-    );
-
-    // Avoid overlapping an already placed chip
-    for (const prev of placedChips) {
-      const horizOverlap = Math.abs(prev.left - left) < estWidth * 0.85;
-      const vertOverlap = Math.abs(prev.top - top) < chipHeight + 3;
-      if (horizOverlap && vertOverlap) {
-        const altBelow = prev.top + chipHeight + 4;
-        const altAbove = prev.top - chipHeight - 4;
-        if (altBelow + chipHeight <= boardSize - chipMargin) {
-          top = altBelow;
-        } else if (altAbove >= chipMargin) {
-          top = altAbove;
-        }
-      }
-    }
-
-    placedChips.push({
-      key: `${step.id}-chip-${arrow.from}-${arrow.to}-${arrow.style ?? 'default'}-${idx}`,
-      arrow,
-      left,
-      top,
-    });
-  }
 
   return (
     <div className="lesson-overlay" data-lesson-step={step.id}>
@@ -419,28 +324,13 @@ export function LessonOverlay({
         </svg>
       )}
 
-      {/* Arrow label chips ("You played e3", "Coach suggests Nxd5", "Threat: Nxc6") */}
-      {placedChips.map(({ key, arrow, left, top }) => {
-        const chipKind = arrow.style ?? 'coach';
-        return (
-          <div
-            key={key}
-            className={`arrow-label-chip arrow-label-chip--${chipKind}`}
-            data-arrow-chip={chipKind}
-            data-arrow-chip-owner={arrow.owner ?? 'lesson'}
-            style={{ left: `${left}px`, top: `${top}px` }}
-          >
-            {chipKind === 'played' ? (
-              <SolidArrowMiniIcon />
-            ) : chipKind === 'threat' ? (
-              <Icon name="alert" size={11} className="arrow-chip__icon" />
-            ) : (
-              <Icon name="lightbulb" size={11} className="arrow-chip__icon" />
-            )}
-            <span className="arrow-label-chip__text">{arrow.label}</span>
-          </div>
-        );
-      })}
+      {step.arrows.some((arrow) => arrow.label) && (
+        <ul className="sr-only">
+          {step.arrows.map((arrow, idx) =>
+            arrow.label ? <li key={`${step.id}-label-${idx}`}>{arrow.label}</li> : null,
+          )}
+        </ul>
+      )}
     </div>
   );
 }

@@ -84,7 +84,7 @@ export function ScreenHeader({
           </button>
         )}
 
-        <h1 className="app-title">Chess Coach</h1>
+        <h1 className="app-title">calibrachess</h1>
 
         {statusMessage && (
           <div

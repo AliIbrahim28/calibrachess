@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<
           </div>
           <h1 className="crash-card__title">Something went wrong</h1>
           <p className="crash-card__text">
-            Chess Coach ran into an unexpected error. Your saved games and
+            calibrachess ran into an unexpected error. Your saved games and
             settings are safe in browser storage.
           </p>
 

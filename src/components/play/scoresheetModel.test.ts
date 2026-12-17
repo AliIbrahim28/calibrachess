@@ -371,3 +371,22 @@ describe('coach tips', () => {
     expect(items.map((i) => i.id)).toEqual(['row-1-a3', 'plan-opening', 'row-2-a6']);
   });
 });
+
+describe('hanging-piece remark (Batch 4 bug 2)', () => {
+  const hung = (cls: MoveClass) => {
+    const r = record(1, 'Nd5', cls);
+    r.flags = { ...r.flags, hungPiece: true };
+    return r;
+  };
+
+  it('never says a piece is hanging on a Good-or-better move', () => {
+    expect(shortReason(hung('good'))).toBeNull();
+    expect(shortReason(hung('best'))).toBeNull();
+    expect(shortReason(hung('great'))).toBeNull();
+  });
+
+  it('keeps the remark on inaccuracies, mistakes and blunders', () => {
+    expect(shortReason(hung('inaccuracy'))).toBe('leaves a piece hanging');
+    expect(shortReason(hung('blunder'))).toBe('leaves a piece hanging');
+  });
+});

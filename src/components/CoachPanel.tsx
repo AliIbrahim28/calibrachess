@@ -1,4 +1,5 @@
 import { MOVE_CLASS_META } from '../analysis/types';
+import { displayResultMessage } from '../game/resultCopy';
 import { formatEvalNumber, type WarningExplanationText } from '../coach/explain';
 import type {
   BestMoveAdvice,
@@ -348,7 +349,7 @@ export function CoachPanel({
                 id="play-voice-off-indicator"
                 className="coach-stat-chip voice-off-chip"
                 role="status"
-                title="Coach voice (Play) is muted — press M or click the speaker icon to unmute"
+                title="Coach voice (Play) is muted. Press M or click the speaker icon to unmute"
               >
                 <Icon name="volumeOff" size={12} />
                 <span>Voice off</span>
@@ -406,7 +407,7 @@ export function CoachPanel({
               )}
             </div>
             <p className="game-summary-card__result">
-              {activeSavedGame ? activeSavedGame.resultMessage : gameOverMessage}
+              {activeSavedGame ? displayResultMessage(activeSavedGame.resultMessage) : gameOverMessage}
             </p>
             <div className="game-summary-card__grid">
               <div className="summary-stat">
@@ -414,7 +415,7 @@ export function CoachPanel({
                 <span className="summary-stat__value">
                   {stats.accuracy !== null
                     ? `${Math.round(stats.accuracy)}%`
-                    : '—'}
+                    : '–'}
                 </span>
               </div>
               <div className="summary-stat">
@@ -780,7 +781,7 @@ export function CoachPanel({
   }
 
   return (
-    <div className="coach-body" aria-label="Chess Coach">
+    <div className="coach-body" aria-label="Coach">
       {topNotices}
       {praiseToast && settings.enabled && !activeWarning && (
         <div

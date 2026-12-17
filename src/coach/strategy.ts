@@ -207,7 +207,7 @@ export function generateStrategyPlan(
     if (!hasIntactPawnShield(chess, playerColor)) {
       tips.push({
         icon: '👑',
-        text: 'Watch your king safety — your castled pawn shield has gaps.',
+        text: 'Watch your king safety: your castled pawn shield has gaps.',
       });
     }
 
@@ -225,7 +225,7 @@ export function generateStrategyPlan(
     if (ownBishops >= 2 && oppBishops < 2 && tips.length < 3) {
       tips.push({
         icon: '♗',
-        text: 'You hold the bishop pair — look for pawn breaks to open diagonals.',
+        text: 'You hold the bishop pair, so look for pawn breaks to open diagonals.',
       });
     }
 
@@ -246,7 +246,7 @@ export function generateStrategyPlan(
       if (kingPassive) {
         tips.push({
           icon: '👑',
-          text: 'Activate your king — bring it toward the center to help your pawns.',
+          text: 'Activate your king and bring it toward the center to help your pawns.',
         });
       }
     }

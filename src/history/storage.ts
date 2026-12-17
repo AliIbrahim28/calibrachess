@@ -699,8 +699,8 @@ export function formatGamePgn(game: SavedGame): string {
     .trim();
 
   const headers = [
-    `[Event "${game.title || (isWatch ? 'Chess Coach Watch Match' : isCustomBoth ? 'Custom Position (Both Sides)' : game.mode === 'custom-bot' ? 'Custom Position vs Bot' : 'Chess Coach Game')}"]`,
-    `[Site "Chess Coach"]`,
+    `[Event "${game.title || (isWatch ? 'calibrachess Watch Match' : isCustomBoth ? 'Custom Position (Both Sides)' : game.mode === 'custom-bot' ? 'Custom Position vs Bot' : 'calibrachess Game')}"]`,
+    `[Site "calibrachess"]`,
     `[Date "${datePart}"]`,
     `[White "${whiteName}"]`,
     `[Black "${blackName}"]`,

@@ -465,7 +465,7 @@ export function buildWarningExplanation(
         'Always check your opponent’s checks and mate threats before pushing pawns near your king.';
     } else if (record.flags.missedMate || record.flags.missedOpportunity) {
       nextTimeTip =
-        'Check all forcing moves first — checks, captures, and threats — before settling on a quiet move.';
+        'Check all forcing moves first (checks, captures, and threats) before settling on a quiet move.';
     } else {
       nextTimeTip =
         'Compare your candidate move against your opponent’s sharpest reply before playing it.';

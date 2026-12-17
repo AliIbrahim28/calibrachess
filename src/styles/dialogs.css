@@ -34,7 +34,24 @@ dialog.modal-dialog::backdrop {
   font-size: 30px;
 }
 
-/* Promotion: four ivory keys. */
+/* Promotion: four ivory keys with pieces big enough to tell apart at a
+   glance (Batch 4: 72px, 56px on phones). */
+dialog.promotion-dialog {
+  max-width: min(440px, calc(100vw - 24px));
+}
+
+.promotion-dialog__piece {
+  width: 72px;
+  height: 72px;
+}
+
+@media (max-width: 599px) {
+  .promotion-dialog__piece {
+    width: 56px;
+    height: 56px;
+  }
+}
+
 .promotion-dialog__option {
   padding: 10px 6px 8px;
   border: 1px solid var(--ivory-edge);
@@ -126,8 +143,6 @@ dialog.modal-dialog::backdrop {
   margin: 0;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 

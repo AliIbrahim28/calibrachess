@@ -12,7 +12,7 @@
 
 .ppanel {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   height: 100%;
   min-height: 0;
   background: var(--surface);
@@ -560,8 +560,30 @@
   }
 }
 
+/* Lesson steps on wide screens: a fixed band above the panel footer. It takes
+   room from the scrolling body only, so the board never moves. */
+.ppanel__dock {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.ppanel__dock .lesson-controls {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+@media (max-width: 899px) {
+  .ppanel__dock {
+    display: none;
+  }
+}
+
 /* The moment holds the warning buttons at every size (Batch 3 P5); the board
-   overlay only carries lesson steps. */
+   overlay only carries lesson steps, and only on phones. */
 @media (min-width: 900px) {
   .board-dock--phone-only,
   .board-dock__phone-only {

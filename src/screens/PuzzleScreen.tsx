@@ -880,7 +880,7 @@ export default function PuzzleScreen({
           ? 'Solved cleanly! Well found.'
           : outcome === 'solved-help'
             ? 'Solved with help.'
-            : 'Solution shown. Review the key idea on the right.');
+            : 'Solution shown. Read the key idea to see what you missed.');
       dispatchFeed({ type: 'finish', failed: outcome === 'failed', text: bannerText });
 
       // Build deterministic "What to learn" explanation immediately (0ms)
@@ -2239,7 +2239,6 @@ export default function PuzzleScreen({
                 onSpeakExplanation={() => {
                   if (explanation) speakPuzzleText(explanation.spokenSummary);
                 }}
-                onNextPuzzle={handleNextPuzzle}
                 onRetryPuzzle={handleRetryPuzzle}
                 onAnalyzePosition={handleToggleAnalyze}
                 onEditPosition={

@@ -228,7 +228,7 @@ export function PuzzleStats({
                 />
               </div>
               <span className="puzzle-bar-row__val">
-                {row.accuracyPct !== null ? `${row.accuracyPct}%` : '—'}
+                {row.accuracyPct !== null ? `${row.accuracyPct}%` : '–'}
               </span>
             </div>
           ))}
