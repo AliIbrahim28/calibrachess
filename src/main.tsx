@@ -11,9 +11,19 @@ import './styles/board-picker.css';
 import './styles/shell.css';
 import './styles/play-shell.css';
 import './styles/puzzles.css';
+import './styles/review.css';
 import './styles/dialogs.css';
 import './styles/settings-screen.css';
 import App from './App.tsx';
+import { removeRetiredSettings } from './app/retiredSettings';
+
+if (typeof window !== 'undefined') {
+  try {
+    removeRetiredSettings(window.localStorage);
+  } catch {
+    // Storage blocked: nothing to clean up
+  }
+}
 
 if (
   import.meta.env.PROD &&
