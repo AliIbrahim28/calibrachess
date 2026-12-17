@@ -1,0 +1,595 @@
+/* =====================================================================
+   Design "Pocket set" (Batch 4 P6), light-first, playful.
+   Concept: a plastic travel chess set. One bright body colour that the
+   case, the board and the keys share (Lemon, Mint or Sky: the board
+   choice picks the body), rounded plastic everywhere, chunky keys that
+   press down, and pieces with a grin (Kiwen Suwi).
+   Radius says what a thing is: the case and trays are moulded (16-18px),
+   keys own a 14px pill-ish shape, labels are full pills. The only depth
+   is the moulded bottom edge of a key or a tray; nothing casts a blur.
+   Fonts: Baloo 2 (round, chunky display), Figtree (plain, friendly text).
+   Scoped to :root[data-design='pocket-set']; nothing here leaks out.
+   ===================================================================== */
+
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('../assets/fonts/baloo2-latin-wght.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Figtree';
+  src: url('../assets/fonts/figtree-latin-wght.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- Daylight (light, the mode it was drawn for) ---------- */
+:root[data-design='pocket-set'],
+:root[data-design='pocket-set'][data-theme='light'] {
+  --bg: #eceef3;
+  --surface: #ffffff;
+  --surface-2: #f3f4f8;
+  --line: #d6d9e2;
+  --rule: #e6e8ee;
+  --text: #24212c;
+  --text-2: #484456;
+  --muted: #676377;
+  --accent-ink: #24212c;
+  --on-accent: var(--body-ink);
+  --key: #ffffff;
+  --key-edge: #c9ccd6;
+  --key-ink: #24212c;
+  --key-hover: #f7f8fb;
+  --case-dark: #24212c;
+  --inlay: var(--body-edge);
+  --ink-red: #d02c4c;
+  --ink-red-text: #c4243f;
+  --threat: #d02c4c;
+  --eval-bg: #24212c;
+  --eval-fill: #ffffff;
+  --lcd-bg: #f3f4f8;
+  --lcd-ink: #24212c;
+  --lcd-ghost: transparent;
+  --shadow-color: rgba(36, 33, 44, 0.16);
+
+  --best: #11795a;
+  --good: #11795a;
+  --book: #676377;
+  --inaccuracy: #935f00;
+  --mistake: #bd4a0c;
+  --blunder: #c4243f;
+  --brilliant: #2160c4;
+
+  --arrow-blue: rgba(33, 96, 196, 0.82);
+  --arrow-red: rgba(208, 44, 76, 0.85);
+  --arrow-green: rgba(17, 121, 90, 0.85);
+  --arrow-yellow: rgba(214, 160, 0, 0.88);
+  --arrow-orange: rgba(189, 74, 12, 0.85);
+  --sq-selected: rgba(33, 96, 196, 0.28);
+  --sq-check: rgba(208, 44, 76, 0.5);
+  --sq-hint: rgba(33, 96, 196, 0.28);
+  --sq-hint-ring: #2160c4;
+  --sq-target-dot: rgba(36, 33, 44, 0.28);
+  --sq-drop-ring: rgba(36, 33, 44, 0.8);
+  --piece-white-dot: #ffffff;
+  --piece-white-dot-border: #676377;
+  --piece-black-dot: #24212c;
+  --piece-black-dot-border: #676377;
+  --played: #24212c;
+  --played-outline: #ffffff;
+
+  --backdrop: rgba(36, 33, 44, 0.42);
+  --overlay-scrim: rgba(36, 33, 44, 0.26);
+  --bubble-text-halo: rgba(255, 255, 255, 0.94);
+
+  color-scheme: light;
+}
+
+/* ---------- Night case (dark): plum plastic ---------- */
+:root[data-design='pocket-set'][data-theme='dark'] {
+  --bg: #241b2c;
+  --surface: #2f2439;
+  --surface-2: #3a2e46;
+  --line: #574766;
+  --rule: #3f3250;
+  --text: #f8f3fb;
+  --text-2: #ddd2e4;
+  --muted: #b5a6c0;
+  --accent-ink: #f8f3fb;
+  --key: #3a2e46;
+  --key-edge: #170f1d;
+  --key-ink: #f8f3fb;
+  --key-hover: #44374f;
+  --case-dark: #170f1d;
+  --ink-red: #ff8aa0;
+  --ink-red-text: #ff97ab;
+  --threat: #ff8aa0;
+  --eval-bg: #170f1d;
+  --eval-fill: #f8f3fb;
+  --lcd-bg: #3a2e46;
+  --lcd-ink: #f8f3fb;
+  --shadow-color: rgba(10, 5, 14, 0.5);
+
+  --best: #74e0b4;
+  --good: #74e0b4;
+  --book: #b5a6c0;
+  --inaccuracy: #f4c983;
+  --mistake: #ffa37a;
+  --blunder: #ff97ab;
+  --brilliant: #94c6ff;
+
+  --arrow-blue: rgba(148, 198, 255, 0.88);
+  --arrow-red: rgba(255, 138, 160, 0.88);
+  --arrow-green: rgba(116, 224, 180, 0.88);
+  --arrow-yellow: rgba(247, 201, 51, 0.9);
+  --arrow-orange: rgba(255, 163, 122, 0.88);
+  --sq-selected: rgba(148, 198, 255, 0.4);
+  --sq-check: rgba(255, 138, 160, 0.58);
+  --sq-hint: rgba(148, 198, 255, 0.36);
+  --sq-hint-ring: #94c6ff;
+  --sq-target-dot: rgba(23, 15, 29, 0.34);
+  --sq-drop-ring: rgba(248, 243, 251, 0.9);
+  --piece-white-dot: #f8f3fb;
+  --piece-white-dot-border: #b5a6c0;
+  --piece-black-dot: #170f1d;
+  --piece-black-dot-border: #b5a6c0;
+  --played: #170f1d;
+  --played-outline: #f8f3fb;
+
+  --backdrop: rgba(14, 8, 18, 0.72);
+  --overlay-scrim: rgba(14, 8, 18, 0.5);
+  --bubble-text-halo: rgba(36, 27, 44, 0.92);
+
+  color-scheme: dark;
+}
+
+/* ---------- The body colour: picked with the board ----------
+   Each board slot is a different moulding of the same set. The body
+   colour is the case round the board, the primary key, the turn chip and
+   the screen you are on; the squares are the same moulding, a shade
+   lighter, so the case frames them. */
+:root[data-design='pocket-set'],
+:root[data-design='pocket-set'][data-board-theme='wood'] {
+  --body: #f7c933;
+  --body-edge: #c99a0a;
+  --body-ink: #2b2100;
+  --body-hover: #ffd54f;
+  --board-light: #fff8e1;
+  --board-dark: #f8d65e;
+  --sq-last-move: rgba(214, 150, 0, 0.42);
+  --board-coord-light: #5c4600;
+  --board-coord-dark: #3a2c00;
+}
+
+:root[data-design='pocket-set'][data-board-theme='green'] {
+  --body: #5fd1a7;
+  --body-edge: #2b9a72;
+  --body-ink: #0c2e22;
+  --body-hover: #77dcb6;
+  --board-light: #eefbf5;
+  --board-dark: #8fe0c2;
+  --sq-last-move: rgba(31, 140, 100, 0.34);
+  --board-coord-light: #1c6148;
+  --board-coord-dark: #0c2e22;
+}
+
+:root[data-design='pocket-set'][data-board-theme='slate'] {
+  --body: #6cb8f0;
+  --body-edge: #3482c0;
+  --body-ink: #0b2438;
+  --body-hover: #85c5f4;
+  --board-light: #eef7fe;
+  --board-dark: #98cdf5;
+  --sq-last-move: rgba(40, 110, 180, 0.32);
+  --board-coord-light: #1d5684;
+  --board-coord-dark: #0b2438;
+}
+
+/* Swatches in the picker show each moulding. */
+:root[data-design='pocket-set'] [data-board-swatch='wood'] {
+  --board-light: #fff8e1;
+  --board-dark: #f8d65e;
+}
+
+:root[data-design='pocket-set'] [data-board-swatch='green'] {
+  --board-light: #eefbf5;
+  --board-dark: #8fe0c2;
+}
+
+:root[data-design='pocket-set'] [data-board-swatch='slate'] {
+  --board-light: #eef7fe;
+  --board-dark: #98cdf5;
+}
+
+/* At night the pale squares come down so they do not glare. */
+:root[data-design='pocket-set'][data-theme='dark'][data-board-theme='wood'],
+:root[data-design='pocket-set'][data-theme='dark'] [data-board-swatch='wood'] {
+  --board-light: #f3e9c8;
+}
+
+:root[data-design='pocket-set'][data-theme='dark'][data-board-theme='green'],
+:root[data-design='pocket-set'][data-theme='dark'] [data-board-swatch='green'] {
+  --board-light: #d9efe5;
+}
+
+:root[data-design='pocket-set'][data-theme='dark'][data-board-theme='slate'],
+:root[data-design='pocket-set'][data-theme='dark'] [data-board-swatch='slate'] {
+  --board-light: #d9e9f5;
+}
+
+/* ---------- Tokens that follow the body ---------- */
+:root[data-design='pocket-set'] {
+  --ivory: var(--body);
+  --ivory-edge: var(--body-edge);
+  --ivory-ink: var(--body-ink);
+  --ivory-hover: var(--body-hover);
+  --on-accent: var(--body-ink);
+  --case: var(--body);
+  --lamp: var(--body-edge);
+
+  --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-display: 'Baloo 2', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-verdict: var(--font-display);
+  --verdict-weight: 800;
+  --font-lcd: var(--font-sans);
+  --font-serif: var(--font-sans);
+  --font-mono: var(--font-sans);
+  --display-stretch: 100%;
+  --display-weight: 800;
+  --display-tracking: -0.02em;
+
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 18px;
+
+  /* Depth is a moulded bottom edge, never a blur. */
+  --shadow-soft: 0 3px 0 var(--line);
+  --overlay-shadow: 0 5px 0 var(--key-edge);
+  --key-depth: 4px;
+
+  /* Keys press down and spring back a little. */
+  --ease-key: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-key: 100ms;
+  --dur-sheet: 240ms;
+
+  /* The board sits in the plastic case. */
+  --board-radius: 6px;
+  --board-case: 0 0 0 10px var(--case), 0 5px 0 10px var(--body-edge);
+  --case-reach: 15px;
+}
+
+@media (max-width: 899px) {
+  :root[data-design='pocket-set'] {
+    --board-case: 0 0 0 6px var(--case), 0 4px 0 6px var(--body-edge);
+    --case-reach: 10px;
+  }
+}
+
+/* ---------- Keys: chunky moulded buttons ---------- */
+:root[data-design='pocket-set'] .btn {
+  --btn-depth: 4px;
+  border-width: 2px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+:root[data-design='pocket-set'] .btn--xs {
+  --btn-depth: 3px;
+  border-radius: 11px;
+}
+
+:root[data-design='pocket-set'] .btn--ghost,
+:root[data-design='pocket-set'] .btn--link {
+  box-shadow: none;
+}
+
+:root[data-design='pocket-set'] .segmented,
+:root[data-design='pocket-set'] .segmented__btn {
+  border-radius: 12px;
+}
+
+/* ---------- Mode rail: a moulded tray ---------- */
+:root[data-design='pocket-set'] .mrail {
+  background: var(--surface);
+  border-right: 2px solid var(--rule);
+  box-shadow: none;
+}
+
+:root[data-design='pocket-set'] .mrail__mark {
+  border: 2px solid var(--body-edge);
+  border-radius: 12px;
+  background: var(--body);
+  color: var(--body-ink);
+  box-shadow: 0 3px 0 var(--body-edge);
+  font: 800 24px/1 var(--font-display);
+  padding-top: 3px;
+}
+
+:root[data-design='pocket-set'] .mrail__item {
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+:root[data-design='pocket-set'] .mrail__item svg,
+:root[data-design='pocket-set'] .hmode__icon svg {
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The screen you are on is the body colour, like a pressed key. */
+:root[data-design='pocket-set'] .mrail__item[aria-current='page'] {
+  background: var(--body);
+  color: var(--body-ink);
+}
+
+:root[data-design='pocket-set'] .mrail__item[aria-current='page']::before {
+  display: none;
+}
+
+/* ---------- Player strips ---------- */
+:root[data-design='pocket-set'] .pstrip__avatar {
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 800 15px/1 var(--font-display);
+  padding-top: 2px;
+}
+
+:root[data-design='pocket-set'] .pstrip__who b {
+  font-weight: 800;
+}
+
+:root[data-design='pocket-set'] .pstrip__turn {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--muted);
+  box-shadow: none;
+  transform: translateY(4px);
+}
+
+:root[data-design='pocket-set'] .pstrip__turn--on,
+:root[data-design='pocket-set'] .pstrip__turn--thinking {
+  border-color: var(--body-edge);
+  background: var(--body);
+  color: var(--body-ink);
+  box-shadow: 0 4px 0 var(--body-edge);
+  transform: none;
+}
+
+:root[data-design='pocket-set'] .pstrip__turn--on::before,
+:root[data-design='pocket-set'] .pstrip__turn--thinking::before {
+  background: var(--body-ink);
+}
+
+:root[data-design='pocket-set'] .pstrip__cap-count {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+/* ---------- Eval bar: a rounded plastic slider ---------- */
+:root[data-design='pocket-set'] .eval-bar {
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--line);
+}
+
+/* ---------- Coach panel: the lid of the case ---------- */
+:root[data-design='pocket-set'] .ppanel {
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--line);
+}
+
+:root[data-design='pocket-set'] .ppanel__head {
+  border-bottom: 2px solid var(--rule);
+}
+
+:root[data-design='pocket-set'] .ppanel__title h1 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+:root[data-design='pocket-set'] .ppanel__seg {
+  border-radius: 14px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--rule);
+}
+
+:root[data-design='pocket-set'] .ppanel__seg button {
+  border-radius: 11px;
+  font-weight: 700;
+}
+
+:root[data-design='pocket-set'] .ppanel__seg button[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--line), 0 3px 0 var(--line);
+}
+
+/* The move list: plain rows, moves in bold, marks as little pills. */
+:root[data-design='pocket-set'] .sheet__row > * {
+  border-bottom-color: var(--rule);
+}
+
+:root[data-design='pocket-set'] .sheet__mv {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+:root[data-design='pocket-set'] .sheet__mv--opp {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+:root[data-design='pocket-set'] .sheet__tag {
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-weight: 800;
+  font-size: 12px;
+}
+
+:root[data-design='pocket-set'] .sheet__tag::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+:root[data-design='pocket-set'] .sheet__note {
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+:root[data-design='pocket-set'] .sheet__note::before {
+  border-radius: 3px;
+  width: 4px;
+}
+
+/* A moment is a tray of its own. */
+:root[data-design='pocket-set'] .sheet__moment {
+  margin: 8px 0;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--line);
+}
+
+:root[data-design='pocket-set'] .sheet__moment[data-tone='blunder'],
+:root[data-design='pocket-set'] .sheet__moment[data-tone='mistake'] {
+  border-color: var(--ink-red);
+  box-shadow: 0 3px 0 var(--ink-red);
+}
+
+:root[data-design='pocket-set'] .sheet__moment-mv {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+}
+
+:root[data-design='pocket-set'] .lcd {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--lcd-bg);
+  color: var(--lcd-ink);
+  font: 700 12.5px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+
+:root[data-design='pocket-set'] .sheet__verdict {
+  margin-top: 8px;
+  font-size: 36px;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+:root[data-design='pocket-set'] .sheet__moment[data-tone='blunder'] .sheet__verdict,
+:root[data-design='pocket-set'] .sheet__moment[data-tone='mistake'] .sheet__verdict {
+  color: var(--ink-red-text);
+}
+
+:root[data-design='pocket-set'] .sheet__body mark {
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 1200px) {
+  :root[data-design='pocket-set'] .sheet__verdict {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 599px) {
+  :root[data-design='pocket-set'] .sheet__verdict {
+    font-size: 28px;
+  }
+}
+
+:root[data-design='pocket-set'] .pfeed__verdict {
+  font-size: 34px;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Home: trays in the case ---------- */
+:root[data-design='pocket-set'] .hcard {
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--line);
+}
+
+:root[data-design='pocket-set'] .hcard__lamp {
+  border-radius: 50%;
+  background: var(--body);
+  box-shadow: 0 0 0 2px var(--body-edge);
+}
+
+:root[data-design='pocket-set'] .hcard__title {
+  font-size: 34px;
+}
+
+:root[data-design='pocket-set'] .hmode {
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--line);
+  transition: transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key);
+}
+
+:root[data-design='pocket-set'] .hmode:hover {
+  background: var(--surface);
+  border-color: var(--body-edge);
+  box-shadow: 0 4px 0 var(--body-edge);
+}
+
+:root[data-design='pocket-set'] .hmode:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--body-edge);
+}
+
+:root[data-design='pocket-set'] .hmode__icon {
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+
+:root[data-design='pocket-set'] .hmode:hover .hmode__icon {
+  border-color: var(--body-edge);
+  background: var(--body);
+  color: var(--body-ink);
+}
+
+:root[data-design='pocket-set'] .hmode__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+
+:root[data-design='pocket-set'] .hmode__tag {
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-design='pocket-set'] .hmode,
+  :root[data-design='pocket-set'] .hmode:active {
+    transition: none;
+    transform: none;
+  }
+}

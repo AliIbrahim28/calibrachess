@@ -58,7 +58,7 @@ export const DESIGNS: DesignInfo[] = [
     firstMode: 'light',
     pieceSet: 'kiwen-suwi',
     boards: { wood: 'Lemon', green: 'Mint', slate: 'Sky' },
-    swatch: ['#f2f3f5', '#1e1b16', '#f5c518', '#fff1c2', '#e0a928'],
+    swatch: ['#eceef3', '#24212c', '#f7c933', '#5fd1a7', '#6cb8f0'],
   },
 ];
 

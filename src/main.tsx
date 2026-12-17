@@ -18,6 +18,7 @@ import './styles/dialogs.css';
 import './styles/settings-screen.css';
 import './styles/design-scoresheet.css';
 import './styles/design-demo-wall.css';
+import './styles/design-pocket-set.css';
 import App from './App.tsx';
 import { removeRetiredSettings } from './app/retiredSettings';
 
