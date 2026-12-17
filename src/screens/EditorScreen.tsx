@@ -420,7 +420,7 @@ export default function EditorScreen({
     ],
   );
 
-  // Lazy Stockfish analysis for "Analyze this position"
+  // Lazy Stockfish analysis for "Analyze with engine"
   const getLazyEngine = useCallback(async (): Promise<Engine | null> => {
     if (engineRef.current) return engineRef.current;
     if (engineInitRef.current) return engineInitRef.current;
@@ -1062,7 +1062,7 @@ export default function EditorScreen({
                   }}
                 />
 
-                {/* Inline Analysis Card (when "Analyze this position" is open) */}
+                {/* Inline Analysis Card (when "Analyze with engine" is open) */}
                 {analyzeOpen && (
                   <section
                     id="editor-analysis-card"

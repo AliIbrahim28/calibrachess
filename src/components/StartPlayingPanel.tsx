@@ -54,7 +54,7 @@ export function StartPlayingPanel({
           onClick={onPlayBothSides}
         >
           <Icon name="play" size={13} />
-          <span>Play both sides myself</span>
+          <span>Play both sides</span>
         </button>
 
         <button
@@ -80,22 +80,22 @@ export function StartPlayingPanel({
           <Icon name="cpu" size={13} />
           <span>Watch two engines</span>
         </button>
-      </div>
 
-      <div className="start-playing-panel__secondary">
         <button
           id="editor-analyze-pos-btn"
           type="button"
-          className={`btn btn--ghost btn--xs ${
+          className={`btn btn--sm ${
             isAnalyzeOpen ? 'btn--active' : ''
           }`}
           disabled={!isLegal}
           onClick={onToggleAnalyze}
         >
-          <Icon name="lightbulb" size={12} />
-          <span>{isAnalyzeOpen ? 'Hide analysis' : 'Analyze this position'}</span>
+          <Icon name="lightbulb" size={13} />
+          <span>{isAnalyzeOpen ? 'Hide engine analysis' : 'Analyze with engine'}</span>
         </button>
+      </div>
 
+      <div className="start-playing-panel__secondary">
         <button
           type="button"
           className="btn btn--ghost btn--xs"

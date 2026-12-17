@@ -7,18 +7,17 @@ import type { EngineEvaluation } from '../engine/types';
 import type { MoveRecord as GameMove } from '../game/types';
 import { useVoiceChannels } from '../voice/voiceStore';
 import type {
-  CommentaryMode,
   WatchCommentaryItem,
   WatchCommentarySettings,
 } from '../watch/commentary';
 import type { GoingNowhereStatus, WatchDrawReason } from '../watch/drawRules';
-import type { SayNamesMode } from '../watch/names';
 import type { WatchMatchReport } from '../watch/report';
 import { DrawResultCard } from './DrawResultCard';
 import { Icon } from './Icons';
 import { MatchReport } from './MatchReport';
 import { MoveClassGlyph } from './MoveBadge';
 import { Scoreboard } from './Scoreboard';
+import { WatchCommentaryHeader } from './watch/WatchCommentaryHeader';
 
 interface WatchCoachTabProps {
   whiteBotName: string;
@@ -66,18 +65,6 @@ interface WatchCoachTabProps {
   onReviewGame?: () => void;
 }
 
-const COMMENTARY_MODES: { value: CommentaryMode; label: string }[] = [
-  { value: 'every-move', label: 'Every move' },
-  { value: 'key-moments', label: 'Key moments' },
-  { value: 'silent', label: 'Silent' },
-];
-
-const SAY_NAMES_OPTIONS: { value: SayNamesMode; label: string }[] = [
-  { value: 'name', label: 'Name' },
-  { value: 'color', label: 'Color only' },
-  { value: 'never', label: 'Never' },
-];
-
 export function WatchCoachTab({
   whiteBotName,
   whiteRating,
@@ -123,7 +110,7 @@ export function WatchCoachTab({
   onPlayFromHere,
   onReviewGame,
 }: WatchCoachTabProps) {
-  const { watchVoiceEnabled, setWatchVoiceEnabled } = useVoiceChannels();
+  const { watchVoiceEnabled } = useVoiceChannels();
 
   // When finished and user is viewing the full Match Report
   if (matchState === 'finished' && report && showReportView) {
@@ -218,109 +205,15 @@ export function WatchCoachTab({
         />
       )}
 
-      {/* Commentary Mode & Wait-for-coach quick controls */}
-      <section className="watch-commentary-controls" aria-label="Commentary controls">
-        <div className="setting-row">
-          <span className="setting-row__label">Commentary</span>
-          <div className="segmented segmented--three">
-            {COMMENTARY_MODES.map((opt) => (
-              <button
-                key={opt.value}
-                id={`watch-commentary-${opt.value}`}
-                type="button"
-                className={`segmented__btn ${
-                  commentarySettings.mode === opt.value
-                    ? 'segmented__btn--active'
-                    : ''
-                }`}
-                aria-pressed={commentarySettings.mode === opt.value}
-                onClick={() =>
-                  onUpdateCommentarySettings({
-                    mode: opt.value,
-                    ...(opt.value === 'silent' ? {} : {}),
-                  })
-                }
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {commentarySettings.mode !== 'silent' && (
-          <>
-            <div className="setting-row">
-              <label
-                htmlFor="watch-tab-commentary-voice-switch"
-                className="setting-row__label"
-              >
-                Commentary voice
-              </label>
-              <button
-                id="watch-tab-commentary-voice-switch"
-                type="button"
-                role="switch"
-                aria-checked={watchVoiceEnabled}
-                className={`toggle-switch ${
-                  watchVoiceEnabled ? 'toggle-switch--on' : ''
-                }`}
-                onClick={() => setWatchVoiceEnabled(!watchVoiceEnabled)}
-              >
-                <span className="toggle-switch__thumb" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="setting-row">
-              <span className="setting-row__label">Say names in commentary</span>
-              <div className="segmented segmented--three">
-                {SAY_NAMES_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    id={`watch-say-names-${opt.value}`}
-                    type="button"
-                    className={`segmented__btn ${
-                      commentarySettings.sayNamesMode === opt.value
-                        ? 'segmented__btn--active'
-                        : ''
-                    }`}
-                    aria-pressed={commentarySettings.sayNamesMode === opt.value}
-                    onClick={() =>
-                      onUpdateCommentarySettings({ sayNamesMode: opt.value })
-                    }
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="setting-row">
-              <label
-                htmlFor="watch-wait-for-coach-switch"
-                className="setting-row__label"
-              >
-                Wait for coach before next move
-              </label>
-              <button
-                id="watch-wait-for-coach-switch"
-                type="button"
-                role="switch"
-                aria-checked={commentarySettings.waitForCoach}
-                className={`toggle-switch ${
-                  commentarySettings.waitForCoach ? 'toggle-switch--on' : ''
-                }`}
-                onClick={() =>
-                  onUpdateCommentarySettings({
-                    waitForCoach: !commentarySettings.waitForCoach,
-                  })
-                }
-              >
-                <span className="toggle-switch__thumb" aria-hidden="true" />
-              </button>
-            </div>
-          </>
-        )}
-      </section>
+      {/* Score first, then the live commentary (Batch 3 P10) */}
+      {/* Scoreboard Card */}
+      <Scoreboard
+        whiteBotName={whiteBotName}
+        blackBotName={blackBotName}
+        recordsByPly={recordsByPly}
+        evaluationWhite={evaluationWhite}
+        goingNowhereStatus={goingNowhereStatus}
+      />
 
       {/* Now Playing Card */}
       <section className="watch-now-playing" aria-label="Now playing commentary">
@@ -360,13 +253,10 @@ export function WatchCoachTab({
         </p>
       </section>
 
-      {/* Scoreboard Card */}
-      <Scoreboard
-        whiteBotName={whiteBotName}
-        blackBotName={blackBotName}
-        recordsByPly={recordsByPly}
-        evaluationWhite={evaluationWhite}
-        goingNowhereStatus={goingNowhereStatus}
+      {/* Commentary settings, folded into one header row */}
+      <WatchCommentaryHeader
+        settings={commentarySettings}
+        onUpdateSettings={onUpdateCommentarySettings}
       />
 
       {/* Selected / Last Move Card with "Why this move?" */}

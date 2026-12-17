@@ -446,6 +446,7 @@ export default function App() {
             onSelect={openRailMode}
             onPreload={screenPreloader.preloadMode}
             onHome={navigateHome}
+            currentLabel={screen === 'sandbox' ? 'Sandbox' : undefined}
           />
           <div className="app-frame__main">
       {screen === 'home' && (

@@ -1,0 +1,267 @@
+/* ==========================================================================
+   Watch, Import, Editor and Sandbox (Batch 3 P10).
+   ========================================================================== */
+
+/* ---------- Watch: commentary settings folded into one header row ---------- */
+.wcomm {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.wcomm__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.wcomm__head:hover {
+  background: var(--surface-2);
+}
+
+.wcomm__head:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.wcomm__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wcomm__summary {
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wcomm__chev {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 140ms ease;
+}
+
+.wcomm__head[aria-expanded='true'] .wcomm__chev {
+  transform: rotate(180deg);
+}
+
+.wcomm__body {
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.wcomm__body[hidden] {
+  display: none;
+}
+
+/* ---------- Import: one step list ---------- */
+.isteps {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 2px 16px 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.istep {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.istep[data-state='waiting'] {
+  background: transparent;
+}
+
+.istep__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.istep__no {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--key);
+  color: var(--key-ink);
+  box-shadow: 0 2px 0 var(--key-edge);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.istep[data-state='waiting'] .istep__no {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.istep__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.istep[data-state='waiting'] .istep__title {
+  color: var(--text-2);
+}
+
+.istep__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.isource {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  max-width: 560px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--shadow-color) 36%, transparent);
+}
+
+.isource__btn {
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.isource__btn:hover {
+  color: var(--text);
+}
+
+.isource__btn[aria-selected='true'] {
+  background: var(--key);
+  color: var(--key-ink);
+  box-shadow: 0 2px 0 var(--key-edge);
+}
+
+.isource__btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.istep .import-tab-body {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.istep .import-pane,
+.istep .import-list-wrap,
+.istep .import-preview {
+  flex: none;
+}
+
+/* The list sizes to its games; a long list scrolls inside the step. */
+.istep .import-game-list {
+  min-height: 0;
+  max-height: min(60vh, 520px);
+}
+
+/* ---------- Sandbox: move list as a card like the panel above it ---------- */
+.sandbox-moves-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.sandbox-moves-panel .moves-panel__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sandbox-moves-panel .moves-panel__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sandbox-moves-panel .moves-panel__count {
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sandbox-moves-panel .sandbox-moves-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+
+.sandbox-moves-panel .moves-list__empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wcomm__chev,
+  .wcomm__head,
+  .isource__btn {
+    transition: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .istep {
+    padding: 12px;
+  }
+
+  .isource__btn {
+    font-size: 12.5px;
+  }
+}

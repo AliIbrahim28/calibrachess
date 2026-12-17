@@ -61,19 +61,22 @@ interface ModeRailProps {
   onPreload?: (mode: RailMode) => void;
   /** The mark at the top goes Home. */
   onHome?: () => void;
+  /** Label for the current item when the screen is a variant of its mode (e.g. Sandbox under Editor). */
+  currentLabel?: string;
 }
 
 /**
  * The 76px mode rail on the left of every wide screen (hidden below 900px,
  * where each screen has a back button to Home instead).
  */
-export function ModeRail({ current, onSelect, onPreload, onHome }: ModeRailProps) {
+export function ModeRail({ current, onSelect, onPreload, onHome, currentLabel }: ModeRailProps) {
   const item = (mode: RailMode) => (
     <button
       key={mode}
       type="button"
       className="mrail__item"
       aria-current={current === mode ? 'page' : undefined}
+      title={current === mode && currentLabel ? `${currentLabel} (${LABELS[mode]})` : undefined}
       onClick={() => onSelect(mode)}
       onMouseEnter={onPreload ? () => onPreload(mode) : undefined}
       onFocus={onPreload ? () => onPreload(mode) : undefined}
@@ -81,7 +84,7 @@ export function ModeRail({ current, onSelect, onPreload, onHome }: ModeRailProps
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {ICONS[mode]}
       </svg>
-      <span>{LABELS[mode]}</span>
+      <span>{current === mode && currentLabel ? currentLabel : LABELS[mode]}</span>
     </button>
   );
 

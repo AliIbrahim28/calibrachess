@@ -12,6 +12,7 @@ import './styles/shell.css';
 import './styles/play-shell.css';
 import './styles/puzzles.css';
 import './styles/review.css';
+import './styles/modes.css';
 import './styles/dialogs.css';
 import './styles/settings-screen.css';
 import App from './App.tsx';
