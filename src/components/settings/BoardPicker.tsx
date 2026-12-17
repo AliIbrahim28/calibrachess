@@ -1,4 +1,6 @@
 import { BOARD_THEMES, PIECE_SETS, type BoardTheme } from '../../hooks/appearanceModel';
+import { designInfo } from '../../design/designs';
+import { useDesign } from '../../design/designStore';
 import { pieceRenderersFor, usePieceSettings } from '../../pieces/pieceSet';
 
 interface BoardPickerProps {
@@ -22,6 +24,8 @@ export function BoardPicker({
 }: BoardPickerProps) {
   const { pieceSet, update } = usePieceSettings();
   const renderers = pieceRenderersFor(pieceSet);
+  // Each design names its three boards in its own colour family.
+  const boardNames = designInfo(useDesign().design).boards;
 
   return (
     <div className={`board-picker ${compact ? 'board-picker--compact' : ''}`}>
@@ -54,7 +58,7 @@ export function BoardPicker({
           Board
         </span>
         <div className="board-picker__swatches" role="radiogroup" aria-labelledby="board-picker-label">
-          {BOARD_THEMES.map(({ id, label }) => (
+          {BOARD_THEMES.map(({ id }) => (
             <button
               key={id}
               type="button"
@@ -70,7 +74,7 @@ export function BoardPicker({
                 <span />
                 <span />
               </span>
-              <span className="board-swatch__label">{label}</span>
+              <span className="board-swatch__label">{boardNames[id]}</span>
             </button>
           ))}
         </div>

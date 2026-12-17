@@ -1,9 +1,14 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  test: {
+    // Design stylesheets are read as text by a test that checks their scope.
+    css: { include: [/design-[\w-]+\.css/] },
+  },
   build: {
     rolldownOptions: {
       output: {

@@ -17,6 +17,7 @@ describe('parseAppearance', () => {
       theme: 'dark',
       boardTheme: 'wood',
       pieceSet: 'calibra',
+      design: 'clock',
     });
   });
 
@@ -29,10 +30,10 @@ describe('parseAppearance', () => {
 
   it('keeps a later pick after the migration ran', () => {
     for (const { id } of PIECE_SETS) {
-      const saved = serializeAppearance({ theme: 'dark', boardTheme: 'green', pieceSet: id });
+      const saved = serializeAppearance({ theme: 'dark', boardTheme: 'green', pieceSet: id, design: 'scoresheet' });
       expect(JSON.parse(saved).version).toBe(APPEARANCE_VERSION);
       expect(parseAppearance(saved)).toEqual({
-        settings: { theme: 'dark', boardTheme: 'green', pieceSet: id },
+        settings: { theme: 'dark', boardTheme: 'green', pieceSet: id, design: 'scoresheet' },
         migrated: false,
       });
     }
@@ -44,6 +45,7 @@ describe('parseAppearance', () => {
       theme: 'purple',
       boardTheme: 42,
       pieceSet: 'merida',
+      design: 'neon',
     });
     expect(parseAppearance(raw).settings).toEqual(DEFAULT_APPEARANCE);
   });
@@ -57,7 +59,7 @@ describe('parseAppearance', () => {
     });
     const { settings, migrated } = parseAppearance(raw);
     expect(migrated).toBe(true);
-    expect(settings).toEqual({ theme: 'light', boardTheme: 'wood', pieceSet: 'classic' });
+    expect(settings).toEqual({ theme: 'light', boardTheme: 'wood', pieceSet: 'classic', design: 'clock' });
   });
 
   it('turns saved Pebble pieces into Calibra and drops the faces switch (Batch 4)', () => {
@@ -69,7 +71,7 @@ describe('parseAppearance', () => {
       pieceFaces: false,
     });
     expect(parseAppearance(pebble)).toEqual({
-      settings: { theme: 'light', boardTheme: 'green', pieceSet: 'calibra' },
+      settings: { theme: 'light', boardTheme: 'green', pieceSet: 'calibra', design: 'clock' },
       migrated: true,
     });
 
@@ -85,6 +87,19 @@ describe('parseAppearance', () => {
     expect(out.settings.pieceSet).toBe('classic');
     expect(out.migrated).toBe(true);
     expect(JSON.parse(serializeAppearance(out.settings))).not.toHaveProperty('pieceFaces');
+  });
+
+  it('keeps Tournament clock for saves made before designs existed (Batch 4)', () => {
+    const raw = JSON.stringify({
+      version: APPEARANCE_VERSION,
+      theme: 'dark',
+      boardTheme: 'slate',
+      pieceSet: 'chessnut',
+    });
+    expect(parseAppearance(raw)).toEqual({
+      settings: { theme: 'dark', boardTheme: 'slate', pieceSet: 'chessnut', design: 'clock' },
+      migrated: false,
+    });
   });
 
   it('never throws on garbage', () => {

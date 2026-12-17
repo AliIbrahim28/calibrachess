@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
+import { designFromSearch, designInfo, type DesignId } from '../design/designs';
+import { syncDesignSettings } from '../design/designStore';
 import { syncPieceSettings } from '../pieces/pieceSet';
 import {
   parseAppearance,
@@ -23,6 +25,21 @@ function save(settings: AppearanceSettings) {
   }
 }
 
+/** What picking a design switches to: its own mode, first board and pieces. */
+export function designDefaults(
+  prev: AppearanceSettings,
+  design: DesignId,
+): AppearanceSettings {
+  const info = designInfo(design);
+  return {
+    ...prev,
+    design,
+    theme: info.firstMode,
+    boardTheme: 'wood',
+    pieceSet: info.pieceSet,
+  };
+}
+
 function loadAppearance(): AppearanceSettings {
   if (typeof window === 'undefined') {
     return parseAppearance(null).settings;
@@ -35,6 +52,12 @@ function loadAppearance(): AppearanceSettings {
   }
   const { settings, migrated } = parseAppearance(raw);
   if (migrated) save(settings);
+  // ?design=<id> previews a design for this visit; nothing is saved until
+  // the person changes something.
+  const preview = designFromSearch(window.location?.search ?? '');
+  if (preview && preview !== settings.design) {
+    return designDefaults(settings, preview);
+  }
   return settings;
 }
 
@@ -43,16 +66,19 @@ export function useAppearance() {
     const loaded = loadAppearance();
     // Seed the piece store before any board renders, so a saved set never flashes the default one.
     syncPieceSettings(loaded, () => {});
+    syncDesignSettings(loaded.design, () => {});
     return loaded;
   });
 
-  useEffect(() => {
+  // Before paint, so a light-first design never flashes the dark palette.
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = appearance.theme;
     root.dataset.boardTheme = appearance.boardTheme;
     root.dataset.pieceSet = appearance.pieceSet;
+    root.dataset.design = appearance.design;
     delete root.dataset.pieceFaces;
-  }, [appearance.boardTheme, appearance.pieceSet, appearance.theme]);
+  }, [appearance.boardTheme, appearance.design, appearance.pieceSet, appearance.theme]);
 
   const updateAppearance = useCallback((patch: Partial<AppearanceSettings>) => {
     setAppearance((prev) => {
@@ -66,6 +92,19 @@ export function useAppearance() {
   useLayoutEffect(() => {
     syncPieceSettings({ pieceSet: appearance.pieceSet }, updateAppearance);
   }, [appearance.pieceSet, updateAppearance]);
+
+  const chooseDesign = useCallback((design: DesignId) => {
+    setAppearance((prev) => {
+      if (prev.design === design) return prev;
+      const next = designDefaults(prev, design);
+      save(next);
+      return next;
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    syncDesignSettings(appearance.design, chooseDesign);
+  }, [appearance.design, chooseDesign]);
 
   const toggleTheme = useCallback(() => {
     setAppearance((prev) => {
@@ -82,6 +121,8 @@ export function useAppearance() {
     theme: appearance.theme,
     boardTheme: appearance.boardTheme,
     pieceSet: appearance.pieceSet,
+    design: appearance.design,
+    chooseDesign,
     updateAppearance,
     toggleTheme,
   };

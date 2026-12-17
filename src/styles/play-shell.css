@@ -407,8 +407,8 @@ button.gmenu__item:hover:not(:disabled) {
 
 .ptop__title b {
   display: block;
-  font: 800 22px/1 var(--font-display);
-  font-stretch: 62%;
+  font: var(--display-weight) 22px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;

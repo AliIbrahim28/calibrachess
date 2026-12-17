@@ -492,10 +492,11 @@
 
 .pfeed__verdict {
   margin: 10px 0 0;
-  font-weight: 800;
+  font-family: var(--font-verdict, var(--font-display));
+  font-weight: var(--verdict-weight, var(--display-weight));
   font-size: 40px;
   line-height: 0.95;
-  font-stretch: 62%;
+  font-stretch: var(--display-stretch);
   letter-spacing: -0.02em;
   color: var(--text);
 }

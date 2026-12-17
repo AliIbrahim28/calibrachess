@@ -32,6 +32,7 @@ import {
 } from '../watch/openings';
 import { BoardPicker } from './settings/BoardPicker';
 import { SoundVolumeRow } from './settings/SoundVolumeRow';
+import { DesignPicker } from './settings/DesignPicker';
 import { PieceCredits } from './settings/PieceCredits';
 
 const RANK_SOUND_ITEMS: { rank: MoveClass; label: string }[] = [
@@ -128,6 +129,8 @@ export function CoachSettings({
         <div className="settings-section">
           <h3 className="settings-section__title">Appearance</h3>
 
+          <DesignPicker />
+
           <div className="setting-row">
             <span className="setting-row__label">Theme</span>
             <div className="segmented">
@@ -155,11 +158,8 @@ export function CoachSettings({
           </div>
 
           <BoardPicker
-
             boardTheme={boardTheme}
-
             onBoardThemeChange={onBoardThemeChange}
-
           />
 
           <div className="setting-row">

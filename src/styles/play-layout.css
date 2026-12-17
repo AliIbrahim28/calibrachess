@@ -290,3 +290,9 @@
     bottom: calc(var(--bottom-nav-h, 56px) + 8px);
   }
 }
+
+/* Dark modes: a fine light edge keeps black captured pieces visible on a
+   dark strip (Batch 4 P4). */
+:root[data-theme='dark'] .pstrip__cap-icon {
+  filter: drop-shadow(0 0 0.6px var(--text-2)) drop-shadow(0 0 0.6px var(--text-2));
+}

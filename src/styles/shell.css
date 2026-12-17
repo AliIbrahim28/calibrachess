@@ -30,8 +30,8 @@
   background: var(--ivory);
   color: var(--ivory-ink);
   box-shadow: 0 var(--key-depth) 0 var(--ivory-edge);
-  font: 800 22px/1 var(--font-display);
-  font-stretch: 62%;
+  font: var(--display-weight) 22px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
   user-select: none;
 }
 

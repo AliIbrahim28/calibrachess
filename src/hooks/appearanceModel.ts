@@ -1,3 +1,5 @@
+import { DEFAULT_DESIGN, isDesignId, type DesignId } from '../design/designs';
+
 export type UiTheme = 'dark' | 'light';
 export type BoardTheme = 'wood' | 'green' | 'slate';
 export type PieceSet = 'calibra' | 'kiwen-suwi' | 'chessnut' | 'classic';
@@ -6,6 +8,7 @@ export interface AppearanceSettings {
   theme: UiTheme;
   boardTheme: BoardTheme;
   pieceSet: PieceSet;
+  design: DesignId;
 }
 
 /** Bumped when a saved appearance needs a one-time change on load. */
@@ -31,6 +34,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   theme: 'dark',
   boardTheme: 'wood',
   pieceSet: 'calibra',
+  design: DEFAULT_DESIGN,
 };
 
 const BOARD_IDS = new Set<string>(BOARD_THEMES.map((b) => b.id));
@@ -44,7 +48,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * Version 2 (Batch 3): everyone moves to the default board and Pebble pieces
  * once; after that their own pick is kept. Batch 4 retired the Claret board:
  * a saved Claret becomes Walnut, and the Pebble pieces (and their faces
- * switch) became Calibra. Garbage never throws.
+ * switch) became Calibra. A save with no design keeps Tournament clock.
+ * Garbage never throws.
  */
 export function parseAppearance(raw: string | null): {
   settings: AppearanceSettings;
@@ -88,6 +93,8 @@ export function parseAppearance(raw: string | null): {
         typeof parsed.pieceSet === 'string' && PIECE_SET_IDS.has(parsed.pieceSet)
           ? (parsed.pieceSet as PieceSet)
           : DEFAULT_APPEARANCE.pieceSet,
+      // Saves from before designs existed keep Tournament clock.
+      design: isDesignId(parsed.design) ? parsed.design : DEFAULT_DESIGN,
     },
     migrated: retiredClaret || retiredPebble,
   };

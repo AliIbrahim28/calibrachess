@@ -42,10 +42,11 @@
 
 .ppanel__title h1 {
   margin: 0;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
   font-size: 30px;
   line-height: 0.95;
-  font-stretch: 62%;
+  font-stretch: var(--display-stretch);
   letter-spacing: -0.01em;
   color: var(--text);
   white-space: nowrap;
@@ -479,10 +480,11 @@
 
 .sheet__verdict {
   margin: 16px 0 0;
-  font-weight: 800;
+  font-family: var(--font-verdict, var(--font-display));
+  font-weight: var(--verdict-weight, var(--display-weight));
   font-size: 46px;
   line-height: 0.92;
-  font-stretch: 62%;
+  font-stretch: var(--display-stretch);
   letter-spacing: -0.02em;
   color: var(--text);
   text-wrap: balance;
