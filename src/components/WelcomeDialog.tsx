@@ -1,29 +1,36 @@
 import { useRef, useState } from 'react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { markWelcomeSeen } from '../hooks/welcomeState';
-import { Icon, type IconName } from './Icons';
+import { Button } from './ui/Button';
 
 interface WelcomeStep {
-  icon: IconName;
+  kicker: string;
   title: string;
   body: string;
+  points: string[];
 }
 
+/** First run (Batch 3 P11): two short steps, then Home. */
 const STEPS: WelcomeStep[] = [
   {
-    icon: 'coach',
-    title: 'Live Coach Mode',
-    body: 'Play against Stockfish at any level from 0 to 20 while a full-strength coach watches every move, warns you on mistakes, lets you take back or ask for progressive hints, and explains plans with board arrows and voice.',
+    kicker: 'Welcome',
+    title: 'A coach at your board',
+    body: 'Play the Coach bot at any level while a full-strength coach watches every move and speaks up when it matters.',
+    points: [
+      'Take back a mistake or ask for a hint',
+      'Review finished games move by move',
+      'Puzzles, engine matches and a board editor',
+    ],
   },
   {
-    icon: 'history',
-    title: 'Review, History & Weaknesses',
-    body: 'Finished games are saved automatically to History with full move ratings. Revisit any game without re-analyzing, track your accuracy and mistake patterns in Stats, and practice your worst positions one by one.',
-  },
-  {
-    icon: 'settings',
-    title: 'Optional Gemini Explanations',
-    body: 'Built-in explanations work offline out of the box. For richer natural phrasing, add your own Gemini API key in Settings → Coach explanations (or in .env). Keys typed in Settings stay in your own browser.',
+    kicker: 'Good to know',
+    title: 'Everything stays with you',
+    body: 'Stockfish runs in your browser. Your games and settings are saved on this device only.',
+    points: [
+      'Explanations work offline out of the box',
+      'An optional Gemini key in Settings gives richer wording',
+      'Press ? at any time to see keyboard shortcuts',
+    ],
   },
 ];
 
@@ -50,67 +57,49 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Welcome to Chess Coach"
+      aria-labelledby="welcome-title"
     >
-      <div ref={dialogRef} className="modal-card modal-card--welcome">
-        <div className="welcome-header">
-          <div className="welcome-step-badge">
-            <Icon name={step.icon} size={16} />
-            <span>
-              Step {stepIndex + 1} of {STEPS.length}
+      <div ref={dialogRef} className="modal-card modal-card--welcome wel">
+        <div className="wel__top">
+          <p className="wel__kicker">
+            {step.kicker}
+            <span className="wel__count">
+              {stepIndex + 1} of {STEPS.length}
             </span>
-          </div>
-          <button
-            type="button"
-            className="btn btn--ghost btn--xs"
-            onClick={handleDismiss}
-          >
+          </p>
+          <Button id="welcome-skip-btn" variant="link" size="sm" onClick={handleDismiss}>
             Skip
-          </button>
+          </Button>
         </div>
 
-        <h2 className="modal-card__title">{step.title}</h2>
-        <p className="modal-card__subtitle welcome-body">{step.body}</p>
-
-        <div className="welcome-dots" aria-hidden="true">
-          {STEPS.map((s, idx) => (
-            <span
-              key={s.title}
-              className={`welcome-dot ${
-                idx === stepIndex ? 'welcome-dot--active' : ''
-              }`}
-            />
+        <h2 id="welcome-title" className="wel__title">
+          {step.title}
+        </h2>
+        <p className="wel__body">{step.body}</p>
+        <ul className="wel__points">
+          {step.points.map((point) => (
+            <li key={point}>{point}</li>
           ))}
-        </div>
+        </ul>
 
-        <div className="welcome-actions">
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            disabled={stepIndex === 0}
-            onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-          >
-            Back
-          </button>
-
+        <div className="wel__actions">
+          {stepIndex > 0 && (
+            <Button id="welcome-back-btn" variant="secondary" onClick={() => setStepIndex(0)}>
+              Back
+            </Button>
+          )}
           {isLast ? (
-            <button
-              type="button"
-              className="btn btn--accent btn--sm"
-              onClick={handleDismiss}
-            >
-              Start playing
-            </button>
+            <Button id="welcome-done-btn" variant="primary" onClick={handleDismiss}>
+              Go to Home
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="btn btn--accent btn--sm"
-              onClick={() =>
-                setStepIndex((i) => Math.min(STEPS.length - 1, i + 1))
-              }
+            <Button
+              id="welcome-next-btn"
+              variant="primary"
+              onClick={() => setStepIndex((i) => Math.min(STEPS.length - 1, i + 1))}
             >
               Next
-            </button>
+            </Button>
           )}
         </div>
       </div>

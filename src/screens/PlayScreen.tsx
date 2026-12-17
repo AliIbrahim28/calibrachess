@@ -46,6 +46,7 @@ import { NewGameDialog } from '../components/NewGameDialog';
 import { PromotionDialog } from '../components/PromotionDialog';
 import { computeAverageAccuracy } from '../coach/explain';
 import { useChessGame } from '../game/useChessGame';
+import { useLiveGameReport, type LiveGameSummary } from '../app/liveGame';
 import { useStillBoardSize } from '../hooks/useStillBoardSize';
 import { detectOpeningName, matchOpeningBook } from '../history/openings';
 import {
@@ -125,6 +126,8 @@ export interface PlayScreenProps {
   onOpenMode?: (mode: RailMode) => void;
   /** Mode rail hover/focus: start loading that mode's code early. */
   onPreloadMode?: (mode: RailMode) => void;
+  /** Home's "Continue game" card: the game in progress, or null. */
+  onLiveGameChange?: (summary: LiveGameSummary | null) => void;
 }
 
 export function PlayScreen({
@@ -158,6 +161,7 @@ export function PlayScreen({
   onGamesChanged,
   onOpenMode,
   onPreloadMode,
+  onLiveGameChange,
 }: PlayScreenProps) {
   const game = useChessGame({
     initialNewGameDialogOpen:
@@ -167,6 +171,7 @@ export function PlayScreen({
       (!initialPracticePositions || initialPracticePositions.length === 0),
   });
   const { togglePlayVoice, playVoiceEnabled } = useVoiceChannels();
+  useLiveGameReport(game, onLiveGameChange);
 
   const [panelView, setPanelView] = useState<PanelView>(initialSideTab);
   const [localHint, setLocalHint] = useState<{ ply: number; level: 1 | 2 } | null>(null);
@@ -590,8 +595,12 @@ export function PlayScreen({
   };
 
 
+  // Home keeps the game alive (Continue game), so only leaving without that ends it.
+  const leaveEndsGame =
+    isLiveGameInProgress && (!onLiveGameChange || game.engineStatus === 'error');
+
   const handleRequestOpenImport = () => {
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'open-import' });
       return;
     }
@@ -599,7 +608,7 @@ export function PlayScreen({
   };
 
   const handleRequestGoHome = () => {
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'go-home' });
       return;
     }
@@ -608,7 +617,7 @@ export function PlayScreen({
 
   const handleRequestOpenPuzzles = (initialTheme?: string | null) => {
     if (!onOpenPuzzles) return;
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'open-puzzles', theme: initialTheme ?? null });
       return;
     }
@@ -617,7 +626,7 @@ export function PlayScreen({
 
   const handleRequestOpenEditor = (fen?: string | null) => {
     if (!onOpenEditor) return;
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'open-editor', fen: fen ?? null });
       return;
     }
@@ -627,12 +636,12 @@ export function PlayScreen({
   const handleRailSelect = (mode: RailMode) => {
     if (mode === 'play') return;
     if (!onOpenMode) return;
-    if (mode === 'settings' && isLiveGameInProgress) {
+    if (mode === 'settings' && leaveEndsGame) {
       // Leaving would end the game, so the same settings open in the panel.
       setPanelView('settings');
       return;
     }
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'open-mode', mode });
       return;
     }
@@ -709,7 +718,7 @@ export function PlayScreen({
   };
 
   const handleOpenSavedReview = (saved: SavedGame) => {
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'open-review', game: saved });
       return;
     }
@@ -717,7 +726,7 @@ export function PlayScreen({
   };
 
   const handleAnalyzeSaved = (saved: SavedGame) => {
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'analyze-review', game: saved });
       return;
     }

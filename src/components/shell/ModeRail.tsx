@@ -111,3 +111,12 @@ export function ModeRail({ current, onSelect, onPreload, onHome, currentLabel }:
     </nav>
   );
 }
+
+/** The rail's line icon for a mode, for use outside the rail (e.g. Home). */
+export function ModeIcon({ mode, className }: { mode: RailMode; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      {ICONS[mode]}
+    </svg>
+  );
+}

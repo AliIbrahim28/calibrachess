@@ -1,0 +1,339 @@
+/* ==========================================================================
+   Home (Batch 3 P11): today's cards, then every mode, then quick links.
+   ========================================================================== */
+
+.home2.home-stage {
+  display: block;
+  padding: 32px 24px 48px;
+}
+
+.home2__wrap {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+}
+
+.home2__intro {
+  display: grid;
+  gap: 4px;
+}
+
+.home2__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  font-size: 46px;
+  line-height: 1;
+  color: var(--text);
+}
+
+.home2__sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+/* ---------- Today: Continue game + Daily puzzle ---------- */
+.home2__today {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.hcard {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.hcard--live {
+  border-color: var(--text-2);
+}
+
+.hcard__kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.hcard__lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-red);
+}
+
+.hcard__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  font-size: 30px;
+  line-height: 1.05;
+  color: var(--text);
+}
+
+.hcard__detail {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.hcard__actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+/* ---------- Modes ---------- */
+.home2__modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hmode {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  min-height: 96px;
+  padding: 14px 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hmode:hover {
+  background: var(--surface-2);
+  border-color: var(--text-2);
+}
+
+.hmode:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.hmode__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--key);
+  color: var(--key-ink);
+  box-shadow: 0 3px 0 var(--key-edge);
+}
+
+.hmode__icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hmode__text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hmode__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.hmode__tag {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.hmode__detail {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.hmode__chev {
+  display: grid;
+  align-self: center;
+  color: var(--muted);
+}
+
+/* ---------- Quick links ---------- */
+.home2__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+@media (max-width: 1200px) {
+  .home2__modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .home2.home-stage {
+    padding: 16px 12px 32px;
+  }
+
+  .home2__wrap {
+    gap: 16px;
+  }
+
+  .home2__title {
+    font-size: 34px;
+  }
+
+  .hcard__title {
+    font-size: 26px;
+  }
+
+  .home2__modes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .hmode {
+    min-height: 0;
+    align-items: center;
+    padding: 12px;
+  }
+
+  .hmode__detail {
+    font-size: 12.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hmode {
+    transition: none;
+  }
+}
+
+/* ---------- Welcome (first run): two short steps ---------- */
+.modal-card.wel {
+  width: min(460px, 100%);
+  gap: 12px;
+  padding: 20px 24px 24px;
+  border-color: var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.wel__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wel__kicker {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.wel__count {
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wel__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--text);
+}
+
+.wel__body {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.wel__points {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+}
+
+.wel__points li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.wel__points li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-red);
+}
+
+.wel__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+@media (max-width: 899px) {
+  .modal-card.wel {
+    padding: 16px 16px 20px;
+  }
+
+  .wel__title {
+    font-size: 32px;
+  }
+}

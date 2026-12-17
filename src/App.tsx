@@ -13,6 +13,8 @@ import { railModeForScreen } from './components/shell/railModeForScreen';
 import { ScreenLoading } from './components/shell/ScreenLoading';
 import { PlayScreen } from './screens/PlayScreen';
 import { lazyScreen } from './app/lazyScreen';
+import { loadPuzzleSessionPrefs } from './puzzles/progress';
+import type { LiveGameSummary } from './app/liveGame';
 import { createPreloader } from './app/preload';
 import { screenLoaders } from './app/screenLoaders';
 import type { PracticePosition } from './stats/practiceQueue';
@@ -97,6 +99,8 @@ function saveLastUsedMode(
 export default function App() {
   const appearance = useAppearance();
   const [screen, setScreen] = useState<AppScreen>('home');
+  /** A Play game still being played; Play stays mounted (hidden) for it. */
+  const [liveGame, setLiveGame] = useState<LiveGameSummary | null>(null);
   const [lastUsedMode, setLastUsedMode] = useState<LastUsedMode>(() =>
     loadLastUsedMode(),
   );
@@ -283,6 +287,16 @@ export default function App() {
     setScreen('puzzle');
   }, []);
 
+  /** Home's daily puzzle entry: the same session Puzzles home starts. */
+  const startDailyPuzzle = useCallback(() => {
+    startPuzzleSession({
+      ...loadPuzzleSessionPrefs(),
+      mode: 'practice',
+      practiceLength: 5,
+      special: 'daily',
+    });
+  }, [startPuzzleSession]);
+
   const openEditorScreen = useCallback((initialFen?: string | null) => {
     saveLastUsedMode('editor');
     setLastUsedMode('editor');
@@ -368,7 +382,8 @@ export default function App() {
   /** Mode rail (Batch 3 P5/P6): one click per mode from every screen. */
   const openRailMode = useCallback(
     (mode: RailMode) => {
-      if (mode === 'play') openPlayScreen({ tab: 'coach', skipDialog: false });
+      if (mode === 'play' && liveGame) setScreen('play');
+      else if (mode === 'play') openPlayScreen({ tab: 'coach', skipDialog: false });
       else if (mode === 'puzzles') openPuzzleHome();
       else if (mode === 'review') {
         if (lastSavedGame) openInteractiveReview(lastSavedGame, { returnTo: 'home' });
@@ -380,6 +395,7 @@ export default function App() {
     },
     [
       lastSavedGame,
+      liveGame,
       openEditorScreen,
       openImportScreen,
       openInteractiveReview,
@@ -396,9 +412,24 @@ export default function App() {
 
   const railCurrent = railModeForScreen(screen);
 
+  // Background import analysis pauses for a live game only while Play is in
+  // front; a game kept for "Continue game" shouldn't hold imports back.
+  // Play and Watch set it themselves while they are in front.
+  useEffect(() => {
+    if (screen === 'watch') return;
+    if (screen === 'play') {
+      if (liveGame) sharedImportQueue.setLiveGameInProgress(true);
+      return;
+    }
+    if (liveGame) sharedImportQueue.setLiveGameInProgress(false);
+  }, [screen, liveGame]);
+
   return (
     <>
-      {screen === 'play' && (
+      {(screen === 'play' || liveGame !== null) && (
+        // Play stays mounted while a game is in progress, so Home can offer
+        // "Continue game". Hidden, it ignores keys (it treats itself as covered).
+        <div className="play-keep" hidden={screen !== 'play'}>
         <PlayScreen
           key={playSessionKey}
           initialSideTab={playInitialTab}
@@ -418,7 +449,7 @@ export default function App() {
           watchCommentarySettings={watchCommentarySettings}
           onUpdateWatchCommentarySettings={handleUpdateWatchCommentarySettings}
           showWelcome={showWelcome}
-          showShortcuts={showShortcuts}
+          showShortcuts={showShortcuts || screen !== 'play'}
           onShowWelcome={() => setShowWelcome(true)}
           onOpenShortcuts={() => setShowShortcuts(true)}
           onGoHome={navigateHome}
@@ -436,7 +467,9 @@ export default function App() {
           onGamesChanged={refreshSavedGames}
           onOpenMode={openRailMode}
           onPreloadMode={screenPreloader.preloadMode}
+          onLiveGameChange={setLiveGame}
         />
+        </div>
       )}
 
       {screen !== 'play' && (
@@ -454,18 +487,18 @@ export default function App() {
           lastUsedMode={lastUsedMode}
           lastSavedGame={lastSavedGame}
           savedGamesCount={savedGames.length}
+          liveGame={liveGame}
           theme={appearance.theme}
           onToggleTheme={appearance.toggleTheme}
           onOpenShortcuts={() => setShowShortcuts(true)}
+          onContinueGame={() => setScreen('play')}
           onChoosePlay={() => openPlayScreen({ tab: 'coach', skipDialog: false })}
           onChooseWatch={() => openWatchSetup()}
           onChooseImport={openImportScreen}
           onChoosePuzzles={() => openPuzzleHome()}
+          onStartDailyPuzzle={startDailyPuzzle}
           onChooseEditor={() => openEditorScreen()}
-          onOpenLastReview={() => {
-            if (!lastSavedGame) return;
-            openInteractiveReview(lastSavedGame, { returnTo: 'home' });
-          }}
+          onOpenReview={() => openRailMode('review')}
           onOpenHistory={() =>
             openPlayScreen({
               tab: 'history',
@@ -572,7 +605,9 @@ export default function App() {
             onGoHome={navigateHome}
             onExitReview={() => {
               refreshSavedGames();
-              if (reviewContext.returnTo === 'play') {
+              if (reviewContext.returnTo === 'play' && liveGame) {
+                setScreen('play');
+              } else if (reviewContext.returnTo === 'play') {
                 openPlayScreen({
                   tab: 'history',
                   skipDialog: true,

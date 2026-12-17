@@ -163,3 +163,12 @@
     transform: none;
   }
 }
+
+/* Play stays mounted (hidden) while a game is in progress (Batch 3 P11). */
+.play-keep {
+  display: contents;
+}
+
+.play-keep[hidden] {
+  display: none;
+}
