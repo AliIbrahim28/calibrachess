@@ -90,3 +90,23 @@ export function parseSoundSettings(raw: string | null): ParsedSoundSettings {
 export function serializeSoundSettings(settings: SoundSettings): string {
   return JSON.stringify({ version: SOUND_SETTINGS_VERSION, ...settings });
 }
+
+/** Puzzles kept its own mute switch under this key until Batch 3 P8. */
+export const LEGACY_PUZZLE_MUTE_KEY = 'chess-coach-sound-muted-v1';
+
+/**
+ * Folds the old Puzzles-only mute into the one saved mute. A stored "true"
+ * mutes; anything else leaves the saved mute as it is. `changed` says the
+ * legacy key was there and should be written back and removed, which also
+ * makes the move run once.
+ */
+export function mergeLegacyPuzzleMute(
+  settings: SoundSettings,
+  legacyRaw: string | null,
+): { settings: SoundSettings; changed: boolean } {
+  if (legacyRaw === null) return { settings, changed: false };
+  if (legacyRaw === 'true' && !settings.muted) {
+    return { settings: { ...settings, muted: true }, changed: true };
+  }
+  return { settings, changed: true };
+}

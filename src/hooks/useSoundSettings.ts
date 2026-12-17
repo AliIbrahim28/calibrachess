@@ -6,6 +6,8 @@ import {
   type SoundSettings,
 } from '../utils/sounds';
 import {
+  LEGACY_PUZZLE_MUTE_KEY,
+  mergeLegacyPuzzleMute,
   parseSoundSettings,
   serializeSoundSettings,
 } from '../utils/soundSettingsModel';
@@ -17,11 +19,14 @@ function loadSoundSettings(): SoundSettings {
     return DEFAULT_SOUND_SETTINGS;
   }
   try {
-    const { settings, migrated } = parseSoundSettings(
-      window.localStorage.getItem(STORAGE_KEY),
+    const parsed = parseSoundSettings(window.localStorage.getItem(STORAGE_KEY));
+    const legacy = mergeLegacyPuzzleMute(
+      parsed.settings,
+      window.localStorage.getItem(LEGACY_PUZZLE_MUTE_KEY),
     );
-    if (migrated) saveSoundSettings(settings);
-    return settings;
+    if (parsed.migrated || legacy.changed) saveSoundSettings(legacy.settings);
+    if (legacy.changed) window.localStorage.removeItem(LEGACY_PUZZLE_MUTE_KEY);
+    return legacy.settings;
   } catch {
     return DEFAULT_SOUND_SETTINGS;
   }

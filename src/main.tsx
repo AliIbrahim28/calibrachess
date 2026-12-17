@@ -10,6 +10,7 @@ import './styles/play-panel.css';
 import './styles/board-picker.css';
 import './styles/shell.css';
 import './styles/play-shell.css';
+import './styles/puzzles.css';
 import './styles/dialogs.css';
 import './styles/settings-screen.css';
 import App from './App.tsx';

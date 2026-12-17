@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SOUND_SETTINGS } from './sounds';
 import {
+  mergeLegacyPuzzleMute,
   parseSoundSettings,
   serializeSoundSettings,
   SOUND_SETTINGS_VERSION,
@@ -85,5 +86,22 @@ describe('sound settings migration (v1 -> v2)', () => {
 
   it('writes the version flag', () => {
     expect(JSON.parse(serializeSoundSettings(DEFAULT_SOUND_SETTINGS)).version).toBe(2);
+  });
+});
+
+describe('mergeLegacyPuzzleMute', () => {
+  const base = parseSoundSettings(null).settings;
+  it('does nothing without the old key', () => {
+    expect(mergeLegacyPuzzleMute(base, null)).toEqual({ settings: base, changed: false });
+  });
+  it('carries an old Puzzles mute over', () => {
+    const { settings, changed } = mergeLegacyPuzzleMute(base, 'true');
+    expect(settings.muted).toBe(true);
+    expect(changed).toBe(true);
+  });
+  it('drops an old unmuted or garbage value without unmuting', () => {
+    const muted = { ...base, muted: true };
+    expect(mergeLegacyPuzzleMute(muted, 'false')).toEqual({ settings: muted, changed: true });
+    expect(mergeLegacyPuzzleMute(base, '{bad')).toEqual({ settings: base, changed: true });
   });
 });
