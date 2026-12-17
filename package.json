@@ -9,8 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview",
-    "build:puzzles": "node scripts/buildPuzzles.mjs",
-    "build:pieces": "node scripts/buildPebblePieces.mjs"
+    "build:puzzles": "node scripts/buildPuzzles.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",

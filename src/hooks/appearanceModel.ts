@@ -1,12 +1,11 @@
 export type UiTheme = 'dark' | 'light';
 export type BoardTheme = 'wood' | 'green' | 'slate';
-export type PieceSet = 'pebble' | 'classic';
+export type PieceSet = 'calibra' | 'kiwen-suwi' | 'chessnut' | 'classic';
 
 export interface AppearanceSettings {
   theme: UiTheme;
   boardTheme: BoardTheme;
   pieceSet: PieceSet;
-  pieceFaces: boolean;
 }
 
 /** Bumped when a saved appearance needs a one-time change on load. */
@@ -18,11 +17,20 @@ export const BOARD_THEMES: { id: BoardTheme; label: string }[] = [
   { id: 'slate', label: 'Ebony' },
 ];
 
+/** Piece sets in the order Settings lists them: our own first, then licensed, then Classic. */
+export const PIECE_SETS: { id: PieceSet; label: string; credit?: string }[] = [
+  { id: 'calibra', label: 'Calibra' },
+  { id: 'kiwen-suwi', label: 'Kiwen Suwi', credit: 'neverRare, CC BY 4.0' },
+  { id: 'chessnut', label: 'Chessnut', credit: 'Alexis Luengas, Apache 2.0' },
+  { id: 'classic', label: 'Classic' },
+];
+
+const PIECE_SET_IDS = new Set<string>(PIECE_SETS.map((p) => p.id));
+
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   theme: 'dark',
   boardTheme: 'wood',
-  pieceSet: 'pebble',
-  pieceFaces: true,
+  pieceSet: 'calibra',
 };
 
 const BOARD_IDS = new Set<string>(BOARD_THEMES.map((b) => b.id));
@@ -35,7 +43,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * Reads the saved appearance and applies one-time migrations.
  * Version 2 (Batch 3): everyone moves to the default board and Pebble pieces
  * once; after that their own pick is kept. Batch 4 retired the Claret board:
- * a saved Claret becomes Walnut. Garbage never throws.
+ * a saved Claret becomes Walnut, and the Pebble pieces (and their faces
+ * switch) became Calibra. Garbage never throws.
  */
 export function parseAppearance(raw: string | null): {
   settings: AppearanceSettings;
@@ -66,6 +75,7 @@ export function parseAppearance(raw: string | null): {
   }
 
   const retiredClaret = parsed.boardTheme === 'claret';
+  const retiredPebble = parsed.pieceSet === 'pebble' || 'pieceFaces' in parsed;
 
   return {
     settings: {
@@ -75,15 +85,11 @@ export function parseAppearance(raw: string | null): {
           ? (parsed.boardTheme as BoardTheme)
           : DEFAULT_APPEARANCE.boardTheme,
       pieceSet:
-        parsed.pieceSet === 'pebble' || parsed.pieceSet === 'classic'
-          ? parsed.pieceSet
+        typeof parsed.pieceSet === 'string' && PIECE_SET_IDS.has(parsed.pieceSet)
+          ? (parsed.pieceSet as PieceSet)
           : DEFAULT_APPEARANCE.pieceSet,
-      pieceFaces:
-        typeof parsed.pieceFaces === 'boolean'
-          ? parsed.pieceFaces
-          : DEFAULT_APPEARANCE.pieceFaces,
     },
-    migrated: retiredClaret,
+    migrated: retiredClaret || retiredPebble,
   };
 }
 

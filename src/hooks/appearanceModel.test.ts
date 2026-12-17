@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   APPEARANCE_VERSION,
   DEFAULT_APPEARANCE,
+  PIECE_SETS,
   parseAppearance,
   serializeAppearance,
 } from './appearanceModel';
 
 describe('parseAppearance', () => {
-  it('uses Hall, Walnut and Pebble with faces when nothing is saved', () => {
+  it('uses Hall, Walnut and Calibra when nothing is saved', () => {
     expect(parseAppearance(null)).toEqual({
       settings: DEFAULT_APPEARANCE,
       migrated: false,
@@ -15,12 +16,11 @@ describe('parseAppearance', () => {
     expect(DEFAULT_APPEARANCE).toEqual({
       theme: 'dark',
       boardTheme: 'wood',
-      pieceSet: 'pebble',
-      pieceFaces: true,
+      pieceSet: 'calibra',
     });
   });
 
-  it('moves an old save to the default board and Pebble once but keeps the theme', () => {
+  it('moves an old save to the default board and pieces once but keeps the theme', () => {
     const old = JSON.stringify({ theme: 'light', boardTheme: 'slate' });
     const { settings, migrated } = parseAppearance(old);
     expect(migrated).toBe(true);
@@ -28,22 +28,14 @@ describe('parseAppearance', () => {
   });
 
   it('keeps a later pick after the migration ran', () => {
-    const saved = serializeAppearance({
-      theme: 'dark',
-      boardTheme: 'wood',
-      pieceSet: 'classic',
-      pieceFaces: false,
-    });
-    expect(JSON.parse(saved).version).toBe(APPEARANCE_VERSION);
-    expect(parseAppearance(saved)).toEqual({
-      settings: {
-        theme: 'dark',
-        boardTheme: 'wood',
-        pieceSet: 'classic',
-        pieceFaces: false,
-      },
-      migrated: false,
-    });
+    for (const { id } of PIECE_SETS) {
+      const saved = serializeAppearance({ theme: 'dark', boardTheme: 'green', pieceSet: id });
+      expect(JSON.parse(saved).version).toBe(APPEARANCE_VERSION);
+      expect(parseAppearance(saved)).toEqual({
+        settings: { theme: 'dark', boardTheme: 'green', pieceSet: id },
+        migrated: false,
+      });
+    }
   });
 
   it('falls back field by field on bad values', () => {
@@ -52,7 +44,6 @@ describe('parseAppearance', () => {
       theme: 'purple',
       boardTheme: 42,
       pieceSet: 'merida',
-      pieceFaces: 'yes',
     });
     expect(parseAppearance(raw).settings).toEqual(DEFAULT_APPEARANCE);
   });
@@ -63,16 +54,37 @@ describe('parseAppearance', () => {
       theme: 'light',
       boardTheme: 'claret',
       pieceSet: 'classic',
-      pieceFaces: true,
     });
     const { settings, migrated } = parseAppearance(raw);
     expect(migrated).toBe(true);
-    expect(settings).toEqual({
+    expect(settings).toEqual({ theme: 'light', boardTheme: 'wood', pieceSet: 'classic' });
+  });
+
+  it('turns saved Pebble pieces into Calibra and drops the faces switch (Batch 4)', () => {
+    const pebble = JSON.stringify({
+      version: APPEARANCE_VERSION,
       theme: 'light',
+      boardTheme: 'green',
+      pieceSet: 'pebble',
+      pieceFaces: false,
+    });
+    expect(parseAppearance(pebble)).toEqual({
+      settings: { theme: 'light', boardTheme: 'green', pieceSet: 'calibra' },
+      migrated: true,
+    });
+
+    // A Classic player keeps Classic; only the stale faces field goes.
+    const classic = JSON.stringify({
+      version: APPEARANCE_VERSION,
+      theme: 'dark',
       boardTheme: 'wood',
       pieceSet: 'classic',
       pieceFaces: true,
     });
+    const out = parseAppearance(classic);
+    expect(out.settings.pieceSet).toBe('classic');
+    expect(out.migrated).toBe(true);
+    expect(JSON.parse(serializeAppearance(out.settings))).not.toHaveProperty('pieceFaces');
   });
 
   it('never throws on garbage', () => {

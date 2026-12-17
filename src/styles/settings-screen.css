@@ -186,3 +186,23 @@
     transition: none;
   }
 }
+
+/* About > Credits (Batch 4): licensed piece sets. */
+.piece-credits {
+  margin-top: var(--space-3);
+}
+
+.piece-credits__title {
+  margin: 0 0 var(--space-1);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.piece-credits__list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}

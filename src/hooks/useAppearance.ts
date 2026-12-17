@@ -41,7 +41,7 @@ function loadAppearance(): AppearanceSettings {
 export function useAppearance() {
   const [appearance, setAppearance] = useState<AppearanceSettings>(() => {
     const loaded = loadAppearance();
-    // Seed the piece store before any board renders, so a saved Classic set never flashes Pebble.
+    // Seed the piece store before any board renders, so a saved set never flashes the default one.
     syncPieceSettings(loaded, () => {});
     return loaded;
   });
@@ -51,13 +51,8 @@ export function useAppearance() {
     root.dataset.theme = appearance.theme;
     root.dataset.boardTheme = appearance.boardTheme;
     root.dataset.pieceSet = appearance.pieceSet;
-    root.dataset.pieceFaces = appearance.pieceFaces ? 'on' : 'off';
-  }, [
-    appearance.boardTheme,
-    appearance.pieceFaces,
-    appearance.pieceSet,
-    appearance.theme,
-  ]);
+    delete root.dataset.pieceFaces;
+  }, [appearance.boardTheme, appearance.pieceSet, appearance.theme]);
 
   const updateAppearance = useCallback((patch: Partial<AppearanceSettings>) => {
     setAppearance((prev) => {
@@ -69,11 +64,8 @@ export function useAppearance() {
 
   // Keep the piece store (used by every board, dialog and palette) in step.
   useLayoutEffect(() => {
-    syncPieceSettings(
-      { pieceSet: appearance.pieceSet, pieceFaces: appearance.pieceFaces },
-      updateAppearance,
-    );
-  }, [appearance.pieceFaces, appearance.pieceSet, updateAppearance]);
+    syncPieceSettings({ pieceSet: appearance.pieceSet }, updateAppearance);
+  }, [appearance.pieceSet, updateAppearance]);
 
   const toggleTheme = useCallback(() => {
     setAppearance((prev) => {
@@ -90,7 +82,6 @@ export function useAppearance() {
     theme: appearance.theme,
     boardTheme: appearance.boardTheme,
     pieceSet: appearance.pieceSet,
-    pieceFaces: appearance.pieceFaces,
     updateAppearance,
     toggleTheme,
   };

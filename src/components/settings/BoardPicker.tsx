@@ -1,4 +1,4 @@
-import { BOARD_THEMES, type BoardTheme } from '../../hooks/appearanceModel';
+import { BOARD_THEMES, PIECE_SETS, type BoardTheme } from '../../hooks/appearanceModel';
 import { pieceRenderersFor, usePieceSettings } from '../../pieces/pieceSet';
 
 interface BoardPickerProps {
@@ -20,7 +20,7 @@ export function BoardPicker({
   onBoardThemeChange,
   compact = false,
 }: BoardPickerProps) {
-  const { pieceSet, pieceFaces, update } = usePieceSettings();
+  const { pieceSet, update } = usePieceSettings();
   const renderers = pieceRenderersFor(pieceSet);
 
   return (
@@ -76,43 +76,32 @@ export function BoardPicker({
         </div>
       </div>
 
-      <div className="setting-row">
-        <span className="setting-row__label">Piece set</span>
-        <div className="segmented">
-          {(
-            [
-              ['pebble', 'Pebble'],
-              ['classic', 'Classic'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`segmented__btn ${pieceSet === id ? 'segmented__btn--active' : ''}`}
-              aria-pressed={pieceSet === id}
-              onClick={() => update({ pieceSet: id })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="setting-row">
-        <span className="setting-row__label" id="piece-faces-label">
-          Piece faces
+      <div className="setting-row board-picker__row">
+        <span className="setting-row__label" id="piece-set-label">
+          Piece set
         </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={pieceFaces}
-          aria-labelledby="piece-faces-label"
-          disabled={pieceSet !== 'pebble'}
-          className={`toggle-switch ${pieceFaces ? 'toggle-switch--on' : ''}`}
-          onClick={() => update({ pieceFaces: !pieceFaces })}
-        >
-          <span className="toggle-switch__thumb" aria-hidden="true" />
-        </button>
+        <div className="piece-sets" role="radiogroup" aria-labelledby="piece-set-label">
+          {PIECE_SETS.map(({ id, label }) => {
+            const King = pieceRenderersFor(id).wK;
+            const Knight = pieceRenderersFor(id).bN;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={pieceSet === id}
+                className={`piece-set ${pieceSet === id ? 'piece-set--active' : ''}`}
+                onClick={() => update({ pieceSet: id })}
+              >
+                <span className="piece-set__pair" aria-hidden="true">
+                  <King />
+                  <Knight />
+                </span>
+                <span className="piece-set__label">{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

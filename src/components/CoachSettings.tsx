@@ -32,6 +32,7 @@ import {
 } from '../watch/openings';
 import { BoardPicker } from './settings/BoardPicker';
 import { SoundVolumeRow } from './settings/SoundVolumeRow';
+import { PieceCredits } from './settings/PieceCredits';
 
 const RANK_SOUND_ITEMS: { rank: MoveClass; label: string }[] = [
   { rank: 'great', label: 'Great' },
@@ -758,6 +759,7 @@ export function CoachSettings({
             dedication. Chess engine analysis runs locally in your browser using
             Stockfish WASM.
           </p>
+          <PieceCredits />
         </div>
       </div>
     </div>

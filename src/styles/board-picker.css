@@ -1,4 +1,4 @@
-/* Board, piece set and piece faces picker (Settings and quick settings). */
+/* Board and piece set picker (Settings and quick settings). */
 .board-picker {
   display: flex;
   flex-direction: column;
@@ -62,12 +62,14 @@
   transition: border-color var(--dur-hover) ease, color var(--dur-hover) ease;
 }
 
-.board-swatch:hover {
+.board-swatch:hover,
+.piece-set:hover {
   color: var(--text);
   border-color: var(--muted);
 }
 
-.board-swatch--active {
+.board-swatch--active,
+.piece-set--active {
   color: var(--text);
   border-color: var(--text);
   box-shadow: inset 0 0 0 1px var(--text);
@@ -93,7 +95,8 @@
   background: var(--board-dark);
 }
 
-.board-swatch:focus-visible {
+.board-swatch:focus-visible,
+.piece-set:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -103,7 +106,53 @@
   height: 26px;
 }
 
+/* Piece sets: a white king and a black knight on the current board, so the
+   choice shows the set as it will look in play. */
+.piece-sets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.piece-set {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-hover) ease, color var(--dur-hover) ease;
+}
+
+.piece-set__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  width: 64px;
+  height: 32px;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--case-dark);
+  background: linear-gradient(90deg, var(--board-light) 50%, var(--board-dark) 50%);
+}
+
+.piece-set__pair svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .piece-set,
   .board-swatch {
     transition: none;
   }

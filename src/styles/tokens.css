@@ -304,7 +304,7 @@
 :root[data-board-theme='slate'],
 [data-board-swatch='slate'] {
   --board-light: #dfd1b8;
-  --board-dark: #54453a;
+  --board-dark: #6e5a49;
   --board-coord-light: #4a3b30;
   --board-coord-dark: #f4ecdc;
 }
@@ -326,10 +326,6 @@
       0 0 0 6px var(--case-dark);
     --case-reach: 6px;
   }
-}
-
-:root[data-piece-faces='off'] .pebble-eyes {
-  display: none;
 }
 
 *,
