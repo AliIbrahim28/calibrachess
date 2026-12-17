@@ -2070,7 +2070,9 @@ export function ReviewScreen({
           <button
             id="review-coach-walkthrough-btn"
             type="button"
-            className="btn btn--accent btn--xs"
+            // One primary key at a time: while "Analyze now" is offered, that
+            // is the next step and the walkthrough waits as a plain key.
+            className={`btn btn--xs ${missingMoves.length > 0 ? '' : 'btn--accent'}`}
             disabled={walkthroughSteps.length === 0}
             onClick={walkthroughStarter}
           >

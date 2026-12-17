@@ -45,11 +45,11 @@ export const DESIGNS: DesignInfo[] = [
   {
     id: 'demo-wall',
     label: 'Demo wall',
-    concept: 'The big demonstration board at a tournament hall: slate wall, magnetic pieces, chalk.',
+    concept: 'The demonstration board on a tournament hall wall at night: slate green, chalk words and one yellow magnet for what is live.',
     firstMode: 'dark',
     pieceSet: 'chessnut',
     boards: { wood: 'Slate', green: 'Felt', slate: 'Chalk' },
-    swatch: ['#1e2b26', '#eef1e8', '#5fd4e6', '#d8dfd2', '#55705f'],
+    swatch: ['#1a2a23', '#eef2e9', '#f2cf4a', '#d6dfd0', '#52705f'],
   },
   {
     id: 'pocket-set',

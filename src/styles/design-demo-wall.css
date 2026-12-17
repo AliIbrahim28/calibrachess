@@ -1,0 +1,615 @@
+/* =====================================================================
+   Design "Demo wall" (Batch 4 P5), dark-first.
+   Concept: the big demonstration board on the wall of a tournament hall
+   at night. A slate-green wall, matte magnetic plates, chalk-white words,
+   and one yellow magnet that marks what is live: your turn, the key to
+   press, the screen you are on, the last move.
+   Nothing casts a soft shadow. Plates sit flat on the wall and are told
+   apart by steps of grey-green; keys only show depth while pressed. The
+   board is the one lit object, with a lit top edge on its frame.
+   Fonts: Big Shoulders Display (the hall's signage, read from the back
+   row), Atkinson Hyperlegible (made to be read at a distance).
+   Scoped to :root[data-design='demo-wall']; nothing here leaks out.
+   ===================================================================== */
+
+@font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('../assets/fonts/bigshouldersdisplay-latin-wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  src: url('../assets/fonts/atkinson-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  src: url('../assets/fonts/atkinson-latin-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- The wall at night (dark, the mode it was drawn for) ---------- */
+:root[data-design='demo-wall'],
+:root[data-design='demo-wall'][data-theme='dark'] {
+  --bg: #1a2a23;
+  --surface: #22352c;
+  --surface-2: #2b4137;
+  --line: #3e5b4d;
+  --rule: #2e463b;
+  --text: #eef2e9;
+  --text-2: #c8d4c7;
+  --muted: #9aae9f;
+  --accent-ink: #f2cf4a;
+  --on-accent: #1a2a23;
+  --key: #2b4137;
+  --key-edge: #101b16;
+  --key-ink: #eef2e9;
+  --key-hover: #334b40;
+  --ivory: #f2cf4a;
+  --ivory-edge: #a8861c;
+  --ivory-ink: #1a2a23;
+  --ivory-hover: #f7da6c;
+  --case: #101b16;
+  --case-lit: #4f6f60;
+  --case-dark: #101b16;
+  --inlay: #101b16;
+  --ink-red: #ff8a9a;
+  --ink-red-text: #ff9aa8;
+  --threat: #ff8a9a;
+  --lamp: #f2cf4a;
+  --eval-bg: #101b16;
+  --eval-fill: #eef2e9;
+  --lcd-bg: #2b4137;
+  --lcd-ink: #eef2e9;
+  --lcd-ghost: transparent;
+  --shadow-color: rgba(6, 12, 9, 0.55);
+
+  --best: #8fe0a6;
+  --good: #8fe0a6;
+  --book: #9aae9f;
+  --inaccuracy: #eda66a;
+  --mistake: #ff9470;
+  --blunder: #ff8a9a;
+  --brilliant: #8fd0ff;
+
+  --arrow-blue: rgba(143, 208, 255, 0.88);
+  --arrow-red: rgba(255, 138, 154, 0.88);
+  --arrow-green: rgba(143, 224, 166, 0.88);
+  --arrow-yellow: rgba(242, 207, 74, 0.9);
+  --arrow-orange: rgba(255, 148, 112, 0.88);
+  /* The live magnet: last move and your square wear the same yellow. */
+  --sq-last-move: rgba(242, 207, 74, 0.42);
+  --sq-selected: rgba(143, 208, 255, 0.4);
+  --sq-check: rgba(255, 138, 154, 0.58);
+  --sq-hint: rgba(143, 208, 255, 0.36);
+  --sq-hint-ring: #8fd0ff;
+  --sq-target-dot: rgba(16, 27, 22, 0.38);
+  --sq-drop-ring: rgba(238, 242, 233, 0.9);
+  --piece-white-dot: #eef2e9;
+  --piece-white-dot-border: #9aae9f;
+  --piece-black-dot: #101b16;
+  --piece-black-dot-border: #9aae9f;
+  --played: #101b16;
+  --played-outline: #eef2e9;
+
+  --backdrop: rgba(8, 14, 11, 0.72);
+  --overlay-scrim: rgba(8, 14, 11, 0.5);
+  --bubble-text-halo: rgba(26, 42, 35, 0.92);
+
+  color-scheme: dark;
+}
+
+/* ---------- House lights up (light) ---------- */
+:root[data-design='demo-wall'][data-theme='light'] {
+  --bg: #dde5dc;
+  --surface: #f2f5f0;
+  --surface-2: #e6ece4;
+  --line: #a3b5a6;
+  --rule: #c9d5ca;
+  --text: #13221b;
+  --text-2: #304438;
+  --muted: #4e6457;
+  --accent-ink: #725600;
+  --on-accent: #13221b;
+  --key: #e6ece4;
+  --key-edge: #13221b;
+  --key-ink: #13221b;
+  --key-hover: #dbe3d9;
+  --ivory: #f2cf4a;
+  --ivory-edge: #8d6f10;
+  --ivory-ink: #13221b;
+  --ivory-hover: #f7da6c;
+  --case: #2b4137;
+  --case-lit: #5d7f6e;
+  --case-dark: #2b4137;
+  --inlay: #2b4137;
+  --ink-red: #c42a45;
+  --ink-red-text: #b0203a;
+  --threat: #c42a45;
+  --lamp: #c9a312;
+  --eval-bg: #13221b;
+  --eval-fill: #f2f5f0;
+  --lcd-bg: #e6ece4;
+  --lcd-ink: #13221b;
+  --lcd-ghost: transparent;
+  --shadow-color: rgba(19, 34, 27, 0.2);
+
+  --best: #17703f;
+  --good: #17703f;
+  --book: #4e6457;
+  --inaccuracy: #865700;
+  --mistake: #ad450e;
+  --blunder: #b0203a;
+  --brilliant: #1d5fa8;
+
+  --arrow-blue: rgba(29, 95, 168, 0.82);
+  --arrow-red: rgba(196, 42, 69, 0.85);
+  --arrow-green: rgba(23, 112, 63, 0.85);
+  --arrow-yellow: rgba(201, 163, 18, 0.88);
+  --arrow-orange: rgba(173, 69, 14, 0.85);
+  --sq-last-move: rgba(242, 207, 74, 0.55);
+  --sq-selected: rgba(29, 95, 168, 0.28);
+  --sq-check: rgba(196, 42, 69, 0.5);
+  --sq-hint: rgba(29, 95, 168, 0.28);
+  --sq-hint-ring: #1d5fa8;
+  --sq-target-dot: rgba(19, 34, 27, 0.3);
+  --sq-drop-ring: rgba(19, 34, 27, 0.8);
+  --piece-white-dot: #f2f5f0;
+  --piece-white-dot-border: #4e6457;
+  --piece-black-dot: #13221b;
+  --piece-black-dot-border: #4e6457;
+  --played: #13221b;
+  --played-outline: #f2f5f0;
+
+  --backdrop: rgba(19, 34, 27, 0.42);
+  --overlay-scrim: rgba(19, 34, 27, 0.28);
+  --bubble-text-halo: rgba(242, 245, 240, 0.92);
+
+  color-scheme: light;
+}
+
+/* ---------- Type, shape, motion ---------- */
+:root[data-design='demo-wall'] {
+  --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif-condensed, sans-serif;
+  --font-verdict: var(--font-display);
+  --verdict-weight: 800;
+  --font-lcd: var(--font-sans);
+  --font-serif: var(--font-sans);
+  --font-mono: var(--font-sans);
+  --display-stretch: 100%;
+  --display-weight: 800;
+  --display-tracking: -0.02em;
+
+  /* Plates are cut sheet: 2px. Magnets are round. */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+
+  /* No soft shadows anywhere; overlays get a hard dark edge. */
+  --shadow-soft: none;
+  --overlay-shadow: 0 0 0 1px var(--key-edge);
+  --key-depth: 2px;
+
+  /* A magnet snaps: quick, with a small overshoot. */
+  --ease-key: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --dur-key: 90ms;
+  --dur-sheet: 220ms;
+
+  /* The board hangs in a dark frame lit from above. */
+  --board-radius: 1px;
+  --board-case: 0 0 0 8px var(--case), 0 -2px 0 8px var(--case-lit);
+  --case-reach: 10px;
+}
+
+@media (max-width: 899px) {
+  :root[data-design='demo-wall'] {
+    --board-case: 0 0 0 5px var(--case), 0 -2px 0 5px var(--case-lit);
+    --case-reach: 7px;
+  }
+}
+
+/* ---------- Boards: one slate-green family ----------
+   Slate (default) is the painted demo board, Felt the deep green of a
+   club table, Chalk the grey of a wiped board. */
+:root[data-design='demo-wall'][data-board-theme='wood'],
+:root[data-design='demo-wall'] [data-board-swatch='wood'] {
+  --board-light: #d6dfd0;
+  --board-dark: #52705f;
+  --board-coord-light: #2b4236;
+  --board-coord-dark: #f2f5f0;
+}
+
+:root[data-design='demo-wall'][data-board-theme='green'],
+:root[data-design='demo-wall'] [data-board-swatch='green'] {
+  --board-light: #cbd5c1;
+  --board-dark: #3f604f;
+  --board-coord-light: #2b4236;
+  --board-coord-dark: #f2f5f0;
+}
+
+:root[data-design='demo-wall'][data-board-theme='slate'],
+:root[data-design='demo-wall'] [data-board-swatch='slate'] {
+  --board-light: #e4e7df;
+  --board-dark: #8b9a8f;
+  --board-coord-light: #2b4236;
+  --board-coord-dark: #13221b;
+}
+
+/* At night the light squares come down a step so they do not glare. */
+:root[data-design='demo-wall'][data-theme='dark'][data-board-theme='wood'],
+:root[data-design='demo-wall'][data-theme='dark'] [data-board-swatch='wood'] {
+  --board-light: #cbd6c4;
+}
+
+:root[data-design='demo-wall'][data-theme='dark'][data-board-theme='slate'],
+:root[data-design='demo-wall'][data-theme='dark'] [data-board-swatch='slate'] {
+  --board-light: #d6dad1;
+}
+
+/* ---------- Keys: flat plates that only show depth while pressed ---------- */
+:root[data-design='demo-wall'] .btn {
+  border-width: 0;
+  border-radius: 2px;
+  background: var(--key);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root[data-design='demo-wall'] .btn:hover:not(:disabled) {
+  background: var(--key-hover);
+}
+
+:root[data-design='demo-wall'] .btn:active:not(:disabled),
+:root[data-design='demo-wall'] .btn--active,
+:root[data-design='demo-wall'] .btn--active:hover:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 0 var(--key-edge);
+}
+
+:root[data-design='demo-wall'] .btn--primary,
+:root[data-design='demo-wall'] .btn--accent {
+  background: var(--ivory);
+  color: var(--ivory-ink);
+}
+
+:root[data-design='demo-wall'] .btn--primary:hover:not(:disabled),
+:root[data-design='demo-wall'] .btn--accent:hover:not(:disabled) {
+  background: var(--ivory-hover);
+}
+
+:root[data-design='demo-wall'] .btn--primary:active:not(:disabled),
+:root[data-design='demo-wall'] .btn--accent:active:not(:disabled) {
+  box-shadow: inset 0 2px 0 var(--ivory-edge);
+}
+
+:root[data-design='demo-wall'] .btn--ghost,
+:root[data-design='demo-wall'] .btn--link {
+  background: transparent;
+}
+
+:root[data-design='demo-wall'] .segmented,
+:root[data-design='demo-wall'] .segmented__btn {
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+/* ---------- Mode rail: the wall itself ---------- */
+:root[data-design='demo-wall'] .mrail {
+  background: var(--bg);
+  border-right: 0;
+  box-shadow: none;
+}
+
+:root[data-design='demo-wall'] .mrail__mark {
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+  font: 800 26px/1 var(--font-display);
+}
+
+:root[data-design='demo-wall'] .mrail__item {
+  border-radius: 2px;
+  font-weight: 700;
+}
+
+:root[data-design='demo-wall'] .mrail__item svg,
+:root[data-design='demo-wall'] .hmode__icon svg {
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[data-design='demo-wall'] .mrail__item[aria-current='page'] {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* The screen you are on carries the yellow magnet. */
+:root[data-design='demo-wall'] .mrail__item[aria-current='page']::before {
+  top: 50%;
+  bottom: auto;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--ivory);
+}
+
+/* ---------- Player strips: name plates and a magnet for the turn ---------- */
+:root[data-design='demo-wall'] .pstrip__avatar {
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 700 12px/1 var(--font-sans);
+}
+
+:root[data-design='demo-wall'] .pstrip__who b {
+  font-weight: 700;
+}
+
+:root[data-design='demo-wall'] .pstrip__turn {
+  border-radius: 15px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  transform: none;
+  transition: background var(--dur-key) var(--ease-key),
+    transform var(--dur-key) var(--ease-key);
+}
+
+:root[data-design='demo-wall'] .pstrip__turn--on,
+:root[data-design='demo-wall'] .pstrip__turn--thinking {
+  background: var(--ivory);
+  color: var(--ivory-ink);
+  box-shadow: none;
+}
+
+:root[data-design='demo-wall'] .pstrip__turn--on::before,
+:root[data-design='demo-wall'] .pstrip__turn--thinking::before {
+  background: var(--ivory-ink);
+}
+
+:root[data-design='demo-wall'] .pstrip__cap-count {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+/* ---------- Eval bar: a plain chalk column ---------- */
+:root[data-design='demo-wall'] .eval-bar {
+  border-radius: 1px;
+  box-shadow: none;
+}
+
+/* ---------- Coach panel: a plate hung beside the board ---------- */
+:root[data-design='demo-wall'] .ppanel {
+  border: 0;
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+:root[data-design='demo-wall'] .ppanel__head {
+  border-bottom: 0;
+}
+
+:root[data-design='demo-wall'] .ppanel__title h1 {
+  font-size: 38px;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+
+:root[data-design='demo-wall'] .ppanel__seg {
+  border-radius: 2px;
+  background: var(--bg);
+  box-shadow: none;
+}
+
+:root[data-design='demo-wall'] .ppanel__seg button {
+  border-radius: 2px;
+  font-weight: 700;
+}
+
+:root[data-design='demo-wall'] .ppanel__seg button[aria-selected='true'] {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+
+/* The move list reads like the hall's results board: plain, big, steady. */
+:root[data-design='demo-wall'] .sheet__row > * {
+  border-bottom-color: var(--rule);
+}
+
+:root[data-design='demo-wall'] .sheet__no {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+:root[data-design='demo-wall'] .sheet__mv {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+:root[data-design='demo-wall'] .sheet__mv--opp {
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+/* A coach mark is a small magnetic label: the word, a square tab. */
+:root[data-design='demo-wall'] .sheet__tag {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+:root[data-design='demo-wall'] .sheet__tag::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+}
+
+:root[data-design='demo-wall'] .sheet__reason {
+  color: var(--text-2);
+}
+
+:root[data-design='demo-wall'] .sheet__note {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+:root[data-design='demo-wall'] .sheet__note::before {
+  border-radius: 1px;
+}
+
+/* A moment is its own plate, a step lighter, with the move in big type. */
+:root[data-design='demo-wall'] .sheet__moment {
+  background: var(--surface-2);
+  border-bottom: 0;
+  margin-bottom: 2px;
+}
+
+:root[data-design='demo-wall'] .sheet__moment-mv {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+:root[data-design='demo-wall'] .lcd {
+  padding: 4px 7px;
+  border-radius: 2px;
+  background: var(--lcd-bg);
+  color: var(--lcd-ink);
+  font: 700 13px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+
+:root[data-design='demo-wall'] .sheet__verdict {
+  margin-top: 10px;
+  font-size: 46px;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+}
+
+:root[data-design='demo-wall'] .sheet__moment[data-tone='blunder'] .sheet__verdict,
+:root[data-design='demo-wall'] .sheet__moment[data-tone='mistake'] .sheet__verdict {
+  color: var(--ink-red-text);
+}
+
+/* The key words get a chalk stroke under them. */
+:root[data-design='demo-wall'] .sheet__body mark {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 1200px) {
+  :root[data-design='demo-wall'] .sheet__verdict {
+    font-size: 40px;
+  }
+}
+
+@media (max-width: 599px) {
+  :root[data-design='demo-wall'] .sheet__verdict {
+    font-size: 36px;
+  }
+
+  :root[data-design='demo-wall'] .ppanel__title h1 {
+    font-size: 32px;
+  }
+}
+
+:root[data-design='demo-wall'] .pfeed__verdict {
+  font-size: 42px;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Home: plates on the wall ---------- */
+:root[data-design='demo-wall'] .hcard {
+  border: 0;
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+:root[data-design='demo-wall'] .hcard__lamp {
+  border-radius: 50%;
+  background: var(--ivory);
+  box-shadow: none;
+}
+
+:root[data-design='demo-wall'] .hcard__title {
+  font-size: 46px;
+  line-height: 0.95;
+}
+
+:root[data-design='demo-wall'] .hmode {
+  border: 0;
+  border-radius: 2px;
+  background: var(--surface);
+  transition: background 120ms ease;
+}
+
+:root[data-design='demo-wall'] .hmode:hover {
+  background: var(--surface-2);
+  box-shadow: none;
+  transform: none;
+}
+
+:root[data-design='demo-wall'] .hmode__icon {
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+
+:root[data-design='demo-wall'] .hmode:hover .hmode__icon {
+  background: var(--bg);
+}
+
+:root[data-design='demo-wall'] .hmode__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+:root[data-design='demo-wall'] .hmode__tag {
+  border-radius: 2px;
+}
+
+@media (max-width: 599px) {
+  :root[data-design='demo-wall'] .hcard__title {
+    font-size: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-design='demo-wall'] .pstrip__turn,
+  :root[data-design='demo-wall'] .hmode {
+    transition: none;
+  }
+}
