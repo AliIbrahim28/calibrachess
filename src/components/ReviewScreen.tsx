@@ -2687,7 +2687,7 @@ export function ReviewScreen({
     { kind: 'action', id: 'moves', label: 'All moves and graph', onSelect: () => changePanelView('moves') },
     { kind: 'divider', id: 'd1' },
     { kind: 'toggle', id: 'voice', label: 'Coach voice', checked: reviewVoiceEnabled, onToggle: toggleReviewVoice },
-    { kind: 'action', id: 'day-hall', label: theme === 'dark' ? 'Day theme (light)' : 'Hall theme (dark)', onSelect: onToggleTheme },
+    { kind: 'action', id: 'day-hall', label: theme === 'dark' ? 'Light mode' : 'Dark mode', onSelect: onToggleTheme },
     { kind: 'action', id: 'shortcuts', label: 'Keyboard shortcuts', kbd: '?', onSelect: onOpenShortcuts },
     { kind: 'action', id: 'settings', label: 'Review settings', onSelect: () => changePanelView('settings') },
     { kind: 'divider', id: 'd2' },

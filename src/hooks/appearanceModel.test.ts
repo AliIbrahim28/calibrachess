@@ -8,16 +8,16 @@ import {
 } from './appearanceModel';
 
 describe('parseAppearance', () => {
-  it('uses Hall, Walnut and Calibra when nothing is saved', () => {
+  it('uses Scoresheet in light mode with its first board and Calibra when nothing is saved', () => {
     expect(parseAppearance(null)).toEqual({
       settings: DEFAULT_APPEARANCE,
       migrated: false,
     });
     expect(DEFAULT_APPEARANCE).toEqual({
-      theme: 'dark',
+      theme: 'light',
       boardTheme: 'wood',
       pieceSet: 'calibra',
-      design: 'clock',
+      design: 'scoresheet',
     });
   });
 
@@ -59,7 +59,7 @@ describe('parseAppearance', () => {
     });
     const { settings, migrated } = parseAppearance(raw);
     expect(migrated).toBe(true);
-    expect(settings).toEqual({ theme: 'light', boardTheme: 'wood', pieceSet: 'classic', design: 'clock' });
+    expect(settings).toEqual({ theme: 'light', boardTheme: 'wood', pieceSet: 'classic', design: 'scoresheet' });
   });
 
   it('turns saved Pebble pieces into Calibra and drops the faces switch (Batch 4)', () => {
@@ -71,7 +71,7 @@ describe('parseAppearance', () => {
       pieceFaces: false,
     });
     expect(parseAppearance(pebble)).toEqual({
-      settings: { theme: 'light', boardTheme: 'green', pieceSet: 'calibra', design: 'clock' },
+      settings: { theme: 'light', boardTheme: 'green', pieceSet: 'calibra', design: 'scoresheet' },
       migrated: true,
     });
 
@@ -89,7 +89,7 @@ describe('parseAppearance', () => {
     expect(JSON.parse(serializeAppearance(out.settings))).not.toHaveProperty('pieceFaces');
   });
 
-  it('keeps Tournament clock for saves made before designs existed (Batch 4)', () => {
+  it('gives a save made before designs existed the default design once, keeping the rest (Batch 4)', () => {
     const raw = JSON.stringify({
       version: APPEARANCE_VERSION,
       theme: 'dark',
@@ -97,8 +97,8 @@ describe('parseAppearance', () => {
       pieceSet: 'chessnut',
     });
     expect(parseAppearance(raw)).toEqual({
-      settings: { theme: 'dark', boardTheme: 'slate', pieceSet: 'chessnut', design: 'clock' },
-      migrated: false,
+      settings: { theme: 'dark', boardTheme: 'slate', pieceSet: 'chessnut', design: 'scoresheet' },
+      migrated: true,
     });
   });
 

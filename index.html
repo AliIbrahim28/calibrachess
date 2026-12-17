@@ -4,8 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/src/assets/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/assets/fonts/librefranklin-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
     <title>calibrachess</title>
+    <script>
+      // Paint the saved design and mode before the app loads, so a light
+      // design never flashes the dark palette. useAppearance takes over.
+      (function () {
+        var modes = { clock: 'dark', scoresheet: 'light', 'demo-wall': 'dark', 'pocket-set': 'light' };
+        var known = function (id) { return Object.prototype.hasOwnProperty.call(modes, id); };
+        var root = document.documentElement;
+        var design = 'scoresheet';
+        var theme = 'light';
+        var board = 'wood';
+        try {
+          var saved = JSON.parse(localStorage.getItem('chess-coach-appearance-v1') || 'null');
+          if (saved && typeof saved === 'object') {
+            if (known(saved.design)) design = saved.design;
+            if (saved.theme === 'dark' || saved.theme === 'light') theme = saved.theme;
+            if (saved.boardTheme === 'green' || saved.boardTheme === 'slate') board = saved.boardTheme;
+          }
+          var preview = new URLSearchParams(location.search).get('design');
+          if (preview && known(preview) && preview !== design) {
+            design = preview;
+            theme = modes[preview];
+            board = 'wood';
+          }
+        } catch (e) {}
+        root.setAttribute('data-design', design);
+        root.setAttribute('data-theme', theme);
+        root.setAttribute('data-board-theme', board);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

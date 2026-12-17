@@ -136,10 +136,10 @@ export function ScreenHeader({
           type="button"
           className="header-icon-btn"
           aria-label={
-            theme === 'dark' ? 'Switch to Day theme (light)' : 'Switch to Hall theme (dark)'
+            theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
           }
           title={
-            theme === 'dark' ? 'Switch to Day theme (light)' : 'Switch to Hall theme (dark)'
+            theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
           }
           onClick={onToggleTheme}
         >

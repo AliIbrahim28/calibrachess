@@ -1064,7 +1064,7 @@ export function PlayScreen({
     },
     { kind: 'toggle', id: 'eval', label: 'Eval bar', checked: game.showEvalBar, onToggle: game.toggleEvalBar },
     { kind: 'toggle', id: 'sound', label: 'Sound', checked: !game.isMuted, onToggle: game.toggleMute },
-    { kind: 'toggle', id: 'theme', label: 'Day theme', checked: theme === 'light', onToggle: onToggleTheme },
+    { kind: 'toggle', id: 'theme', label: 'Light mode', checked: theme === 'light', onToggle: onToggleTheme },
     { kind: 'divider', id: 'd2' },
     { kind: 'action', id: 'history', label: 'Game history', onSelect: () => setPanelView('history') },
     { kind: 'action', id: 'settings', label: 'All settings', onSelect: () => setPanelView('settings') },

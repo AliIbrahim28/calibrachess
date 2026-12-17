@@ -35,7 +35,7 @@ describe('designs', () => {
     expect(designFromSearch('?x=1&design=clock')).toBe('clock');
     expect(designFromSearch('?design=neon')).toBeNull();
     expect(designFromSearch('')).toBeNull();
-    expect(designInfo('nope' as never).id).toBe('clock');
+    expect(designInfo('nope' as never).id).toBe('scoresheet');
   });
 
   it('switches to the mode, first board and pieces a design was drawn with', () => {

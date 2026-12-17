@@ -2456,7 +2456,7 @@ export default function PuzzleScreen({
     { kind: 'divider', id: 'd1' },
     { kind: 'toggle', id: 'voice', label: 'Coach voice', checked: puzzleVoiceEnabled, onToggle: togglePuzzleVoice },
     { kind: 'toggle', id: 'sound', label: 'Sounds', checked: !soundMuted, onToggle: handleToggleMasterSound },
-    { kind: 'action', id: 'day-hall', label: theme === 'dark' ? 'Day theme (light)' : 'Hall theme (dark)', onSelect: onToggleTheme },
+    { kind: 'action', id: 'day-hall', label: theme === 'dark' ? 'Light mode' : 'Dark mode', onSelect: onToggleTheme },
     { kind: 'action', id: 'shortcuts', label: 'Keyboard shortcuts', kbd: '?', onSelect: onOpenShortcuts },
     { kind: 'divider', id: 'd2' },
     { kind: 'action', id: 'setup', label: 'Back to puzzle setup', onSelect: () => requestLeave('puzzles') },

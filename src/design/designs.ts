@@ -62,7 +62,11 @@ export const DESIGNS: DesignInfo[] = [
   },
 ];
 
-export const DEFAULT_DESIGN: DesignId = 'clock';
+/**
+ * Scoresheet is the default (Batch 4 P7): its one accent, the red pen,
+ * has exactly the coach's job, and it reads best of the four at 390px.
+ */
+export const DEFAULT_DESIGN: DesignId = 'scoresheet';
 
 const DESIGN_IDS = new Set<string>(DESIGNS.map((d) => d.id));
 
@@ -71,7 +75,7 @@ export function isDesignId(value: unknown): value is DesignId {
 }
 
 export function designInfo(id: DesignId): DesignInfo {
-  return DESIGNS.find((d) => d.id === id) ?? DESIGNS[0];
+  return DESIGNS.find((d) => d.id === id) ?? DESIGNS.find((d) => d.id === DEFAULT_DESIGN)!;
 }
 
 /** `?design=<id>` in the address, or null when missing or unknown. */

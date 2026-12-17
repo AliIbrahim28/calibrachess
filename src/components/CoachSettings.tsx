@@ -132,7 +132,7 @@ export function CoachSettings({
           <DesignPicker />
 
           <div className="setting-row">
-            <span className="setting-row__label">Theme</span>
+            <span className="setting-row__label">Mode</span>
             <div className="segmented">
               <button
                 type="button"
