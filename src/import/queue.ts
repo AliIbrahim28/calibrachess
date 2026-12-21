@@ -66,16 +66,6 @@ class ImportAnalysisQueue {
     errorMessage: null,
   };
 
-  constructor() {
-    if (typeof window !== 'undefined') {
-      const cleanup = () => {
-        this.destroyEngine();
-      };
-      window.addEventListener('pagehide', cleanup);
-      window.addEventListener('beforeunload', cleanup);
-    }
-  }
-
   public setHistoryUpdatedCallback(cb: (() => void) | null): void {
     this.onHistoryUpdated = cb;
   }

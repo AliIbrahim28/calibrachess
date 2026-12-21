@@ -1084,19 +1084,6 @@ export function useMatch({
     terminateBotWorkersOnly,
   ]);
 
-  // Terminate all workers cleanly on pagehide / beforeunload
-  useEffect(() => {
-    const handleUnload = () => {
-      destroyAllWorkers();
-    };
-    window.addEventListener('pagehide', handleUnload);
-    window.addEventListener('beforeunload', handleUnload);
-    return () => {
-      window.removeEventListener('pagehide', handleUnload);
-      window.removeEventListener('beforeunload', handleUnload);
-    };
-  }, [destroyAllWorkers]);
-
   const applyBotMove = useCallback(
     (uci: string, activeSessionId: number) => {
       if (sessionIdRef.current !== activeSessionId) return;
