@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { replayLiveGame, type StoredLiveGame } from '../game/liveGameStorage';
 
 /**
  * What Home needs to offer "Continue game" (Batch 3 P11). Play keeps its game
@@ -57,6 +58,23 @@ export function summarizeLiveGame(input: LiveGameInput): LiveGameSummary | null 
     botRating: input.botRating,
     lastSan: input.history[plies - 1]?.san ?? null,
   };
+}
+
+/** The same summary for a game saved before a refresh. */
+export function summarizeStoredGame(game: StoredLiveGame | null): LiveGameSummary | null {
+  const chess = game && replayLiveGame(game);
+  if (!game || !chess) return null;
+  return summarizeLiveGame({
+    history: chess.history().map((san) => ({ san })),
+    isGameOver: false,
+    isReviewingSaved: false,
+    isPractice: false,
+    engineFailed: false,
+    playerColor: game.playerColor,
+    turn: chess.turn(),
+    botRating: game.botRating,
+    startFen: game.startFen,
+  });
 }
 
 export function sameLiveGame(

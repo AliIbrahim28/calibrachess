@@ -15,7 +15,15 @@ import { ScreenLoading } from './components/shell/ScreenLoading';
 import { PlayScreen } from './screens/PlayScreen';
 import { lazyScreen } from './app/lazyScreen';
 import { loadPuzzleSessionPrefs } from './puzzles/progress';
-import type { LiveGameSummary } from './app/liveGame';
+import { summarizeStoredGame, type LiveGameSummary } from './app/liveGame';
+import {
+  resolveScreen,
+  screenBeforeRefresh,
+  useScreenHistory,
+  type AppScreen,
+} from './app/screenHistory';
+import { ScreenBoundary } from './components/shell/ScreenBoundary';
+import { loadLiveGame } from './game/liveGameStorage';
 import { createPreloader } from './app/preload';
 import { screenLoaders } from './app/screenLoaders';
 import type { PracticePosition } from './stats/practiceQueue';
@@ -51,19 +59,6 @@ import {
 
 const LAST_MODE_STORAGE_KEY = 'chess-coach-last-mode-v1';
 
-type AppScreen =
-  | 'home'
-  | 'play'
-  | 'watch-setup'
-  | 'watch'
-  | 'review'
-  | 'import'
-  | 'puzzle-home'
-  | 'puzzle'
-  | 'editor'
-  | 'sandbox'
-  | 'settings'
-  | 'review-empty';
 type PlayInitialTab = 'coach' | 'history' | 'stats' | 'settings';
 
 interface ReviewSessionContext {
@@ -109,9 +104,18 @@ interface PlayScreenRequest {
 
 export default function App() {
   const appearance = useAppearance();
-  const [screen, setScreen] = useState<AppScreen>('home');
+  /** A Play game saved before a refresh; the first Play screen carries on with it. */
+  const [restoredGame, setRestoredGame] = useState(loadLiveGame);
+  const [screen, setScreen] = useState<AppScreen>(() => {
+    const before = screenBeforeRefresh();
+    return before === null
+      ? 'home'
+      : resolveScreen(before, { play: restoredGame !== null, review: false, sandbox: false });
+  });
   /** A Play game still being played; Play stays mounted (hidden) for it. */
-  const [liveGame, setLiveGame] = useState<LiveGameSummary | null>(null);
+  const [liveGame, setLiveGame] = useState<LiveGameSummary | null>(() =>
+    summarizeStoredGame(restoredGame),
+  );
   const [lastUsedMode, setLastUsedMode] = useState<LastUsedMode>(() =>
     loadLastUsedMode(),
   );
@@ -243,6 +247,7 @@ export default function App() {
       setPlayInitialCustomBotSetup(options?.customBotSetup ?? null);
       setPlayInitialPracticePositions(options?.practicePositions ?? null);
       setPlaySkipNewGameDialog(Boolean(options?.skipDialog));
+      setRestoredGame(null);
       setPlaySessionKey((prev) => prev + 1);
       setScreen('play');
     },
@@ -263,6 +268,34 @@ export default function App() {
     },
     [startPlayScreen],
   );
+
+  const handleBackOrForward = useCallback(
+    (target: AppScreen): AppScreen => {
+      setShowShortcuts(false);
+      setPendingPlay(null);
+      if (target === 'play' && !liveGame) {
+        // Play keeps nothing once its game is over: coming back from the
+        // review shows the finished games, anything else a new game.
+        const fromReview = screen === 'review';
+        startPlayScreen({
+          tab: fromReview ? 'history' : 'coach',
+          skipDialog: fromReview,
+          recordLastUsed: false,
+        });
+        return 'play';
+      }
+      const next = resolveScreen(target, {
+        play: true,
+        review: reviewContext !== null,
+        sandbox: sandboxStartFen !== null,
+      });
+      if (next === 'home') refreshSavedGames();
+      setScreen(next);
+      return next;
+    },
+    [liveGame, refreshSavedGames, reviewContext, sandboxStartFen, screen, startPlayScreen],
+  );
+  useScreenHistory(screen, handleBackOrForward);
 
   const openInteractiveReview = useCallback(
     (
@@ -451,6 +484,7 @@ export default function App() {
         <PlayScreen
           key={playSessionKey}
           initialSideTab={playInitialTab}
+          initialLiveGame={restoredGame}
           initialReviewGame={playInitialReviewGame}
           initialPlayFromFen={playInitialFromFen}
           initialCustomBotSetup={playInitialCustomBotSetup}
@@ -501,6 +535,7 @@ export default function App() {
             currentLabel={screen === 'sandbox' ? 'Sandbox' : undefined}
           />
           <div className="app-frame__main">
+          <ScreenBoundary key={screen} onGoHome={navigateHome}>
       {screen === 'home' && (
         <HomeScreen
           lastUsedMode={lastUsedMode}
@@ -827,6 +862,7 @@ export default function App() {
           />
         </Suspense>
       )}
+          </ScreenBoundary>
           </div>
         </div>
       )}

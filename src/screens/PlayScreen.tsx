@@ -31,6 +31,7 @@ import { PlayActionBar } from '../components/play/PlayActionBar';
 import { SoundButton } from '../components/play/SoundButton';
 import { formatLcdEval } from '../components/play/evalLabel';
 import { ModeRail, type RailMode } from '../components/shell/ModeRail';
+import { ScreenBoundary } from '../components/shell/ScreenBoundary';
 import { Scoresheet } from '../components/play/Scoresheet';
 import {
   buildScoresheet,
@@ -53,6 +54,7 @@ import {
   formatApproxRating,
   getNearestStrengthLevel,
 } from '../engine/strength';
+import type { StoredLiveGame } from '../game/liveGameStorage';
 import {
   describeOpponent,
   legacyLevelForRating,
@@ -105,6 +107,8 @@ export interface PlayScreenProps {
   initialCustomBotSetup?: CustomBotGameSetup | null;
   initialPracticePositions?: PracticePosition[] | null;
   skipInitialNewGameDialog?: boolean;
+  /** A game saved before a refresh, to carry on with. */
+  initialLiveGame?: StoredLiveGame | null;
   theme: UiTheme;
   boardTheme: BoardTheme;
   onToggleTheme: () => void;
@@ -149,6 +153,7 @@ export function PlayScreen({
   initialCustomBotSetup = null,
   initialPracticePositions = null,
   skipInitialNewGameDialog = false,
+  initialLiveGame = null,
   theme,
   boardTheme,
   onToggleTheme,
@@ -182,6 +187,7 @@ export function PlayScreen({
       !initialReviewGame &&
       !initialCustomBotSetup &&
       (!initialPracticePositions || initialPracticePositions.length === 0),
+    initialLiveGame,
     silent: !inFront,
   });
   const { togglePlayVoice, playVoiceEnabled } = useVoiceChannels();
@@ -869,6 +875,7 @@ export function PlayScreen({
   ) : null;
 
   const renderHistoryPane = () => (
+    <ScreenBoundary>
     <Suspense fallback={<TabLoadingFallback label="History" />}>
       <LazyHistoryTab
         games={gameHistory.games}
@@ -890,9 +897,11 @@ export function PlayScreen({
         onStartNewGame={handleRequestNewGame}
       />
     </Suspense>
+    </ScreenBoundary>
   );
 
   const renderStatsPane = () => (
+    <ScreenBoundary>
     <Suspense fallback={<TabLoadingFallback label="Stats" />}>
       <LazyStatsTab
         games={gameHistory.games}
@@ -908,9 +917,11 @@ export function PlayScreen({
         }
       />
     </Suspense>
+    </ScreenBoundary>
   );
 
   const renderSettingsPane = () => (
+    <ScreenBoundary>
     <Suspense fallback={<TabLoadingFallback label="Settings" />}>
       <LazyCoachSettings
         settings={coach.settings}
@@ -957,6 +968,7 @@ export function PlayScreen({
         onShowIntroAgain={onShowWelcome}
       />
     </Suspense>
+    </ScreenBoundary>
   );
 
   const renderCoachPane = () =>

@@ -25,6 +25,7 @@ import {
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useSoundSettings } from '../hooks/useSoundSettings';
 import type { PracticePosition } from '../stats/practiceQueue';
+import { replayLiveGame, saveLiveGame, type StoredLiveGame } from './liveGameStorage';
 import { legacyLevelForRating, opponentRatingStore } from './opponentRating';
 import {
   playSound,
@@ -226,12 +227,21 @@ export interface PracticeSessionState {
 
 export interface UseChessGameOptions {
   initialNewGameDialogOpen?: boolean;
+  /** A game saved before a refresh, to carry on with. */
+  initialLiveGame?: StoredLiveGame | null;
   /** True while the screen is kept mounted behind another: no sounds. */
   silent?: boolean;
 }
 
 export function useChessGame(options: UseChessGameOptions = {}) {
-  const [initialBotRating] = useState(opponentRatingStore.get);
+  const [restored] = useState(() => {
+    const saved = options.initialLiveGame;
+    const chess = saved ? replayLiveGame(saved) : null;
+    return saved && chess ? { saved, chess } : null;
+  });
+  const [initialBotRating] = useState(
+    () => restored?.saved.botRating ?? opponentRatingStore.get(),
+  );
   const engine = useEngine(initialBotRating);
   const { botRating, setBotRating } = engine;
   // A game from the Editor can use its own rating; choosing a bot anywhere
@@ -274,7 +284,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   const gameHistory = useGameHistory();
   const { saveGame, updateGameAnalysis, markPracticeSolved } = gameHistory;
 
-  const chessRef = useRef<Chess | null>(null);
+  const chessRef = useRef<Chess | null>(restored?.chess ?? null);
   const getChess = useCallback(() => {
     if (!chessRef.current) {
       chessRef.current = new Chess();
@@ -283,15 +293,15 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   }, []);
 
   const [snapshot, setSnapshot] = useState<ChessSnapshot>(() =>
-    createSnapshot(new Chess()),
+    createSnapshot(restored?.chess ?? new Chess()),
   );
-  const [playerColor, setPlayerColor] = useState<Color>('w');
+  const [playerColor, setPlayerColor] = useState<Color>(restored?.saved.playerColor ?? 'w');
   const [resignedBy, setResignedBy] = useState<Color | null>(null);
   const [isNewGameDialogOpen, setIsNewGameDialogOpen] = useState(
-    options.initialNewGameDialogOpen ?? true,
+    restored ? false : (options.initialNewGameDialogOpen ?? true),
   );
   const [hasChosenInitialSide, setHasChosenInitialSide] = useState(
-    options.initialNewGameDialogOpen === false,
+    restored !== null || options.initialNewGameDialogOpen === false,
   );
   const [activeSavedGameId, setActiveSavedGameId] = useState<string | null>(
     null,
@@ -299,24 +309,30 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   const [practiceSession, setPracticeSession] =
     useState<PracticeSessionState | null>(null);
 
-  const liveGameIdRef = useRef<string>('');
-  const liveGameStartedAtRef = useRef<string>('');
+  const liveGameIdRef = useRef<string>(restored?.saved.id ?? '');
+  const liveGameStartedAtRef = useRef<string>(restored?.saved.startedAt ?? '');
   const practicePositionPlyRef = useRef<number>(0);
   const holdEngineMovesRef = useRef(false);
   const heldEngineMoveRef = useRef<{ fen: string; uci: string } | null>(null);
-  const [startingFen, setStartingFen] = useState<string>(DEFAULT_POSITION);
-  const [allowTakeBacks, setAllowTakeBacks] = useState<boolean>(true);
-  const startingFenRef = useRef<string>(DEFAULT_POSITION);
+  const [startingFen, setStartingFen] = useState<string>(
+    restored?.saved.startFen ?? DEFAULT_POSITION,
+  );
+  const [allowTakeBacks, setAllowTakeBacks] = useState<boolean>(
+    restored?.saved.allowTakeBacks ?? true,
+  );
+  const startingFenRef = useRef<string>(startingFen);
   useEffect(() => {
     startingFenRef.current = startingFen;
   }, [startingFen]);
 
-  const [viewIndex, setViewIndex] = useState(0);
+  const [viewIndex, setViewIndex] = useState(restored?.saved.moves.length ?? 0);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] =
     useState<PendingPromotion | null>(null);
   const [boardOrientation, setBoardOrientation] =
-    useState<BoardOrientation>('white');
+    useState<BoardOrientation>(
+      restored?.saved.playerColor === 'b' ? 'black' : 'white',
+    );
   const [showEvalBar, setShowEvalBar] = useState(true);
   const [isGameOverDismissed, setIsGameOverDismissed] = useState(false);
 
@@ -330,7 +346,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   const soundSettingsRef = useRef(soundSettings);
   const playerColorRef = useRef(playerColor);
   const lastPlayerMoveTimeRef = useRef(0);
-  const lastSoundedRankPlyRef = useRef(0);
+  const lastSoundedRankPlyRef = useRef(restored?.saved.moves.length ?? 0);
   const rankSoundTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -414,6 +430,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     analyzingPlies: analysis.analyzingPlies,
     unclassifiedPlies: analysis.unclassifiedPlies,
     analyzeFen,
+    initialTakeBacks: restored?.saved.takeBacks,
   });
 
   const {
@@ -726,6 +743,63 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     requestBestMove,
     shouldPauseOpponentEngine,
     turn,
+  ]);
+
+  // A restored game brings its move ratings back, and any that were still
+  // being worked out when the page closed are worked out now.
+  const restoredRatingsRef = useRef(false);
+  useEffect(() => {
+    if (!restored || restoredRatingsRef.current) return;
+    restoredRatingsRef.current = true;
+    const { records, playerColor: color, startFen } = restored.saved;
+    loadStoredRecords(records);
+    const rated = new Set(records.map((record) => record.ply));
+    restored.chess.history({ verbose: true }).forEach((move, index) => {
+      if (move.color !== color || rated.has(index + 1)) return;
+      enqueueMove({
+        ply: index + 1,
+        san: move.san,
+        uci: move.lan,
+        color: move.color,
+        fenBefore: move.before,
+        fenAfter: move.after,
+        skipOpeningLeniency: startFen !== DEFAULT_POSITION,
+      });
+    });
+  }, [enqueueMove, loadStoredRecords, restored]);
+
+  // Save the game in progress after every move, so a refresh can't lose it.
+  const isGameInProgress =
+    !gameStatus.isGameOver &&
+    activeSavedGameId === null &&
+    practiceSession === null &&
+    history.length > 0;
+  useEffect(() => {
+    saveLiveGame(
+      isGameInProgress
+        ? {
+            version: 1,
+            id: (liveGameIdRef.current ||= createSavedGameId()),
+            startedAt: (liveGameStartedAtRef.current ||= new Date().toISOString()),
+            startFen: startingFen,
+            moves: history.map((move) => `${move.from}${move.to}${move.promotion ?? ''}`),
+            playerColor,
+            botRating,
+            allowTakeBacks,
+            takeBacks: coach.stats.takeBacks,
+            records: Object.values(analysis.recordsByPly),
+          }
+        : null,
+    );
+  }, [
+    allowTakeBacks,
+    analysis.recordsByPly,
+    botRating,
+    coach.stats.takeBacks,
+    history,
+    isGameInProgress,
+    playerColor,
+    startingFen,
   ]);
 
   // Auto-save finished live games to History (and update as final move classifications settle)

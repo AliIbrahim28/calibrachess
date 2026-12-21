@@ -203,6 +203,8 @@ interface UseCoachParams {
     fen: string,
     options?: AnalyzeOptions,
   ) => Promise<AnalysisLine[] | null>;
+  /** Take-backs already used in a game restored after a refresh. */
+  initialTakeBacks?: number;
 }
 
 export function useCoach({
@@ -222,6 +224,7 @@ export function useCoach({
   analyzingPlies,
   unclassifiedPlies,
   analyzeFen,
+  initialTakeBacks = 0,
 }: UseCoachParams) {
   const [settings, updateSettings] = useCoachSettings();
 
@@ -270,7 +273,7 @@ export function useCoach({
     level: 0 | 1 | 2 | 3;
   }>({ ply: -1, level: 0 });
   const [carriedHint, setCarriedHint] = useState<CarriedHint | null>(null);
-  const [takeBacks, setTakeBacks] = useState(0);
+  const [takeBacks, setTakeBacks] = useState(initialTakeBacks);
 
   // Praise toast state
   const [praiseToast, setPraiseToast] = useState<{
