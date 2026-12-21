@@ -503,9 +503,10 @@
 
 /* A moment is written in the margin: red pen for a mistake, navy for the rest. */
 :root[data-design='scoresheet'] .sheet__moment {
+  --moment-bg: var(--surface-2);
   position: relative;
   padding-left: 16px;
-  background: var(--surface-2);
+  background: var(--moment-bg);
   border-bottom: 1px solid var(--line);
 }
 

@@ -522,7 +522,19 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 8px;
+}
+
+/* The decision stays in reach while the card behind it scrolls. */
+.sheet__moment[data-active-moment] .sheet__acts {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 12px;
+  background: var(--moment-bg, var(--surface));
+}
+
+.sheet__moment[data-active-moment] {
+  padding-bottom: 0;
 }
 
 .ppanel__pane--coach .coach-body--summary {

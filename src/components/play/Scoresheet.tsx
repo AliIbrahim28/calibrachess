@@ -75,15 +75,35 @@ export function Scoresheet({
       }|${footer ? 'f' : ''}`
     : '';
 
-  // Keep the newest line in view (the pane around us is the scroller).
+  // Keep the newest line in view (the pane around us is the scroller). A card
+  // with a decision to make shows from its headline down; its buttons stick to
+  // the bottom of the pane, so both are visible however small the pane is.
+  // The pane shrinks when the lesson controls open under it, so follow that too.
   useLayoutEffect(() => {
-    const pane = rootRef.current?.closest('.ppanel__pane');
-    if (!pane || !scrollKey) return;
-    pane.scrollTo({
-      top: pane.scrollHeight,
-      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    const root = rootRef.current;
+    const pane = root?.closest('.ppanel__pane');
+    if (!root || !pane || !scrollKey) return;
+    const showNewest = () => {
+      const card = activeMomentId ? root.querySelector('[data-active-moment]') : null;
+      let top = pane.scrollHeight;
+      if (card) {
+        const cardTop =
+          card.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
+        top = Math.min(cardTop, pane.scrollHeight - pane.clientHeight);
+      }
+      pane.scrollTo({ top, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    };
+    showNewest();
+    if (!activeMomentId || typeof ResizeObserver === 'undefined') return;
+    let height = pane.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (pane.clientHeight === height) return;
+      height = pane.clientHeight;
+      showNewest();
     });
-  }, [prefersReducedMotion, scrollKey]);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [activeMomentId, prefersReducedMotion, scrollKey]);
 
   return (
     <div ref={rootRef} className="sheet" role="log" aria-live="polite" aria-label="Coach scoresheet">
@@ -246,6 +266,7 @@ function Moment({
       className="sheet__moment"
       data-tone={moment.tone}
       data-side={moment.side}
+      data-active-moment={actions ? '' : undefined}
       aria-label={`Key moment: ${moment.moveLabel}, ${moment.tagWord}`}
     >
       <div className="sheet__moment-top">
