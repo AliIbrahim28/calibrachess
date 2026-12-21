@@ -60,9 +60,9 @@
 }
 
 .rnav__play[aria-pressed='true'] {
-  background: var(--ink-red);
-  color: #fff;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-red) 60%, #000);
+  background: var(--ivory);
+  color: var(--ivory-ink);
+  box-shadow: 0 2px 0 var(--ivory-edge);
 }
 
 .rnav__jump {
@@ -115,7 +115,7 @@
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-2);
   font: inherit;

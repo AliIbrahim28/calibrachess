@@ -1,13 +1,12 @@
 /* ==========================================================================
-   Dialogs (Batch 3 P5): game over, promotion, new game. Tournament clock
-   look: surface card, 14px radius, Archivo verdicts, physical keys with a
-   4px edge. Sheets and dialogs arrive in 280ms, ease-out.
+   Dialogs: game over, promotion, new game. A sheet of the pad on the desk,
+   with the same keys as everywhere else.
    ========================================================================== */
 
 dialog.promotion-dialog,
 dialog.modal-dialog {
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg, 14px);
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--overlay-shadow);
@@ -34,7 +33,7 @@ dialog.modal-dialog::backdrop {
   font-size: 30px;
 }
 
-/* Promotion: four ivory keys with pieces big enough to tell apart at a
+/* Promotion: four board squares with pieces big enough to tell apart at a
    glance (Batch 4: 72px, 56px on phones). */
 dialog.promotion-dialog {
   max-width: min(440px, calc(100vw - 24px));
@@ -54,11 +53,11 @@ dialog.promotion-dialog {
 
 .promotion-dialog__option {
   padding: 10px 6px 8px;
-  border: 1px solid var(--ivory-edge);
-  border-radius: 10px;
-  background: var(--ivory);
-  color: var(--ivory-ink);
-  box-shadow: 0 var(--key-depth) 0 var(--ivory-edge);
+  border: 1px solid var(--key-edge);
+  border-radius: var(--radius-md);
+  background: var(--board-light);
+  color: var(--board-coord-light);
+  box-shadow: 0 var(--key-depth) 0 var(--key-edge);
   transition:
     transform var(--dur-key) var(--ease-key),
     box-shadow var(--dur-key) var(--ease-key),
@@ -66,22 +65,23 @@ dialog.promotion-dialog {
 }
 
 .promotion-dialog__option:hover {
-  background: var(--ivory-hover);
-  border-color: var(--ivory-edge);
+  background: var(--board-dark);
+  border-color: var(--key-edge);
+  color: var(--board-coord-dark);
 }
 
 .promotion-dialog__option:active {
   transform: translateY(var(--key-depth));
-  box-shadow: 0 0 0 var(--ivory-edge);
+  box-shadow: 0 0 0 var(--key-edge);
 }
 
 .promotion-dialog__option:focus-visible {
-  outline: 2px solid var(--ink-red);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
 .promotion-dialog__label {
-  color: var(--ivory-ink);
+  color: inherit;
   font-weight: 600;
   font-size: 12px;
 }
@@ -89,7 +89,7 @@ dialog.promotion-dialog {
 /* New game: the two side choices are keys too. */
 .new-game-dialog .side-choice-btn {
   border: 1px solid var(--key-edge);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--key);
   color: var(--key-ink);
   box-shadow: 0 var(--key-depth) 0 var(--key-edge);
@@ -110,7 +110,7 @@ dialog.promotion-dialog {
 }
 
 .new-game-dialog .side-choice-btn:focus-visible {
-  outline: 2px solid var(--ink-red);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -135,7 +135,7 @@ dialog.promotion-dialog {
   background: var(--surface);
   border: 1px solid var(--line);
   border-top: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   animation: dialog-arrive var(--dur-sheet) ease-out both;
 }
 
@@ -196,7 +196,7 @@ dialog.promotion-dialog {
 }
 
 .gameover-card__link:focus-visible {
-  outline: 2px solid var(--ink-red);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: 4px;
 }

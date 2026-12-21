@@ -49,14 +49,14 @@
   border: 1.5px solid var(--text);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 2px 2px 0 var(--text);
+  box-shadow: 2px 2px 0 var(--key-edge);
   font: 700 24px/1 var(--font-hand);
   padding-top: 3px;
 }
 
 :root .mrail__mark--btn:active {
   transform: translate(2px, 2px);
-  box-shadow: 0 0 0 var(--text);
+  box-shadow: 0 0 0 var(--key-edge);
 }
 
 :root .mrail__item {
@@ -113,7 +113,7 @@
   border: 1.5px solid var(--text);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 2px 2px 0 var(--text);
+  box-shadow: 2px 2px 0 var(--key-edge);
 }
 
 :root .pstrip__turn--on::before,
@@ -140,7 +140,7 @@
 :root .ppanel {
   border-radius: 2px;
   border-color: var(--line);
-  border-top: 4px solid var(--text);
+  border-top: 4px solid var(--inlay);
   box-shadow: 3px 3px 0 var(--rule);
 }
 
@@ -337,12 +337,12 @@
 :root .hcard {
   border-radius: 2px;
   border-color: var(--line);
-  border-top: 4px solid var(--text);
+  border-top: 4px solid var(--inlay);
   box-shadow: 3px 3px 0 var(--rule);
 }
 
 :root .hcard--live {
-  border-top-color: var(--ink-red);
+  border-top-color: var(--brilliant);
 }
 
 :root .hcard__lamp {
@@ -363,7 +363,7 @@
 :root .hmode:hover {
   background: var(--surface);
   border-color: var(--text);
-  box-shadow: 3px 3px 0 var(--text);
+  box-shadow: 3px 3px 0 var(--key-edge);
   transform: translate(-1px, -1px);
 }
 

@@ -2256,6 +2256,7 @@ dialog.modal-dialog::backdrop {
   width: 48px;
   height: 48px;
   display: block;
+  background-color: var(--board-dark);
 }
 
 .side-choice-btn__label {
@@ -6983,21 +6984,19 @@ dialog.modal-dialog::backdrop {
   padding: 3px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface-2);
+  /* A board square, so black pieces read at night too. */
+  background-color: var(--board-light);
   cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
 .palette-piece-btn:hover {
-  border-color: var(--border-strong);
-  background-color: var(--bg-hover);
+  border-color: var(--accent);
 }
 
 .palette-piece-btn--active {
   border-color: var(--accent);
-  background-color: var(--accent-subtle);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .palette-piece-btn__svg {
@@ -7410,9 +7409,11 @@ dialog.modal-dialog::backdrop {
   cursor: pointer;
 }
 
-.bot-setup-level-btn--active {
-  border-color: var(--accent);
-  background-color: var(--accent-subtle);
+.bot-setup-level-btn--active,
+.bot-setup-level-btn--active .bot-setup-level-btn__elo {
+  border-color: var(--ivory);
+  background-color: var(--ivory);
+  color: var(--ivory-ink);
 }
 
 .bot-setup-level-btn__name {

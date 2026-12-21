@@ -7,8 +7,8 @@ import { offline } from './offline/plugin.ts'
 export default defineConfig({
   plugins: [react(), offline()],
   test: {
-    // Design stylesheets are read as text by a test that checks their scope.
-    css: { include: [/design-[\w-]+\.css/] },
+    // tokens.test.ts reads the stylesheets as text.
+    css: { include: [/src[\\/]styles[\\/]/] },
   },
   build: {
     rolldownOptions: {

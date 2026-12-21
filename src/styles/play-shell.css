@@ -92,7 +92,7 @@
   gap: 1px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow: var(--overlay-shadow);
   animation: gmenu-in var(--dur-arrive) var(--ease-key) both;
 }
@@ -113,7 +113,7 @@
   min-height: 36px;
   padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text);
   font: 500 14px/1.2 var(--font-sans);
@@ -136,7 +136,7 @@ button.gmenu__item:hover:not(:disabled) {
 
 .gmenu__item:focus-visible,
 .gmenu__stepper button:focus-visible {
-  outline: 2px solid var(--ink-red);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -186,7 +186,7 @@ button.gmenu__item:hover:not(:disabled) {
 
 .gmenu__switch--on::after {
   transform: translateX(12px);
-  background: var(--ink-red);
+  background: var(--ivory-ink);
 }
 
 .gmenu__stepper {
@@ -194,7 +194,7 @@ button.gmenu__item:hover:not(:disabled) {
   grid-template-columns: 28px 32px 28px;
   align-items: center;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -236,7 +236,7 @@ button.gmenu__item:hover:not(:disabled) {
   max-height: 78dvh;
   min-width: 0;
   padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   border-bottom: 0;
   animation: gmenu-sheet var(--dur-sheet) ease-out both;
 }
@@ -484,9 +484,9 @@ button.gmenu__item:hover:not(:disabled) {
 }
 
 .pbar__btn:focus-visible {
-  outline: 2px solid var(--ink-red);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -4px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 @media (prefers-reduced-motion: reduce) {

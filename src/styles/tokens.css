@@ -176,8 +176,8 @@
 
   /* The same printed squares with the light turned down, so they don't glare
      against the page and white pieces are the brightest thing on them. */
-  --board-light: #c0cbde;
-  --board-dark: #6b80aa;
+  --board-light: #bfc9db;
+  --board-dark: #697ba1;
   --board-coord-light: #1b2a4a;
   --board-coord-dark: #0a1020;
 
@@ -204,19 +204,24 @@
   --accent-hover: color-mix(in srgb, var(--accent-ink) 85%, var(--surface));
   --accent-subtle: color-mix(in srgb, var(--accent-ink) 10%, transparent);
   --accent-border: color-mix(in srgb, var(--accent-ink) 40%, transparent);
-  --focus-ring: var(--ink-red);
+  --focus-ring: var(--brilliant);
 
   --class-great: var(--brilliant);
   --class-best: var(--best);
   --class-good: var(--good);
+  --class-book: var(--book);
   --class-inaccuracy: var(--inaccuracy);
   --class-mistake: var(--mistake);
   --class-blunder: var(--blunder);
-  --class-best-bg: color-mix(in srgb, var(--best) 30%, transparent);
-  --class-good-bg: color-mix(in srgb, var(--good) 30%, transparent);
+  /* Marks on the board and in lists. Good moves are a light wash, so a
+     mistake is what stands out. */
+  --class-great-bg: color-mix(in srgb, var(--brilliant) 24%, transparent);
+  --class-best-bg: color-mix(in srgb, var(--best) 18%, transparent);
+  --class-good-bg: color-mix(in srgb, var(--good) 18%, transparent);
   --class-inaccuracy-bg: color-mix(in srgb, var(--inaccuracy) 34%, transparent);
   --class-mistake-bg: color-mix(in srgb, var(--mistake) 36%, transparent);
   --class-blunder-bg: color-mix(in srgb, var(--blunder) 40%, transparent);
+  --class-great-tint: color-mix(in srgb, var(--brilliant) 13%, transparent);
   --class-best-tint: color-mix(in srgb, var(--best) 13%, transparent);
   --class-good-tint: color-mix(in srgb, var(--good) 13%, transparent);
   --class-inaccuracy-tint: color-mix(in srgb, var(--inaccuracy) 14%, transparent);

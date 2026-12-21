@@ -48,7 +48,7 @@
 .pstrip__avatar {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   display: grid;
   place-items: center;
   font-size: 12px;
@@ -132,7 +132,7 @@
 .pstrip__turn {
   width: 104px;
   height: 30px;
-  border-radius: 9px 9px 7px 7px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -168,7 +168,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ink-red);
+  background: var(--text);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -189,7 +189,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--shadow-color) 100%, transparent);
