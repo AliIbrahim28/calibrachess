@@ -1,5 +1,5 @@
 import type { Color } from 'chess.js';
-import type { MoveClass, MoveFlags } from '../../analysis/types';
+import { isGoodOrBetter, isStandout, type MoveFlags, type MoveMark } from '../../analysis/types';
 
 /** One played move with its (optional) classification, as Review knows it. */
 export interface MomentSourceMove {
@@ -7,7 +7,7 @@ export interface MomentSourceMove {
   moveNumber: number;
   color: Color;
   san: string;
-  record: { class: MoveClass; flags: MoveFlags } | null;
+  record: { class: MoveMark; flags: MoveFlags } | null;
 }
 
 export type MomentKind =
@@ -23,7 +23,7 @@ export interface ReviewMoment {
   color: Color;
   san: string;
   /** null while the move has no analysis yet. */
-  moveClass: MoveClass | null;
+  moveClass: MoveMark | null;
   kind: MomentKind;
   /** Short plain reason for the scoresheet row. */
   reason: string;
@@ -37,18 +37,18 @@ export interface BuildMomentsOptions {
   turningPointPly: number | null;
 }
 
-const MISTAKE_CLASSES: ReadonlySet<MoveClass> = new Set(['inaccuracy', 'mistake', 'blunder']);
+const isMistake = (mark: MoveMark) => mark !== 'book' && !isGoodOrBetter(mark);
 
 /** Reason shown on a scoresheet row. Display only, from the stored flags. */
-export function momentReason(moveClass: MoveClass | null, flags: MoveFlags | null, kind: MomentKind): string {
-  if (moveClass && MISTAKE_CLASSES.has(moveClass) && flags) {
+export function momentReason(moveClass: MoveMark | null, flags: MoveFlags | null, kind: MomentKind): string {
+  if (moveClass && isMistake(moveClass) && flags) {
     if (flags.allowedMate) return 'Allowed a forced mate';
     if (flags.missedMate) return 'Missed a forced mate';
     if (flags.hungPiece) return 'Left a piece hanging';
     if (flags.missedOpportunity) return 'Missed a chance';
   }
   if (kind === 'opponent-blunder') return 'Opponent slipped here';
-  if (kind === 'turning-point' && (!moveClass || !MISTAKE_CLASSES.has(moveClass))) {
+  if (kind === 'turning-point' && (!moveClass || !isMistake(moveClass))) {
     return 'The game turned here';
   }
   switch (moveClass) {
@@ -58,10 +58,16 @@ export function momentReason(moveClass: MoveClass | null, flags: MoveFlags | nul
       return 'Gave away part of the edge';
     case 'inaccuracy':
       return 'A small slip';
+    case 'brilliant':
+      return 'A sacrifice that works';
     case 'great':
       return 'The only strong move';
     case 'best':
-      return 'Matched the engine';
+      return "The engine's top pick";
+    case 'excellent':
+      return 'As good as the top pick';
+    case 'book':
+      return 'A known opening move';
     case 'good':
       return 'A solid move';
     default:
@@ -82,9 +88,9 @@ export function buildReviewMoments(moves: MomentSourceMove[], options: BuildMome
     const moveClass = mv.record?.class ?? null;
     const isTurning = options.turningPointPly !== null && mv.ply === options.turningPointPly;
     let kind: MomentKind | null = null;
-    if (moveClass && MISTAKE_CLASSES.has(moveClass) && isPlayerMove) kind = 'mistake';
+    if (moveClass && isMistake(moveClass) && isPlayerMove) kind = 'mistake';
     else if (moveClass === 'blunder' && !isPlayerMove) kind = 'opponent-blunder';
-    else if (moveClass === 'great') kind = 'great';
+    else if (moveClass && isStandout(moveClass)) kind = 'great';
     else if (isTurning) kind = 'turning-point';
     if (kind === null) continue;
     moments.push({

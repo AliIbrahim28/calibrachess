@@ -1,4 +1,4 @@
-import { MOVE_CLASS_META } from '../analysis/types';
+import { MOVE_MARK_META } from '../analysis/types';
 import { displayResultMessage } from '../game/resultCopy';
 import { formatEvalNumber, type WarningExplanationText } from '../coach/explain';
 import type {
@@ -196,8 +196,8 @@ export function CoachPanel({
                 <strong className="practice-move-code">
                   {currentPos.playedSan}
                 </strong>{' '}
-                ({MOVE_CLASS_META[currentPos.playedClass].label}). Find a Best
-                or Good move on the board.
+                ({MOVE_MARK_META[currentPos.playedClass].label}). Find a good
+                move on the board.
               </p>
 
               {practiceSession.status === 'analyzing' && (
@@ -218,7 +218,7 @@ export function CoachPanel({
                   <span>
                     Solved! <strong>{practiceSession.lastAttemptSan}</strong> is{' '}
                     {practiceSession.lastAttemptClass
-                      ? MOVE_CLASS_META[practiceSession.lastAttemptClass].label
+                      ? MOVE_MARK_META[practiceSession.lastAttemptClass].label
                       : 'strong'}
                     .
                   </span>
@@ -232,9 +232,9 @@ export function CoachPanel({
                 >
                   <Icon name="alert" size={14} />
                   <span>
-                    <strong>{practiceSession.lastAttemptSan}</strong> was a{' '}
+                    <strong>{practiceSession.lastAttemptSan}</strong> wasn't enough:{' '}
                     {practiceSession.lastAttemptClass
-                      ? MOVE_CLASS_META[practiceSession.lastAttemptClass].label
+                      ? MOVE_MARK_META[practiceSession.lastAttemptClass].label
                       : 'mistake'}
                     . Try another move.
                   </span>
@@ -537,7 +537,7 @@ export function CoachPanel({
                     size={11}
                   />
                   <span>
-                    {MOVE_CLASS_META[selectedReviewMove.record.class].label}
+                    {MOVE_MARK_META[selectedReviewMove.record.class].label}
                   </span>
                 </span>
                 <strong className="review-move-card__san">

@@ -1,3 +1,4 @@
+import { MOVE_CLASSES, type MoveClass } from '../analysis/types';
 import {
   DEFAULT_SOUND_SETTINGS,
   type RankSoundSettings,
@@ -15,17 +16,11 @@ import {
  */
 export const SOUND_SETTINGS_VERSION = 2;
 
-const RANK_KEYS: Array<keyof RankSoundSettings> = [
-  'great',
-  'best',
-  'good',
-  'inaccuracy',
-  'mistake',
-  'blunder',
-];
+/** Ratings added later follow the closest one the player already chose for. */
+const FOLLOWS: Partial<Record<MoveClass, MoveClass>> = { brilliant: 'great', excellent: 'best' };
 
 /** Chimes that v2 keeps quiet unless the player turns them back on. */
-const QUIET_IN_V2: Array<keyof RankSoundSettings> = ['best', 'good', 'inaccuracy'];
+const QUIET_IN_V2: MoveClass[] = ['best', 'excellent', 'good', 'inaccuracy'];
 
 function bool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
@@ -67,11 +62,11 @@ export function parseSoundSettings(raw: string | null): ParsedSoundSettings {
       : {};
 
   const ranks = {} as RankSoundSettings;
-  for (const key of RANK_KEYS) {
+  for (const key of MOVE_CLASSES) {
     const quietNow = !isV2 && QUIET_IN_V2.includes(key);
     ranks[key] = quietNow
       ? false
-      : bool(rawRanks[key], DEFAULT_SOUND_SETTINGS.ranks[key]);
+      : bool(rawRanks[key] ?? rawRanks[FOLLOWS[key] ?? key], DEFAULT_SOUND_SETTINGS.ranks[key]);
   }
 
   const settings: SoundSettings = {

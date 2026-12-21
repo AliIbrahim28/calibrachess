@@ -1,14 +1,18 @@
 import { useEffect, useRef } from 'react';
 import {
-  MOVE_CLASS_META,
+  MOVE_MARK_META,
+  markFor,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
 import type { MovePair } from '../game/types';
 import { Icon } from './Icons';
+import { MoveClassGlyph } from './MoveBadge';
 
 interface MoveListProps {
   movePairs: MovePair[];
   moveRecordsByPly: Record<number, ClassifiedMoveRecord>;
+  /** Known opening moves at the start of the game; they read "Book". */
+  bookPlies: number;
   viewIndex: number;
   isLive: boolean;
   onSelectMove: (ply: number) => void;
@@ -19,6 +23,7 @@ interface MoveListProps {
 export function MoveList({
   movePairs,
   moveRecordsByPly,
+  bookPlies,
   viewIndex,
   isLive,
   onSelectMove,
@@ -57,7 +62,8 @@ export function MoveList({
     isActive: boolean,
   ) => {
     const record = moveRecordsByPly[ply];
-    const meta = record ? MOVE_CLASS_META[record.class] : null;
+    const mark = record ? markFor(record, bookPlies) : null;
+    const meta = mark ? MOVE_MARK_META[mark] : null;
     const canAskWhy = Boolean(onWhyMove && record && ply > 0);
 
     if (canAskWhy) {
@@ -70,18 +76,21 @@ export function MoveList({
             type="button"
             className={`move-list__btn ${isActive ? 'move-list__btn--active' : ''}`}
             data-ply={ply}
-            data-move-class={record?.class}
+            data-move-class={mark ?? undefined}
             aria-current={isActive ? 'step' : undefined}
             title={meta ? `${san}: ${meta.label}` : san}
             onClick={() => onSelectMove(ply)}
           >
             <span className="move-list__san">{san}</span>
-            {record && (
+            {mark && (
               <span
-                className="move-list__dot"
-                style={{ backgroundColor: `var(--class-${record.class})` }}
+                className="move-list__mark"
+                style={{ color: `var(--class-${mark})` }}
+                role="img"
                 aria-label={meta?.label}
-              />
+              >
+                <MoveClassGlyph moveClass={mark} size={13} />
+              </span>
             )}
           </button>
           <button
@@ -107,18 +116,21 @@ export function MoveList({
         type="button"
         className={`move-list__btn ${isActive ? 'move-list__btn--active' : ''}`}
         data-ply={ply}
-        data-move-class={record?.class}
+        data-move-class={mark ?? undefined}
         aria-current={isActive ? 'step' : undefined}
         title={meta ? `${san}: ${meta.label}` : san}
         onClick={() => onSelectMove(ply)}
       >
         <span className="move-list__san">{san}</span>
-        {record && (
+        {mark && (
           <span
-            className="move-list__dot"
-            style={{ backgroundColor: `var(--class-${record.class})` }}
+            className="move-list__mark"
+            style={{ color: `var(--class-${mark})` }}
+            role="img"
             aria-label={meta?.label}
-          />
+          >
+            <MoveClassGlyph moveClass={mark} size={13} />
+          </span>
         )}
       </button>
     );

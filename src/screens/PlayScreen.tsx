@@ -60,7 +60,8 @@ import {
   legacyLevelForRating,
   savedBotRating,
 } from '../game/opponentRating';
-import { detectOpeningName, matchOpeningBook } from '../history/openings';
+import { markFor } from '../analysis/types';
+import { bookPliesOf, detectOpeningName, matchOpeningBook } from '../history/openings';
 import {
   createSavedGameId,
   type SavedGame,
@@ -288,6 +289,8 @@ export function PlayScreen({
       hintNotes,
     ],
   );
+
+  const bookPlies = useMemo(() => bookPliesOf(game.history), [game.history]);
 
   const canAskHint =
     coach.settings.enabled &&
@@ -992,6 +995,7 @@ export function PlayScreen({
     <MoveList
       movePairs={game.movePairs}
       moveRecordsByPly={game.moveRecordsByPly}
+      bookPlies={bookPlies}
       viewIndex={game.viewIndex}
       isLive={game.isLive}
       onSelectMove={game.goToMove}
@@ -1193,7 +1197,7 @@ export function PlayScreen({
                 selectedSquare={game.selectedSquare}
                 legalTargets={game.legalTargets}
                 badgeSquare={game.boardBadgeSquare}
-                badgeClass={game.boardBadgeRecord?.class ?? null}
+                badgeClass={game.boardBadgeRecord && markFor(game.boardBadgeRecord, bookPlies)}
                 arrows={coach.boardArrows}
                 hintFromSquare={coach.hintFromSquare}
                 lessonStep={lesson.currentStep}

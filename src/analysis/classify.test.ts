@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { classifyMove, MATE_CP, winPct } from './classify';
+import { markFor, withCurrentRating, type MoveRecord } from './types';
 
 function playSequence(moves: string[]): { fenBefore: string; fenAfter: string; san: string; uci: string } {
   const chess = new Chess();
@@ -239,5 +240,86 @@ describe('classifyMove', () => {
 
     expect(result).not.toBeNull();
     expect(result!.class).toBe('good');
+  });
+});
+
+describe('the top of the scale', () => {
+  const LEGAL = ['e4', 'e5', 'Nf3', 'd6', 'Bc4', 'Bg4', 'Nc3', 'g6', 'Nxe5'];
+  const line = (move: string, cp: number | null, mate: number | null = null) => ({
+    move,
+    cp,
+    mate,
+    pv: [move],
+  });
+  const rate = (
+    moves: string[],
+    linesBefore: ReturnType<typeof line>[],
+    replyCp: number | null,
+    replyMate: number | null = null,
+  ) => {
+    const played = playSequence(moves);
+    return classifyMove({
+      ...played,
+      ply: moves.length,
+      color: moves.length % 2 === 1 ? 'w' : 'b',
+      linesBefore,
+      linesAfter: [line('g4d1', replyCp, replyMate)],
+    })!;
+  };
+
+  it('is Brilliant to give up a piece when it works', () => {
+    const r = rate(LEGAL, [line('f3e5', 220), line('h2h3', 60)], -220);
+    expect(r.class).toBe('brilliant');
+    expect(r.sacrificed).toBe('q');
+  });
+
+  it('is not Brilliant when the sacrifice loses, or when you were winning anyway', () => {
+    expect(rate(LEGAL, [line('h2h3', 60), line('f3e5', -300)], 300).class).toBe('blunder');
+    const easy = rate(LEGAL, [line('f3e5', 900), line('h2h3', 850)], -900);
+    expect(easy.class).toBe('best');
+    expect(easy.sacrificed).toBeUndefined();
+  });
+
+  it('is Best for the engine\'s own move and Excellent for one just as good', () => {
+    const lines = [line('g1f3', 40), line('f1c4', 35)];
+    expect(rate(['e4', 'e5', 'Nf3'], lines, -40).class).toBe('best');
+    expect(rate(['e4', 'e5', 'Bc4'], lines, -35).class).toBe('excellent');
+  });
+
+  it('still tells good moves apart in a game that is already won', () => {
+    const lines = [line('g1f3', 1500), line('f1c4', 1450)];
+    expect(rate(['e4', 'e5', 'Nf3'], lines, -1500).class).toBe('best');
+    expect(rate(['e4', 'e5', 'Bc4'], lines, -1450).class).toBe('excellent');
+    // Still winning, but a lot was dropped on the way.
+    expect(rate(['e4', 'e5', 'Nc3'], lines, -900).class).toBe('good');
+  });
+
+  it('never calls a missed mate Excellent', () => {
+    const r = rate(['e4', 'e5', 'Nc3'], [line('g1f3', null, 3)], -2000);
+    expect(r.flags.missedMate).toBe(true);
+    expect(r.class).toBe('good');
+  });
+
+  it('keeps Great for moves you had to find, not for taking back a piece', () => {
+    const lines = [line('d7c6', 0), line('a8b8', -350)];
+    expect(rate(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Bxc6', 'dxc6'], lines, 0).class).toBe('best');
+    const quiet = [line('g1f3', 20), line('f1c4', -300)];
+    expect(rate(['e4', 'e5', 'Nf3'], quiet, -20).class).toBe('great');
+  });
+});
+
+describe('what a rating is shown as', () => {
+  it('reads Book for a known opening move unless it went wrong', () => {
+    expect(markFor({ ply: 3, class: 'best' }, 4)).toBe('book');
+    expect(markFor({ ply: 3, class: 'mistake' }, 4)).toBe('mistake');
+    expect(markFor({ ply: 5, class: 'best' }, 4)).toBe('best');
+  });
+
+  it('splits Best from Excellent in games saved before Excellent existed', () => {
+    const saved = (uci: string, san = 'Nf3') =>
+      ({ class: 'best', san, uci, bestMoveUci: 'g1f3' }) as MoveRecord;
+    expect(withCurrentRating(saved('g1f3')).class).toBe('best');
+    expect(withCurrentRating(saved('f1c4')).class).toBe('excellent');
+    expect(withCurrentRating(saved('d1h5', 'Qxf7#')).class).toBe('best');
   });
 });

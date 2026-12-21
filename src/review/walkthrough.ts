@@ -1,5 +1,9 @@
 import { Chess, DEFAULT_POSITION, type Color, type Square } from 'chess.js';
-import type { MoveClass, MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import {
+  isStandout,
+  type MoveClass,
+  type MoveRecord as ClassifiedMoveRecord,
+} from '../analysis/types';
 import {
   computeAverageAccuracy,
   formatEvalNumber,
@@ -423,7 +427,9 @@ function describeGoodMoveSentence(
   playerColor: Color,
 ): string {
   let detail: string;
-  if (rec.class === 'great') {
+  if (rec.class === 'brilliant' && rec.sacrificed) {
+    detail = `It gave up a ${PIECE_NAMES[rec.sacrificed]} on purpose, and it worked.`;
+  } else if (rec.class === 'great') {
     detail = 'That was a sharp find that kept strong pressure on the board.';
   } else if (mv.san === 'O-O' || mv.san === 'O-O-O') {
     detail = 'It tucked the king away safely and connected the rooks.';
@@ -914,7 +920,7 @@ export function buildWalkthroughSteps(
       const isKeyGood =
         !isMistake &&
         (isTurningPoint ||
-          rec.class === 'great' ||
+          isStandout(rec.class) ||
           mv.san.includes('#') ||
           Boolean(mv.captured && PIECE_VALUES[mv.captured] >= 5) ||
           Math.abs(rec.winPctBefore - rec.winPctAfter) >= 12);

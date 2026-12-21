@@ -21,7 +21,13 @@ import type {
 } from '../ai/prompts';
 import { useGeminiStatus } from '../ai/useGeminiStatus';
 import { scoreToCp } from '../analysis/classify';
-import type { MoveClass, MoveRecord } from '../analysis/types';
+import {
+  MOVE_CLASSES,
+  isGoodOrBetter,
+  isStandout,
+  type MoveClass,
+  type MoveRecord,
+} from '../analysis/types';
 import type {
   AnalysisLine,
   AnalyzeOptions,
@@ -624,7 +630,7 @@ export function useCoach({
     warningStateKey,
   ]);
 
-  // Show brief praise toast (and call Gemini ONLY for Great moves, never ordinary Good moves)
+  // Show brief praise toast (and call Gemini ONLY for Brilliant and Great moves, never ordinary Good moves)
   useEffect(() => {
     if (!settings.enabled || latestMovePly <= 0) {
       return;
@@ -636,9 +642,7 @@ export function useCoach({
     }
 
     if (
-      (record.class === 'great' ||
-        record.class === 'best' ||
-        record.class === 'good') &&
+      isGoodOrBetter(record.class) &&
       lastToastedPlyRef.current !== latestMovePly
     ) {
       lastToastedPlyRef.current = latestMovePly;
@@ -669,8 +673,8 @@ export function useCoach({
         setPraiseToast(null);
       }, 2800);
 
-      // Only call Gemini for Great moves (never ordinary Good moves or engine moves)
-      if (record.class === 'great' && geminiActive) {
+      // Only call Gemini for Brilliant and Great moves (never ordinary Good moves or engine moves)
+      if (isStandout(record.class) && geminiActive) {
         const key = `${record.fenBefore}|${record.uci}|${settings.style}|${geminiModel}`;
         void explainMoveWithGemini({
           record,
@@ -1160,11 +1164,7 @@ export function useCoach({
       else if (rec.class === 'mistake') mistakes += 1;
       else if (rec.class === 'inaccuracy') inaccuracies += 1;
 
-      if (
-        rec.class === 'great' ||
-        rec.class === 'best' ||
-        rec.class === 'good'
-      ) {
+      if (isGoodOrBetter(rec.class)) {
         currentStreak += 1;
         if (currentStreak > longestStreak) {
           longestStreak = currentStreak;
@@ -1194,9 +1194,10 @@ export function useCoach({
   const reviewSummaryInput = useMemo<ReviewSummaryPromptData | null>(() => {
     if (!isGameOver) return null;
 
-    let great = 0;
-    let best = 0;
-    let good = 0;
+    const ratings = Object.fromEntries(MOVE_CLASSES.map((c) => [c, 0])) as Record<
+      MoveClass,
+      number
+    >;
     const patternsSet = new Set<string>();
     const flagCounts = {
       hungPiece: 0,
@@ -1206,9 +1207,7 @@ export function useCoach({
     };
 
     for (const rec of orderedPlayerRecords) {
-      if (rec.class === 'great') great += 1;
-      else if (rec.class === 'best') best += 1;
-      else if (rec.class === 'good') good += 1;
+      ratings[rec.class] += 1;
 
       if (rec.flags.hungPiece) flagCounts.hungPiece += 1;
       if (rec.flags.missedMate) flagCounts.missedMate += 1;
@@ -1228,9 +1227,11 @@ export function useCoach({
       accuracy: stats.accuracy,
       totalPlayerMoves: orderedPlayerRecords.length,
       counts: {
-        great,
-        best,
-        good,
+        brilliant: ratings.brilliant,
+        great: ratings.great,
+        best: ratings.best,
+        excellent: ratings.excellent,
+        good: ratings.good,
         inaccuracies: stats.inaccuracies,
         mistakes: stats.mistakes,
         blunders: stats.blunders,

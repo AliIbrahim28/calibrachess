@@ -1,9 +1,11 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { reportClassified, reportFirstFeedback } from '../../utils/coachTiming';
+import { MoveClassGlyph } from '../MoveBadge';
 import { TypingDots } from '../coachFeed/TypingDots';
 import {
   collectRemarkStatuses,
+  newStandout,
   type RemarkStatus,
   type SheetCell,
   type SheetItem,
@@ -65,6 +67,7 @@ export function Scoresheet({
     }
   }, [items]);
 
+  const newStandoutId = newStandout(items)?.id ?? null;
   const last = items[items.length - 1];
   const lastRow = last?.kind === 'row' ? last : null;
   const scrollKey = last
@@ -77,14 +80,15 @@ export function Scoresheet({
 
   // Keep the newest line in view (the pane around us is the scroller). A card
   // with a decision to make shows from its headline down; its buttons stick to
-  // the bottom of the pane, so both are visible however small the pane is.
+  // the bottom of the pane, so both are visible however small the pane is. A
+  // brilliant or great move just played shows from its headline down as well.
   // The pane shrinks when the lesson controls open under it, so follow that too.
   useLayoutEffect(() => {
     const root = rootRef.current;
     const pane = root?.closest('.ppanel__pane');
     if (!root || !pane || !scrollKey) return;
     const showNewest = () => {
-      const card = activeMomentId ? root.querySelector('[data-active-moment]') : null;
+      const card = root.querySelector('[data-active-moment], [data-standout]');
       let top = pane.scrollHeight;
       if (card) {
         const cardTop =
@@ -161,6 +165,7 @@ export function Scoresheet({
             key={item.id}
             moment={item}
             actions={item.id === activeMomentId ? momentActions : null}
+            isNewStandout={item.id === newStandoutId}
             hint={item.id === activeMomentId ? momentHint : null}
           />
         );
@@ -208,6 +213,7 @@ function RemarkText({ remark }: { remark: SheetRemark | null }) {
   return (
     <span className="sheet__why" title={`${remark.word}${reason}`}>
       <span className="sheet__tag" data-tone={remark.tone ?? 'none'}>
+        {remark.tone && <MoveClassGlyph moveClass={remark.tone} size={13} />}
         {remark.word}
       </span>
       {remark.reason && <span className="sheet__reason">{remark.reason}</span>}
@@ -255,10 +261,12 @@ function withHighlight(body: string, highlight: string | null): ReactNode {
 function Moment({
   moment,
   actions,
+  isNewStandout,
   hint,
 }: {
   moment: SheetMomentItem;
   actions: ReactNode;
+  isNewStandout: boolean;
   hint: string | null;
 }) {
   return (
@@ -267,11 +275,13 @@ function Moment({
       data-tone={moment.tone}
       data-side={moment.side}
       data-active-moment={actions ? '' : undefined}
+      data-standout={isNewStandout ? '' : undefined}
       aria-label={`Key moment: ${moment.moveLabel}, ${moment.tagWord}`}
     >
       <div className="sheet__moment-top">
         <span className="sheet__moment-mv">{moment.moveLabel}</span>
         <span className="sheet__tag" data-tone={moment.tone}>
+          {moment.tone !== 'opponent' && <MoveClassGlyph moveClass={moment.tone} size={14} />}
           {moment.tagWord}
         </span>
         <span className="lcd" aria-label={`Eval ${moment.evalBefore} to ${moment.evalAfter}`}>

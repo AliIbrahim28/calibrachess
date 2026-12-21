@@ -226,8 +226,15 @@
   background: currentColor;
 }
 
+.rmoments__tag:has(.move-class-glyph)::before {
+  display: none;
+}
+
+.rmoments__tag[data-tone='brilliant'] { color: var(--class-brilliant); }
 .rmoments__tag[data-tone='great'] { color: var(--class-great); }
 .rmoments__tag[data-tone='best'] { color: var(--class-best); }
+.rmoments__tag[data-tone='excellent'] { color: var(--class-excellent); }
+.rmoments__tag[data-tone='book'] { color: var(--class-book); }
 .rmoments__tag[data-tone='good'] { color: var(--class-good); }
 .rmoments__tag[data-tone='inaccuracy'] { color: var(--class-inaccuracy); }
 .rmoments__tag[data-tone='mistake'] { color: var(--class-mistake); }

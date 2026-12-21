@@ -1,3 +1,5 @@
+import { DEFAULT_POSITION } from 'chess.js';
+
 /**
  * Compact built-in opening name detector from SAN move lists (no external data needed).
  */
@@ -116,4 +118,13 @@ export function matchOpeningBook(sans: string[]): OpeningBookMatch {
     }
   }
   return { plies, name };
+}
+
+/**
+ * How many leading moves of a game are known opening moves, or 0 when it
+ * started from a position of its own.
+ */
+export function bookPliesOf(moves: { san: string; fenBefore: string }[]): number {
+  if (!moves[0] || moves[0].fenBefore !== DEFAULT_POSITION) return 0;
+  return matchOpeningBook(moves.map((move) => move.san)).plies;
 }

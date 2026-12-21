@@ -370,13 +370,20 @@
   background: currentColor;
 }
 
-.sheet__tag[data-tone='best'] { color: var(--best); }
-.sheet__tag[data-tone='good'] { color: var(--good); }
-.sheet__tag[data-tone='great'] { color: var(--brilliant); }
-.sheet__tag[data-tone='book'] { color: var(--book); }
-.sheet__tag[data-tone='inaccuracy'] { color: var(--inaccuracy); }
-.sheet__tag[data-tone='mistake'] { color: var(--mistake); }
-.sheet__tag[data-tone='blunder'] { color: var(--blunder); }
+/* A rated move shows its own mark; the plain dot is for everything else. */
+.sheet__tag:has(.move-class-glyph)::before {
+  display: none;
+}
+
+.sheet__tag[data-tone='brilliant'] { color: var(--class-brilliant); }
+.sheet__tag[data-tone='great'] { color: var(--class-great); }
+.sheet__tag[data-tone='best'] { color: var(--class-best); }
+.sheet__tag[data-tone='excellent'] { color: var(--class-excellent); }
+.sheet__tag[data-tone='good'] { color: var(--class-good); }
+.sheet__tag[data-tone='book'] { color: var(--class-book); }
+.sheet__tag[data-tone='inaccuracy'] { color: var(--class-inaccuracy); }
+.sheet__tag[data-tone='mistake'] { color: var(--class-mistake); }
+.sheet__tag[data-tone='blunder'] { color: var(--class-blunder); }
 .sheet__tag[data-tone='opponent'] { color: var(--text-2); }
 .sheet__tag[data-tone='none'] { color: var(--muted); }
 .sheet__tag[data-tone='none']::before { background: transparent; border: 1px solid currentColor; }

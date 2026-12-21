@@ -5,6 +5,7 @@ import type { LessonLogItem } from '../coachFeed/feedModel';
 import {
   momentVerdict,
   buildScoresheet,
+  newStandout,
   isPlayerMoment,
   keptResultButDroppedMaterial,
   opponentSlipCp,
@@ -328,6 +329,13 @@ describe('opening book group', () => {
     expect(book.rows[0].remark?.word).toBe('Book');
   });
 
+  it('reads Book on a known move before its row is folded away', () => {
+    const items = buildScoresheet(
+      params({ moves: [move(1, 'e4')], recordsByPly: { 1: record(1, 'e4', 'best') } }),
+    );
+    expect(rows(items)[0].remark?.word).toBe('Book');
+  });
+
   it('shows a hint the player asked for under the folded book, but no other tip', () => {
     const moves = [move(1, 'e4'), move(2, 'e5')];
     const items = buildScoresheet(
@@ -402,5 +410,44 @@ describe('hanging-piece remark (Batch 4 bug 2)', () => {
   it('keeps the remark on inaccuracies, mistakes and blunders', () => {
     expect(shortReason(hung('inaccuracy'))).toBe('leaves a piece hanging');
     expect(shortReason(hung('blunder'))).toBe('leaves a piece hanging');
+  });
+});
+
+describe('brilliant moves', () => {
+  it('get a card that says what was given up and what it got', () => {
+    const moves = [move(1, 'a3')];
+    const card = (patch: object) =>
+      moments(
+        buildScoresheet(
+          params({
+            moves,
+            recordsByPly: { 1: { ...record(1, 'a3', 'brilliant', { after: 400 }), ...patch } },
+          }),
+        ),
+      )[0];
+    expect(card({ sacrificed: 'r' })).toMatchObject({
+      tagWord: 'Brilliant',
+      verdict: 'A real sacrifice, and it works.',
+      body: 'You offered your rook, and you are winning.',
+      better: null,
+    });
+    expect(card({ sacrificed: 'q', mateAfter: 3 }).body).toBe(
+      'You offered your queen, and it leads to checkmate.',
+    );
+  });
+
+  it('stay in view until the next move of yours', () => {
+    const sheet = (upTo: number) => {
+      const sans = ['a3', 'a6', 'b3'].slice(0, upTo);
+      return buildScoresheet(
+        params({
+          moves: sans.map((san, i) => move(i + 1, san)),
+          recordsByPly: { 1: record(1, 'a3', 'brilliant'), 3: record(3, 'b3', 'good') },
+        }),
+      );
+    };
+    expect(newStandout(sheet(1))?.id).toBe('moment-1-a3');
+    expect(newStandout(sheet(2))?.id).toBe('moment-1-a3');
+    expect(newStandout(sheet(3))).toBeNull();
   });
 });

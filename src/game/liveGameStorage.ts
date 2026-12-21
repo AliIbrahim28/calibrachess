@@ -1,5 +1,5 @@
 import { Chess, type Color } from 'chess.js';
-import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { withCurrentRating, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import { clampBotRating } from '../engine/strength';
 
 /** The game being played, saved after every move so a refresh can't lose it. */
@@ -58,7 +58,7 @@ export function parseLiveGame(raw: string | null): StoredLiveGame | null {
       botRating: clampBotRating(Number(data.botRating)),
       allowTakeBacks: data.allowTakeBacks !== false,
       takeBacks: typeof data.takeBacks === 'number' ? data.takeBacks : 0,
-      records: Array.isArray(data.records) ? data.records : [],
+      records: Array.isArray(data.records) ? data.records.map(withCurrentRating) : [],
     };
     return replayLiveGame(game) ? game : null;
   } catch {

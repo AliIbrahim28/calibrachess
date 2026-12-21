@@ -14,7 +14,8 @@ import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
-import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { markFor, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { bookPliesOf } from '../history/openings';
 import {
   buildBestMoveAdvice,
   computeAverageAccuracy,
@@ -665,6 +666,7 @@ export function ReviewScreen({
 
   const activeMove = viewIndex > 0 ? (history[viewIndex - 1] ?? null) : null;
   const activeRecord = activeMove ? (recordsByPly[activeMove.ply] ?? null) : null;
+  const bookPlies = useMemo(() => bookPliesOf(history), [history]);
 
   const activeExtendKey = activeRecord
     ? `${activeRecord.ply}|${coachSettings.movesAhead}`
@@ -1990,7 +1992,7 @@ export function ReviewScreen({
     activeRecord
       ? (activeMove.to as Square)
       : null;
-  const badgeClass = badgeSquare && activeRecord ? activeRecord.class : null;
+  const badgeClass = badgeSquare && activeRecord ? markFor(activeRecord, bookPlies) : null;
 
   const handleClearTransientOverlaysForUi = useCallback(() => {
     walkthrough.clearOverlayAndPause();
@@ -2008,14 +2010,17 @@ export function ReviewScreen({
 
   const momentSource = useMemo<MomentSourceMove[]>(
     () =>
-      history.map((mv) => ({
-        ply: mv.ply,
-        moveNumber: mv.moveNumber,
-        color: mv.color,
-        san: mv.san,
-        record: recordsByPly[mv.ply] ?? null,
-      })),
-    [history, recordsByPly],
+      history.map((mv) => {
+        const record = recordsByPly[mv.ply];
+        return {
+          ply: mv.ply,
+          moveNumber: mv.moveNumber,
+          color: mv.color,
+          san: mv.san,
+          record: record ? { class: markFor(record, bookPlies), flags: record.flags } : null,
+        };
+      }),
+    [bookPlies, history, recordsByPly],
   );
   const momentOptions = useMemo(
     () => ({
@@ -2439,6 +2444,7 @@ export function ReviewScreen({
       <MoveList
         movePairs={movePairs}
         moveRecordsByPly={recordsByPly}
+        bookPlies={bookPlies}
         viewIndex={viewIndex}
         isLive={viewIndex === totalPlies}
         onSelectMove={jumpToPly}

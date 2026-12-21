@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MoveClass } from '../analysis/types';
+import { MOVE_MARKS } from '../analysis/types';
 
 const css = Object.values(
   import.meta.glob('./*.css', { query: '?raw', import: 'default', eager: true }) as Record<
@@ -41,21 +41,12 @@ describe('design tokens', () => {
     expect([...new Set(used)].filter((name) => !defined.has(name))).toEqual([]);
   });
 
-  it('has a colour, a wash and a tint for every move class (built by name at runtime)', () => {
-    const classes: Record<Exclude<MoveClass, 'book'>, true> = {
-      great: true,
-      best: true,
-      good: true,
-      inaccuracy: true,
-      mistake: true,
-      blunder: true,
-    };
-    for (const name of Object.keys(classes)) {
+  it('has a colour, a wash and a tint for every rating (built by name at runtime)', () => {
+    for (const name of MOVE_MARKS) {
       for (const suffix of ['', '-bg', '-tint']) {
         expect(defined.has(`--class-${name}${suffix}`), `--class-${name}${suffix}`).toBe(true);
       }
     }
-    expect(defined.has('--class-book')).toBe(true);
   });
 
   it('gives Night its own value for every Scoresheet colour', () => {

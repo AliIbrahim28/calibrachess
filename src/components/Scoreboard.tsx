@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { isStandout, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import { computeAverageAccuracy, formatEvalNumber } from '../coach/explain';
 import type { EngineEvaluation } from '../engine/types';
 import type { GoingNowhereStatus } from '../watch/drawRules';
@@ -29,8 +29,8 @@ function summarizeSide(records: ClassifiedMoveRecord[]): SideBarStats {
   let mistake = 0;
   let blunder = 0;
   for (const rec of records) {
-    if (rec.class === 'great' || rec.class === 'best') best += 1;
-    else if (rec.class === 'good') good += 1;
+    if (isStandout(rec.class) || rec.class === 'best') best += 1;
+    else if (rec.class === 'excellent' || rec.class === 'good') good += 1;
     else if (rec.class === 'inaccuracy') inaccuracy += 1;
     else if (rec.class === 'mistake') mistake += 1;
     else if (rec.class === 'blunder') blunder += 1;
@@ -81,7 +81,7 @@ function SideScoreRow({
 }) {
   const denom = Math.max(1, stats.total);
   const segments = [
-    { key: 'best', count: stats.best, color: 'var(--class-best)', label: 'Best' },
+    { key: 'best', count: stats.best, color: 'var(--class-best)', label: 'Best+' },
     { key: 'good', count: stats.good, color: 'var(--class-good)', label: 'Good' },
     {
       key: 'inaccuracy',

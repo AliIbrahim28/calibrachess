@@ -216,6 +216,13 @@
   font-size: 15px;
 }
 
+/* On phones the count sits on the icon's corner, so it must stay tiny. */
+@media (max-width: 899px) {
+  :root .pstrip__cap-count {
+    font: 700 9px/1.1 var(--font-sans);
+  }
+}
+
 :root .sheet__tag::before {
   width: 7px;
   height: 7px;
@@ -243,10 +250,11 @@
 
 :root .sheet__note::before {
   border-radius: 0;
-  background: var(--brilliant);
+  background: var(--ink-blue);
 }
 
-/* A moment is written in the margin: red pen for a mistake, navy for the rest. */
+/* A moment is written in the margin: red pen for a
+   mistake, its own colour for a move worth celebrating, navy for the rest. */
 :root .sheet__moment {
   --moment-bg: var(--surface-2);
   position: relative;
@@ -269,6 +277,24 @@
 :root .sheet__moment[data-tone='mistake']::before,
 :root .sheet__moment[data-tone='inaccuracy']::before {
   background: var(--ink-red);
+}
+
+:root .sheet__moment[data-tone='brilliant'] {
+  --moment-ink: var(--class-brilliant);
+}
+
+:root .sheet__moment[data-tone='great'] {
+  --moment-ink: var(--class-great);
+}
+
+:root .sheet__moment[data-tone='brilliant']::before,
+:root .sheet__moment[data-tone='great']::before {
+  background: var(--moment-ink);
+}
+
+:root .sheet__moment[data-tone='brilliant'] .sheet__verdict,
+:root .sheet__moment[data-tone='great'] .sheet__verdict {
+  color: var(--moment-ink);
 }
 
 :root .sheet__moment-mv {
@@ -342,7 +368,7 @@
 }
 
 :root .hcard--live {
-  border-top-color: var(--brilliant);
+  border-top-color: var(--ink-blue);
 }
 
 :root .hcard__lamp {

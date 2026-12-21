@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { MOVE_CLASS_META } from '../../analysis/types';
+import { MOVE_MARK_META } from '../../analysis/types';
+import { MoveClassGlyph } from '../MoveBadge';
 import { momentMoveLabel, type ReviewMoment } from './reviewMomentsModel';
 
 const KIND_WORD: Record<ReviewMoment['kind'], string | null> = {
@@ -26,7 +27,7 @@ interface ReviewMomentsProps {
 }
 
 function classWord(row: ReviewMoment): string {
-  if (row.moveClass) return MOVE_CLASS_META[row.moveClass].label;
+  if (row.moveClass) return MOVE_MARK_META[row.moveClass].label;
   return KIND_WORD[row.kind] ?? 'Move';
 }
 
@@ -91,6 +92,7 @@ export function ReviewMoments({
                 <span className="rmoments__no">{momentMoveLabel(row.moveNumber, row.color)}</span>
                 <span className="rmoments__san">{row.san}</span>
                 <span className="rmoments__tag" data-tone={tone}>
+                  {row.moveClass && <MoveClassGlyph moveClass={row.moveClass} size={13} />}
                   {classWord(row)}
                 </span>
                 <span className="rmoments__reason">

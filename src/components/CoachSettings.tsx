@@ -1,5 +1,5 @@
 import type { UseGeminiStatusResult } from '../ai/useGeminiStatus';
-import type { MoveClass } from '../analysis/types';
+import { MOVE_CLASSES, MOVE_MARK_META, type MoveClass } from '../analysis/types';
 import {
   ANALYSIS_DEPTH_MAX,
   ANALYSIS_DEPTH_MIN,
@@ -34,15 +34,6 @@ import {
 import { SoundVolumeRow } from './settings/SoundVolumeRow';
 import { PieceSetPicker, SchemePicker } from './settings/LookPickers';
 import { PieceCredits } from './settings/PieceCredits';
-
-const RANK_SOUND_ITEMS: { rank: MoveClass; label: string }[] = [
-  { rank: 'great', label: 'Great' },
-  { rank: 'best', label: 'Best' },
-  { rank: 'good', label: 'Good' },
-  { rank: 'inaccuracy', label: 'Inaccuracy' },
-  { rank: 'mistake', label: 'Mistake' },
-  { rank: 'blunder', label: 'Blunder' },
-];
 
 interface CoachSettingsProps {
   settings: CoachSettingsType;
@@ -276,7 +267,8 @@ export function CoachSettings({
               }`}
               aria-label="Individual move-rank sound toggles"
             >
-              {RANK_SOUND_ITEMS.map(({ rank, label }) => {
+              {MOVE_CLASSES.map((rank) => {
+                const { label } = MOVE_MARK_META[rank];
                 const checked = soundSettings.ranks[rank];
                 return (
                   <button

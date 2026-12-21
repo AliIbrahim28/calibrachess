@@ -1678,7 +1678,7 @@
 
 .rank-sound-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
   gap: 5px;
   padding-top: 2px;
 }
@@ -1979,10 +1979,8 @@
   white-space: nowrap;
 }
 
-.move-list__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+.move-list__mark {
+  display: flex;
   flex-shrink: 0;
 }
 

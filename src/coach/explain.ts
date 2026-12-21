@@ -63,8 +63,10 @@ export function describeEvalPlain(evalCp: number, mate: number | null): string {
 }
 
 export function getPraiseMessage(moveClass: MoveClass): string {
+  if (moveClass === 'brilliant') return 'Brilliant!';
   if (moveClass === 'great') return 'Great find!';
   if (moveClass === 'best') return 'Best move!';
+  if (moveClass === 'excellent') return 'Excellent!';
   return 'Solid move';
 }
 

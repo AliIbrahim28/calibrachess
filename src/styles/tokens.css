@@ -70,12 +70,16 @@
   --shadow-color: rgba(20, 33, 61, 0.18);
 
   --best: #1d6b4c;
-  --good: #1d6b4c;
+  --good: #55701a;
   --book: #586683;
   --inaccuracy: #8a5a00;
   --mistake: #b4480f;
   --blunder: #b81f34;
-  --brilliant: #1f4fb8;
+  --brilliant: #6b3fc4;
+  --great: #1f4fb8;
+  --excellent: #0b6b80;
+  /* The second pen: focus, live markers, hints. Never a rating. */
+  --ink-blue: #1f4fb8;
 
   --arrow-blue: rgba(31, 79, 184, 0.82);
   --arrow-red: rgba(200, 36, 58, 0.85);
@@ -145,12 +149,15 @@
   --shadow-color: rgba(2, 4, 10, 0.6);
 
   --best: #8fd9b0;
-  --good: #8fd9b0;
+  --good: #c5d886;
   --book: #8f9cb8;
   --inaccuracy: #f0c873;
   --mistake: #ffa877;
   --blunder: #ff7a8d;
-  --brilliant: #a5c0ff;
+  --brilliant: #cbaeff;
+  --great: #8fb4ff;
+  --excellent: #74d0df;
+  --ink-blue: #a5c0ff;
 
   --arrow-blue: rgba(28, 62, 150, 0.88);
   --arrow-red: rgba(196, 30, 54, 0.88);
@@ -204,10 +211,12 @@
   --accent-hover: color-mix(in srgb, var(--accent-ink) 85%, var(--surface));
   --accent-subtle: color-mix(in srgb, var(--accent-ink) 10%, transparent);
   --accent-border: color-mix(in srgb, var(--accent-ink) 40%, transparent);
-  --focus-ring: var(--brilliant);
+  --focus-ring: var(--ink-blue);
 
-  --class-great: var(--brilliant);
+  --class-brilliant: var(--brilliant);
+  --class-great: var(--great);
   --class-best: var(--best);
+  --class-excellent: var(--excellent);
   --class-good: var(--good);
   --class-book: var(--book);
   --class-inaccuracy: var(--inaccuracy);
@@ -215,15 +224,21 @@
   --class-blunder: var(--blunder);
   /* Marks on the board and in lists. Good moves are a light wash, so a
      mistake is what stands out. */
-  --class-great-bg: color-mix(in srgb, var(--brilliant) 24%, transparent);
+  --class-brilliant-bg: color-mix(in srgb, var(--brilliant) 28%, transparent);
+  --class-great-bg: color-mix(in srgb, var(--great) 24%, transparent);
   --class-best-bg: color-mix(in srgb, var(--best) 18%, transparent);
+  --class-excellent-bg: color-mix(in srgb, var(--excellent) 18%, transparent);
   --class-good-bg: color-mix(in srgb, var(--good) 18%, transparent);
+  --class-book-bg: color-mix(in srgb, var(--book) 18%, transparent);
   --class-inaccuracy-bg: color-mix(in srgb, var(--inaccuracy) 34%, transparent);
   --class-mistake-bg: color-mix(in srgb, var(--mistake) 36%, transparent);
   --class-blunder-bg: color-mix(in srgb, var(--blunder) 40%, transparent);
-  --class-great-tint: color-mix(in srgb, var(--brilliant) 13%, transparent);
+  --class-brilliant-tint: color-mix(in srgb, var(--brilliant) 13%, transparent);
+  --class-great-tint: color-mix(in srgb, var(--great) 13%, transparent);
   --class-best-tint: color-mix(in srgb, var(--best) 13%, transparent);
+  --class-excellent-tint: color-mix(in srgb, var(--excellent) 13%, transparent);
   --class-good-tint: color-mix(in srgb, var(--good) 13%, transparent);
+  --class-book-tint: color-mix(in srgb, var(--book) 13%, transparent);
   --class-inaccuracy-tint: color-mix(in srgb, var(--inaccuracy) 14%, transparent);
   --class-mistake-tint: color-mix(in srgb, var(--mistake) 15%, transparent);
   --class-blunder-tint: color-mix(in srgb, var(--blunder) 15%, transparent);
@@ -234,9 +249,9 @@
   --warn: var(--inaccuracy);
   --warn-tint: color-mix(in srgb, var(--inaccuracy) 13%, transparent);
   --warn-border: color-mix(in srgb, var(--inaccuracy) 45%, transparent);
-  --info: var(--brilliant);
-  --info-tint: color-mix(in srgb, var(--brilliant) 13%, transparent);
-  --info-border: color-mix(in srgb, var(--brilliant) 42%, transparent);
+  --info: var(--ink-blue);
+  --info-tint: color-mix(in srgb, var(--ink-blue) 13%, transparent);
+  --info-border: color-mix(in srgb, var(--ink-blue) 42%, transparent);
   --success: var(--best);
   --success-tint: color-mix(in srgb, var(--best) 13%, transparent);
   --success-border: color-mix(in srgb, var(--best) 42%, transparent);

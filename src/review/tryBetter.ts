@@ -1,6 +1,6 @@
 import { Chess, type Square } from 'chess.js';
 import { classifyMove } from '../analysis/classify';
-import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { isGoodOrBetter, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import {
   buildBestMoveAdvice,
   buildWarningExplanation,
@@ -108,9 +108,7 @@ export function judgeTryBetterAttempt(params: {
 
   if (
     classified &&
-    (classified.class === 'best' ||
-      classified.class === 'great' ||
-      classified.class === 'good')
+    isGoodOrBetter(classified.class)
   ) {
     const matchedEngineTop =
       attemptUci.toLowerCase() === record.bestMoveUci.toLowerCase();

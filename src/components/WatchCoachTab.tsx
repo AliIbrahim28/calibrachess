@@ -1,5 +1,6 @@
 import {
-  MOVE_CLASS_META,
+  MOVE_MARK_META,
+  markFor,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
 import { formatEvalNumber } from '../coach/explain';
@@ -40,6 +41,8 @@ interface WatchCoachTabProps {
   onReplayCommentary: () => void;
   activeMove: GameMove | null;
   activeRecord: ClassifiedMoveRecord | null;
+  /** Known opening moves at the start of the match; they read "Book". */
+  bookPlies: number;
   isActiveAnalyzing: boolean;
   isLive: boolean;
   displayedFen: string;
@@ -86,6 +89,7 @@ export function WatchCoachTab({
   onReplayCommentary,
   activeMove,
   activeRecord,
+  bookPlies,
   isActiveAnalyzing,
   isLive,
   displayedFen,
@@ -180,7 +184,8 @@ export function WatchCoachTab({
       ? 'White'
       : 'Black'
     : null;
-  const meta = activeRecord ? MOVE_CLASS_META[activeRecord.class] : null;
+  const mark = activeRecord ? markFor(activeRecord, bookPlies) : null;
+  const meta = mark ? MOVE_MARK_META[mark] : null;
   const finalEvalStr = formatEvalNumber(
     liveEvaluationWhite.cp ?? 0,
     liveEvaluationWhite.mate,
@@ -263,23 +268,23 @@ export function WatchCoachTab({
       <section
         className="watch-last-move-card"
         aria-label="Last move classification"
-        data-move-class={activeRecord?.class ?? ''}
+        data-move-class={mark ?? ''}
       >
         <div className="watch-last-move-card__head">
           <h3 className="watch-last-move-card__title">
             {isLive ? 'Last move' : 'Selected move'}
           </h3>
           <div className="watch-last-move-card__badge-slot">
-            {activeRecord && meta ? (
+            {mark && meta ? (
               <span
                 className="analysis-chip"
                 style={{
-                  color: `var(--class-${activeRecord.class})`,
-                  borderColor: `var(--class-${activeRecord.class})`,
-                  backgroundColor: `var(--class-${activeRecord.class}-tint)`,
+                  color: `var(--class-${mark})`,
+                  borderColor: `var(--class-${mark})`,
+                  backgroundColor: `var(--class-${mark}-tint)`,
                 }}
               >
-                <MoveClassGlyph moveClass={activeRecord.class} size={11} />
+                <MoveClassGlyph moveClass={mark} size={11} />
                 <span>{meta.label}</span>
               </span>
             ) : activeMove && isActiveAnalyzing ? (

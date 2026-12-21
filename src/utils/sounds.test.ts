@@ -10,6 +10,8 @@ import {
 const ALL_ON: SoundSettings = {
   ...DEFAULT_SOUND_SETTINGS,
   ranks: {
+    brilliant: true,
+    excellent: true,
     great: true,
     best: true,
     good: true,

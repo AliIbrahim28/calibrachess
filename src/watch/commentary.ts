@@ -8,7 +8,7 @@ import type {
 import { validateMoveExplanationResponse } from '../ai/validate';
 import { scoreToCp, uciPvToSan, winPct } from '../analysis/classify';
 import {
-  MOVE_CLASS_META,
+  MOVE_MARK_META,
   type MoveClass,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
@@ -104,6 +104,7 @@ export function saveWatchCommentarySettings(
 
 export type KeyMomentReason =
   | 'only-move'
+  | 'sacrifice'
   | 'error'
   | 'missed-opportunity'
   | 'major-capture'
@@ -136,7 +137,9 @@ export function detectKeyMoment(
   const reasons: KeyMomentReason[] = [];
 
   // 1. Great or Best finds that are only-moves
-  if (record.class === 'great' || record.class === 'best') {
+  if (record.class === 'brilliant') {
+    reasons.push('sacrifice');
+  } else if (record.class === 'great' || record.class === 'best') {
     const first = record.topLines[0];
     const second = record.topLines[1];
     if (first && second) {
@@ -360,7 +363,7 @@ export function buildWatchMoveCommentary(
     customName: botName,
     mode: sayNamesMode,
   });
-  const meta = MOVE_CLASS_META[record.class];
+  const meta = MOVE_MARK_META[record.class];
   const whatItDoes = describeWhatMoveDoes(move, record);
   const opponentReplySan = getOpponentReplySan(record);
   const isError =
@@ -474,8 +477,11 @@ export function buildWatchMoveCommentary(
         ? ' as the game leaves the opening'
         : '';
 
+    const gift = record.sacrificed ? PIECE_NAMES[record.sacrificed] : null;
     if (style === 'simple') {
-      if (includeName && actorName && keyInfo.reasons.includes('only-move')) {
+      if (gift) {
+        sentences.push(`${move.san} gives up a ${gift}, and it works.`);
+      } else if (includeName && actorName && keyInfo.reasons.includes('only-move')) {
         sentences.push(
           `${actorName} finds ${move.san}, which ${whatItDoes}${phaseNote}.`,
         );
@@ -492,6 +498,8 @@ export function buildWatchMoveCommentary(
       }
       if (punishResult) {
         sentences.push(punishResult.sentence);
+      } else if (gift) {
+        sentences.push(`It gives up a ${gift}, and it works.`);
       } else if (keyInfo.reasons.includes('only-move')) {
         sentences.push(
           `This was the only strong move, holding the evaluation at ${formatEvalNumber(record.evalAfterCp, record.mateAfter)}.`,
@@ -576,7 +584,7 @@ export function buildWhyThisMoveLesson(params: {
     });
 
   const classColor = classToLessonColor(record.class);
-  const meta = MOVE_CLASS_META[record.class];
+  const meta = MOVE_MARK_META[record.class];
   const steps: LessonStep[] = [];
 
   const isError =
@@ -814,7 +822,7 @@ export async function requestWatchGeminiCommentary(params: {
     '',
     'Facts:',
     ...(actorName ? [`- Player: ${actorName}`] : ['- Do not use player names.']),
-    `- Played move: ${record.san} (${MOVE_CLASS_META[record.class].label})`,
+    `- Played move: ${record.san} (${MOVE_MARK_META[record.class].label})`,
     `- Best move: ${record.bestMoveSan}`,
     ...(opponentReplySan
       ? [`- Opponent best reply: ${opponentReplySan}`]

@@ -44,9 +44,12 @@ describe('sound settings migration (v1 -> v2)', () => {
     expect(migrated).toBe(true);
     expect(settings.moveAndCapture).toBe(false);
     expect(settings.gameOver).toBe(false);
+    // Brilliant and Excellent came later: they follow Great and Best.
     expect(settings.ranks).toEqual({
+      brilliant: true,
       great: true,
       best: false,
+      excellent: false,
       good: false,
       inaccuracy: false,
       mistake: false,
@@ -54,6 +57,17 @@ describe('sound settings migration (v1 -> v2)', () => {
     });
     expect(settings.volume).toBe(0.6);
     expect(settings.muted).toBe(false);
+  });
+
+  it('gives ratings added later the choice made for their neighbour', () => {
+    const { brilliant: _b, excellent: _e, ...older } = DEFAULT_SOUND_SETTINGS.ranks;
+    const load = (ranks: object) =>
+      parseSoundSettings(JSON.stringify({ version: SOUND_SETTINGS_VERSION, ranks })).settings.ranks;
+    expect(load({ ...older, great: false, best: true })).toMatchObject({
+      brilliant: false,
+      excellent: true,
+    });
+    expect(load({ ...older, great: false, brilliant: true }).brilliant).toBe(true);
   });
 
   it('reads a v2 save as is, including chimes the player turned back on', () => {

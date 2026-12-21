@@ -1,5 +1,5 @@
 import { scoreToCp, uciPvToSan } from '../analysis/classify';
-import type { MoveRecord } from '../analysis/types';
+import { isStandout, type MoveRecord } from '../analysis/types';
 import { PATTERN_LABELS } from '../coach/patterns';
 import { detectGamePhase } from '../coach/strategy';
 import type {
@@ -48,7 +48,7 @@ export function isEligibleForGeminiMoveExplanation(record: MoveRecord): boolean 
     record.class === 'inaccuracy' ||
     record.class === 'mistake' ||
     record.class === 'blunder' ||
-    record.class === 'great' ||
+    isStandout(record.class) ||
     record.flags.missedOpportunity
   );
 }
@@ -87,7 +87,7 @@ function buildWarningPromptData(params: ExplainMoveParams): MovePromptData {
   const { record, opponentReplySan, opponentReplyTargetSquare, pattern, style } =
     params;
   const variant =
-    record.class === 'great' && !record.flags.missedOpportunity
+    isStandout(record.class) && !record.flags.missedOpportunity
       ? 'praise'
       : 'mistake';
 

@@ -4,14 +4,7 @@ export type BoardSoundEvent = 'move' | 'capture' | 'castle';
 export type GameEventSound = 'check' | 'win' | 'loss' | 'draw';
 export type AnySoundEvent = BoardSoundEvent | GameEventSound | MoveClass;
 
-export interface RankSoundSettings {
-  great: boolean;
-  best: boolean;
-  good: boolean;
-  inaccuracy: boolean;
-  mistake: boolean;
-  blunder: boolean;
-}
+export type RankSoundSettings = Record<MoveClass, boolean>;
 
 export interface SoundSettings {
   moveAndCapture: boolean;
@@ -30,10 +23,12 @@ export const DEFAULT_SOUND_SETTINGS: SoundSettings = {
   check: true,
   gameOver: true,
   moveRanks: true,
-  // Chimes only for coach moments: brilliant, mistake, blunder.
+  // Chimes only for coach moments: brilliant, great, mistake, blunder.
   ranks: {
+    brilliant: true,
     great: true,
     best: false,
+    excellent: false,
     good: false,
     inaccuracy: false,
     mistake: true,
@@ -426,6 +421,20 @@ function synthesizeEvent(ctx: AudioContext, event: AnySoundEvent): void {
       });
       return;
 
+    case 'brilliant':
+      // The great chime, taken up to a held high note
+      [783.99, 987.77, 1174.66, 1567.98].forEach((freq, i) => {
+        playTone(ctx, {
+          type: i === 3 ? 'triangle' : 'sine',
+          freq,
+          startAt: now + i * 0.07,
+          duration: i === 3 ? 0.42 : 0.14,
+          gain: 0.1,
+          attack: 0.006,
+        });
+      });
+      return;
+
     case 'great':
       // Bright sparkling three-note ascending chime
       playTone(ctx, {
@@ -455,6 +464,7 @@ function synthesizeEvent(ctx: AudioContext, event: AnySoundEvent): void {
       return;
 
     case 'best':
+    case 'excellent':
       // Bright, crisp two-note ascending chime
       playTone(ctx, {
         type: 'sine',

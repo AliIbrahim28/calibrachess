@@ -13,7 +13,7 @@ import {
   type ChessboardOptions,
   type SquareRenderer,
 } from 'react-chessboard';
-import type { MoveClass } from '../analysis/types';
+import type { MoveMark } from '../analysis/types';
 import type { LessonStep } from '../coach/lessons';
 import type { BoardOrientation, LastMove, LegalTarget } from '../game/types';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
@@ -32,7 +32,7 @@ interface BoardProps {
   selectedSquare: Square | null;
   legalTargets: LegalTarget[];
   badgeSquare: Square | null;
-  badgeClass: MoveClass | null;
+  badgeClass: MoveMark | null;
   arrows: Arrow[];
   hintFromSquare: Square | null;
   /** Arrows, highlights and ghost pieces for the active coach lesson step (coach text is never drawn on the board). */

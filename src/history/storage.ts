@@ -1,5 +1,5 @@
 import { Chess, type Color } from 'chess.js';
-import type { MoveRecord } from '../analysis/types';
+import { withCurrentRating, type MoveRecord } from '../analysis/types';
 import { formatApproxRating } from '../engine/strength';
 import { savedBotRating } from '../game/opponentRating';
 import type { GameOutcome } from '../game/types';
@@ -286,15 +286,17 @@ function extractSansFromPgn(pgn: string): string[] {
 
 function sanitizeMoveRecords(raw: unknown): MoveRecord[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is MoveRecord =>
-      Boolean(item) &&
-      typeof item === 'object' &&
-      typeof (item as MoveRecord).ply === 'number' &&
-      typeof (item as MoveRecord).san === 'string' &&
-      typeof (item as MoveRecord).fenBefore === 'string' &&
-      typeof (item as MoveRecord).class === 'string',
-  );
+  return raw
+    .filter(
+      (item): item is MoveRecord =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as MoveRecord).ply === 'number' &&
+        typeof (item as MoveRecord).san === 'string' &&
+        typeof (item as MoveRecord).fenBefore === 'string' &&
+        typeof (item as MoveRecord).class === 'string',
+    )
+    .map(withCurrentRating);
 }
 
 /**

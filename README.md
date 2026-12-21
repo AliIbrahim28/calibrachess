@@ -8,7 +8,7 @@ A local, browser-first chess coaching app built with **React**, **Vite**, **Type
 
 - **Stage 1 — Interactive Chessboard**: Legal drag-and-drop and click-to-move, legal square highlights, last-move highlights, promotion picker, full game-over detection (checkmate, stalemate, threefold repetition, insufficient material, 50-move rule), two-column SAN move history with `Back to live`, arrow-key navigation, Undo, Flip Board, and captured pieces.
 - **Stage 2 — Stockfish Opponent & Eval Bar**: Two isolated single-threaded WASM Stockfish Web Workers (one opponent configurable from Skill Level 0 to 20, one full-strength analysis engine) and a real-time evaluation bar.
-- **Stage 3 — Move Classification**: Classifies every player move using full-strength Stockfish MultiPV (`Great`, `Best`, `Good`, `Inaccuracy`, `Mistake`, `Blunder`) with corner badges, color-coded move history dots, expandable last-move analysis strip, and optional debug metrics.
+- **Stage 3 — Move Classification**: Classifies every player move using full-strength Stockfish MultiPV (`Brilliant`, `Great`, `Best`, `Excellent`, `Good`, `Inaccuracy`, `Mistake`, `Blunder`, plus `Book` for known openings) with corner badges, icons in the move list, expandable last-move analysis strip, and optional debug metrics.
 - **Stage 4 & 4B — Live Coach, Voice & Board Lessons**: Pre-move opponent threat detection, progressive `"Ask first"` / `"Always show"` best-move reveal with line preview, post-move warnings with Take Back / 3-step Hints / Continue, strategy plans by phase, animated board arrows, translucent cloud thought-bubbles, Web Speech narration, and replayable transcript.
 - **Audio & End-of-Game Polish**: Zero-dependency Web Audio API synthesized sounds for moves, captures, checks, game outcomes, and every move classification rank, individual persisted switches in Settings, and a flat end-of-game overlay.
 - **Stage 6 — Optional Gemini Explanations**: Structured engine-fact prompts, strict response validator (rejects invented moves, inaccurate evaluations, or malformed JSON), 60-second rate-limit cooldown, in-memory + `localStorage` explanation cache (max 500 entries), 2-second voice wait with template fallback, and post-game Review Summary + `"Explain all mistakes"` batch queue.
@@ -93,7 +93,7 @@ Chess Coach works 100% offline with built-in explanations and requires no API ke
 
 - **Live Coach Mode**: Toggle **Coach ON** in the header. On your turn, the Coach checks for opponent threats, shows strategic plans, and keeps the best move hidden in `"Ask first"` mode until you click **Show best move**. If you play an inaccuracy, mistake, or blunder matching your threshold, the Coach pauses Stockfish and walks you through what went wrong with Take Back (`Z`), progressive hints (`H`), or Continue (`Enter`).
 - **Review Mode**: After a game ends (or when you click any saved game in **History**), click moves in the **Moves** panel (or use `←` / `→`) to inspect move-by-move details, view the **Game Summary**, or click **Explain all mistakes**.
-- **Practice My Mistakes**: Open **Stats → Practice my mistakes** to drill up to 20 of your worst blunder/mistake positions one by one. Finding a `Best` or `Good` move marks the position solved and moves it to the bottom of your queue.
+- **Practice My Mistakes**: Open **Stats → Practice my mistakes** to drill up to 20 of your worst blunder/mistake positions one by one. Finding a move rated `Good` or better marks the position solved and moves it to the bottom of your queue.
 
 ---
 

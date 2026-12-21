@@ -23,7 +23,7 @@ Never copy another chess site's logo, pieces, icons, colours or wording.
 
 ## Design rules
 1. The board is the one crafted object; everything else is quieter.
-2. **Red belongs to the coach.** Mistakes, blunders, lost points and dangerous buttons are red. Focus rings, switches, live markers, eval bars and selected things are not: use navy ink (`--text`, `--ivory`) or blue ink (`--brilliant`).
+2. **Red belongs to the coach.** Mistakes, blunders, lost points and dangerous buttons are red. Focus rings, switches, live markers, eval bars and selected things are not: use navy ink (`--text`, `--ivory`) or blue ink (`--ink-blue`).
 3. Paper is nearly square (2px); keys own 3px. Always `--radius-*`, never a number.
 4. Shadows are a hard offset or nothing. Never a soft grey card shadow.
 5. Separate by space and rules before boxes.
@@ -40,7 +40,7 @@ Avoid: graphite + amber, purple gradients, glassmorphism, emoji icons, the same 
 - Core: `--bg`, `--surface`, `--surface-2`, `--line`, `--rule`, `--text`, `--text-2`, `--muted`.
 - Keys: `--key`, `--key-edge`, `--key-ink`, `--key-hover`, `--key-depth`; primary key `--ivory`, `--ivory-edge`, `--ivory-ink`, `--ivory-hover` (an old name: it is navy on paper and near-white at night).
 - Board: `--board-light`, `--board-dark`, `--board-coord-light`, `--board-coord-dark`, `--board-case` (box-shadow rings), `--case-reach`, `--sq-*` highlights, `--arrow-*`.
-- Classification: `--best`, `--good`, `--book`, `--inaccuracy`, `--mistake`, `--blunder`, `--brilliant`, plus `--class-*`, `--class-*-bg` and `--class-*-tint`. Components build those three names at runtime, so a text search won't find every use.
+- Ratings: `--brilliant`, `--great`, `--best`, `--excellent`, `--good`, `--book`, `--inaccuracy`, `--mistake`, `--blunder`, plus `--class-*`, `--class-*-bg` and `--class-*-tint`. Components build those three names at runtime, so a text search won't find every use. `--ink-blue` is the second pen (focus, live markers, hints), never a rating.
 - Older names (`--bg-surface`, `--text-primary`, `--accent`, …) are aliases; use the new names in new code.
 
 ## Fonts
@@ -76,14 +76,15 @@ Avoid: graphite + amber, purple gradients, glassmorphism, emoji icons, the same 
 - Eval bar: white and black by default (green and red is a choice in Settings). 12px track beside the board (`STILL_BOARD_LAYOUT.evalBarPx` 34 includes the gap), no label on desktop; phone shows the LCD chip.
 - Captured pieces are grouped by type with a count; at night they get a thin light edge so black pieces stay visible.
 - Arrows: played moves are solid dark ink with a light outline and a "You played …" chip; coach suggestions are dashed blue with a ghost piece and a "Coach suggests …" chip; threats are dashed red. Shape, not colour alone, tells them apart. Overlapping arrows are offset side by side.
-- Classification is always **word + dot** (for example "● Mistake"), never colour alone.
+- Nine ratings, best first: Brilliant `!!`, Great `!`, Best (star), Excellent (double tick), Good (tick), Book (open book), Inaccuracy `?!`, Mistake `?`, Blunder `??`. Names, order and one-line meanings live in `MOVE_MARK_META` (`src/analysis/types.ts`), the drawings in `MoveClassGlyph`. Always show the icon, with the word where there is room, never colour alone.
+- Brilliant means a real sacrifice that works (`src/analysis/sacrifice.ts`), so it stays rare. Great skips easy recaptures and mate in one. Book is only a label: the rating underneath is kept, and a book move that goes wrong shows its rating.
 
 ## Coach text never goes on the board
 - No coach text, speech bubbles or explanations over the board. The board only carries arrows, square highlights, ghost pieces, short arrow chips and the class badge.
 - All coach text goes to the feed in the panel.
 
 ## Feed rules (Play scoresheet, Puzzle feed, Review moments)
-- Play: a scoresheet of full-move rows (move number, White, Black, class word + dot, eval). Book moves are grouped into one row with the opening name. The latest notable move opens as a big moment: kicker (`10. d4 · Mistake` + LCD eval change), a display-font verdict, a plain why, "Better was …", and keys (Take back, Show the line, Keep playing).
+- Play: a scoresheet of full-move rows (move number, White, Black, rating icon + word, eval). Book moves are grouped into one row with the opening name. The latest notable move opens as a big moment: kicker (`10. d4 · Mistake` + LCD eval change), a display-font verdict, a plain why, "Better was …", and keys (Take back, Show the line, Keep playing).
 - A new move's remark appears at once as "thinking" (typing dots) and is updated in place when classified (same key): no flicker, no duplicate, no layout jump. A taken-back move's row disappears with it.
 - One plan tip per game phase; an opponent slip is shown after the player's next move.
 - Puzzle feed: progress notes replace each other, identical consecutive rows are dropped, hints are "Hint n/3", the newest wrong/solved/failed shows as a big moment, max 20 rows, reset per puzzle.

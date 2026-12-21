@@ -1,10 +1,15 @@
 import type { Color, Square } from 'chess.js';
 import {
-  MOVE_CLASS_META,
+  MOVE_MARK_META,
+  isGoodOrBetter,
+  isStandout,
+  markFor,
   type MoveClass,
+  type MoveMark,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../../analysis/types';
 import { formatEvalNumber } from '../../coach/explain';
+import { PIECE_NAMES } from '../../coach/patterns';
 import { matchOpeningBook } from '../../history/openings';
 import {
   findLessonMoveId,
@@ -48,7 +53,7 @@ export interface PlanNote {
 }
 
 export type RemarkStatus = 'thinking' | 'ready' | 'unclassified';
-export type RemarkTone = MoveClass | 'book';
+export type RemarkTone = MoveMark;
 
 export interface SheetRemark {
   status: RemarkStatus;
@@ -119,18 +124,8 @@ export const OPPONENT_SLIP_CP = 150;
 export const OPPONENT_SLIP_MAX_BEFORE_CP = 300;
 const EVAL_CLAMP_CP = 1500;
 
-const MOMENT_CLASSES: ReadonlySet<MoveClass> = new Set([
-  'inaccuracy',
-  'mistake',
-  'blunder',
-  'great',
-]);
-const GOOD_OR_BETTER: ReadonlySet<MoveClass> = new Set(['great', 'best', 'good']);
-
 export function classWord(tone: RemarkTone): string {
-  if (tone === 'book') return 'Book';
-  if (tone === 'great') return 'Brilliant';
-  return MOVE_CLASS_META[tone].label;
+  return MOVE_MARK_META[tone].label;
 }
 
 function clampCp(cp: number): number {
@@ -139,8 +134,10 @@ function clampCp(cp: number): number {
 
 /** True when a Good-or-better move still lost 1.5+ pawns of eval (item 8 of the brief). */
 export function keptResultButDroppedMaterial(record: ClassifiedMoveRecord): boolean {
-  if (!GOOD_OR_BETTER.has(record.class)) return false;
+  if (!isGoodOrBetter(record.class)) return false;
   if (record.mateBefore !== null || record.mateAfter !== null) return false;
+  // Giving it up was the point, or the engine would have played the same.
+  if (record.class === 'brilliant' || record.uci === record.bestMoveUci) return false;
   return record.evalBeforeCp - record.evalAfterCp >= DROPPED_MATERIAL_CP;
 }
 
@@ -151,7 +148,7 @@ export function shortReason(record: ClassifiedMoveRecord): string | null {
   // The hanging-piece flag is a static check. When the engine still rates
   // the move Good or better, the piece is not really lost (it is defended
   // tactically, or taking it loses), so the remark would contradict the tag.
-  if (record.flags.hungPiece && !GOOD_OR_BETTER.has(record.class)) {
+  if (record.flags.hungPiece && !isGoodOrBetter(record.class)) {
     return 'leaves a piece hanging';
   }
   if (keptResultButDroppedMaterial(record)) {
@@ -162,7 +159,7 @@ export function shortReason(record: ClassifiedMoveRecord): string | null {
 }
 
 export function isPlayerMoment(record: ClassifiedMoveRecord): boolean {
-  return MOMENT_CLASSES.has(record.class);
+  return isStandout(record.class) || !isGoodOrBetter(record.class);
 }
 
 /**
@@ -194,6 +191,7 @@ function firstSentences(text: string, count: number): string {
  * verdict is built here from the record (display only).
  */
 export function momentVerdict(record: ClassifiedMoveRecord): string {
+  if (record.class === 'brilliant') return 'A real sacrifice, and it works.';
   if (record.class === 'great') return 'The one strong move.';
   if (record.flags.allowedMate) return 'That allows a forced mate.';
   if (record.flags.missedMate) return 'There was a mate here.';
@@ -212,19 +210,45 @@ export function momentVerdict(record: ClassifiedMoveRecord): string {
   return 'A small slip.';
 }
 
+/** The card of a brilliant or great move, until the player moves again. */
+export function newStandout(items: SheetItem[]): SheetMomentItem | null {
+  for (const item of [...items].reverse()) {
+    if (item.kind === 'moment' && item.side === 'player') {
+      return item.tone !== 'opponent' && isStandout(item.tone) ? item : null;
+    }
+    if (item.kind === 'row' && item.playerFeedId) return null;
+  }
+  return null;
+}
+
+/** What a brilliant move gave up and what the engine says it got. */
+function brilliantReason(record: ClassifiedMoveRecord): string {
+  const gift = record.sacrificed ? `your ${PIECE_NAMES[record.sacrificed]}` : 'material';
+  const cp = record.evalAfterCp;
+  let result = 'the game stays level';
+  if (record.mateAfter !== null && record.mateAfter > 0) {
+    result = 'it leads to checkmate';
+  } else if (cp >= 300) {
+    result = 'you are winning';
+  } else if (cp >= 50) {
+    result = 'you come out better';
+  }
+  return `You offered ${gift}, and ${result}.`;
+}
+
 function buildPlayerMoment(
   move: SheetMoveInput,
   record: ClassifiedMoveRecord,
   note: FeedNote | undefined,
 ): SheetMomentItem {
-  const isGreat = record.class === 'great';
-  let verdict: string;
+  const isGreat = isStandout(record.class);
+  const verdict = momentVerdict(record);
   let body: string | null;
-  if (isGreat) {
-    verdict = momentVerdict(record);
+  if (record.class === 'brilliant') {
+    body = brilliantReason(record);
+  } else if (isGreat) {
     body = note?.text ?? 'Only this move kept your edge.';
   } else {
-    verdict = momentVerdict(record);
     body = note?.detail ? firstSentences(note.detail, 2) : null;
   }
 
@@ -265,7 +289,7 @@ function buildOpponentMoment(
   previous: ClassifiedMoveRecord,
   next: ClassifiedMoveRecord,
 ): SheetMomentItem {
-  const kept = GOOD_OR_BETTER.has(next.class);
+  const kept = isGoodOrBetter(next.class);
   const body = kept
     ? `${opponentMove.san} gave you a chance, and ${next.san} took it.`
     : `${opponentMove.san} gave you a chance. ${next.san} let some of it go.`;
@@ -306,7 +330,7 @@ export function bookCutPly(
   moves: SheetMoveInput[],
   playerColor: Color,
   recordsByPly: Record<number, ClassifiedMoveRecord>,
-): { plies: number; opening: string | null } {
+): { plies: number; opening: string | null; known: number } {
   const { plies, name } = matchOpeningBook(moves.map((m) => m.san));
   let cut = Math.min(plies, moves.length);
   // A player book move the engine still flagged stays out of the group.
@@ -316,7 +340,7 @@ export function bookCutPly(
       move.color === playerColor &&
       record &&
       record.san === move.san &&
-      isPlayerMoment(record)
+      !isGoodOrBetter(record.class)
     ) {
       cut = move.ply - 1;
       break;
@@ -324,7 +348,7 @@ export function bookCutPly(
   }
   cut -= cut % 2;
   if (moves[0] && moves[0].color !== 'w') cut = 0;
-  return { plies: cut, opening: name };
+  return { plies: cut, opening: name, known: plies };
 }
 
 export function buildScoresheet({
@@ -375,7 +399,7 @@ export function buildScoresheet({
 
   const book = useBook
     ? bookCutPly(moves, playerColor, recordsByPly)
-    : { plies: 0, opening: null };
+    : { plies: 0, opening: null, known: 0 };
 
   const makeRemark = (move: SheetMoveInput): {
     remark: SheetRemark | null;
@@ -393,8 +417,8 @@ export function buildScoresheet({
       return {
         remark: {
           status: 'ready',
-          tone: record.class,
-          word: classWord(record.class),
+          tone: markFor(record, book.known),
+          word: classWord(markFor(record, book.known)),
           reason: shortReason(record),
         },
         evalText: formatEvalNumber(record.evalAfterCp, record.mateAfter),
@@ -521,7 +545,7 @@ export function buildScoresheet({
         ) {
           extras.push(buildOpponentMoment(opponentMove, previous, record));
         }
-        if (isPlayerMoment(record)) {
+        if (isPlayerMoment(record) && markFor(record, book.known) !== 'book') {
           extras.push(buildPlayerMoment(move, record, notes[feedId]));
         }
       }

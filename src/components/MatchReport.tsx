@@ -7,6 +7,7 @@ import type {
   WatchMatchReport,
 } from '../watch/report';
 import { BotComparison } from './BotComparison';
+import { MoveClassGlyph } from './MoveBadge';
 import { Icon } from './Icons';
 
 interface MatchReportProps {
@@ -326,10 +327,12 @@ export function MatchReport({
                   onClick={() => onWhyThisMove(km.ply)}
                 >
                   <span
-                    className="move-list__dot"
-                    style={{ backgroundColor: `var(--class-${km.moveClass})` }}
+                    className="move-list__mark"
+                    style={{ color: `var(--class-${km.moveClass})` }}
                     aria-hidden="true"
-                  />
+                  >
+                    <MoveClassGlyph moveClass={km.moveClass} size={13} />
+                  </span>
                   <span className="match-tour-item__label">{km.headline}</span>
                   <span className="match-tour-item__swing">
                     {km.swingWinPct}%

@@ -1,9 +1,9 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import type { AnalysisLine } from '../engine/types';
+import { isEasyCapture, sacrificedPiece } from './sacrifice';
 import type { MoveClass, MoveFlags, MoveRecord } from './types';
 
 export const MATE_CP = 10000;
-const DECIDED_CP_THRESHOLD = 800;
 const OPENING_LENIENCY_MOVES = 6;
 const HUNG_PIECE_MIN_VALUE = 3;
 const TACTICAL_CP_THRESHOLD = 150;
@@ -104,43 +104,20 @@ function isUciCapture(fen: string, uci: string): boolean {
   return getPieceValueCapturedByUci(fen, uci) > 0;
 }
 
-function isSacrificeKeepingAdvantage(
-  fenBefore: string,
-  uci: string,
-  linesAfter: AnalysisLine[],
-  evalAfterCp: number,
-): boolean {
-  if (evalAfterCp < 200 || uci.length < 4) {
-    return false;
-  }
+/** Top end of the scale, in win-chance points. */
+const GREAT_GAP = 15;
+const EXCELLENT_LOSS = 2;
+/** A brilliant move leaves you at least level... */
+const BRILLIANT_MIN_WIN_PCT = 48;
+/** ...in a game another move wasn't already winning for you. */
+const ALREADY_WINNING_PCT = 90;
+/** Dropping this much (pawns x100) is not "practically as good", even when still winning. */
+const EXCELLENT_MAX_CP_LOSS = 150;
 
-  try {
-    const chessBefore = new Chess(fenBefore);
-    const played = chessBefore.move({
-      from: uci.slice(0, 2) as Square,
-      to: uci.slice(2, 4) as Square,
-      promotion:
-        uci.length >= 5 ? (uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
-    });
-
-    const movedPieceVal = PIECE_VALUES[played.piece];
-    const capturedVal = played.captured ? PIECE_VALUES[played.captured] : 0;
-    const replyUci = linesAfter[0]?.move;
-    if (!replyUci || movedPieceVal <= capturedVal + 1) {
-      return false;
-    }
-
-    // Check if the opponent's best reply captures the piece we just moved (net material sacrifice)
-    const replyTarget = replyUci.slice(2, 4);
-    if (replyTarget === played.to) {
-      const lostVal = getPieceValueCapturedByUci(chessBefore.fen(), replyUci);
-      return lostVal - capturedVal >= 2;
-    }
-  } catch {
-    return false;
-  }
-
-  return false;
+/** Win chance of the best move other than the one played, or null when there was none. */
+function bestAlternativeWinPct(lines: AnalysisLine[], uci: string): number | null {
+  const other = lines.find((line) => line.move.toLowerCase() !== uci.toLowerCase());
+  return other ? winPct(scoreToCp(other, false)) : null;
 }
 
 export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
@@ -227,43 +204,38 @@ export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
     missedOpportunity,
   };
 
-  // Already completely decided positions skip classification -> "good".
-  const isDecidedPosition =
-    (evalBeforeCp > DECIDED_CP_THRESHOLD &&
-      evalAfterCp > DECIDED_CP_THRESHOLD) ||
-    (evalBeforeCp < -DECIDED_CP_THRESHOLD &&
-      evalAfterCp < -DECIDED_CP_THRESHOLD);
-
   let moveClass: MoveClass;
+  let sacrificed: PieceSymbol | null = null;
+
+  const alternative = bestAlternativeWinPct(linesBefore, uci);
+  const isNearTop = winPctLoss < EXCELLENT_LOSS && !missedMate;
+  if (
+    isNearTop &&
+    !allowedMate &&
+    winPctAfter >= BRILLIANT_MIN_WIN_PCT &&
+    alternative !== null &&
+    alternative < ALREADY_WINNING_PCT
+  ) {
+    sacrificed = sacrificedPiece(fenBefore, uci);
+  }
 
   // A missed mate is rated like any other move, by the win chance it cost.
   // The flag still puts "there was a mate here" next to it.
-  if (isDecidedPosition && !allowedMate) {
-    moveClass = 'good';
-  } else if (
-    allowedMate ||
-    winPctLoss >= 20 ||
-    (hungPiece && winPctLoss >= 10)
-  ) {
+  if (allowedMate || winPctLoss >= 20 || (hungPiece && winPctLoss >= 10)) {
     moveClass = 'blunder';
+  } else if (sacrificed) {
+    moveClass = 'brilliant';
   } else if (isTopMove) {
-    const secondLine = linesBefore[1];
-    const secondGapWinPct = secondLine
-      ? winPctBefore - winPct(scoreToCp(secondLine, false))
-      : 0;
-
-    if (secondGapWinPct >= 15) {
-      moveClass = 'great';
-    } else if (
-      secondGapWinPct >= 10 &&
-      isSacrificeKeepingAdvantage(fenBefore, uci, linesAfter, evalAfterCp)
-    ) {
-      moveClass = 'great';
-    } else {
-      moveClass = 'best';
-    }
-  } else if (winPctLoss < 2) {
-    moveClass = 'best';
+    // Taking back a piece or giving mate in one is often the only strong move,
+    // but nobody needs telling.
+    const isOnlyStrongMove =
+      alternative !== null &&
+      winPctBefore - alternative >= GREAT_GAP &&
+      !isCheckmateAfter &&
+      !isEasyCapture(fenBefore, uci);
+    moveClass = isOnlyStrongMove ? 'great' : 'best';
+  } else if (isNearTop && cpLoss < EXCELLENT_MAX_CP_LOSS) {
+    moveClass = 'excellent';
   } else if (winPctLoss < 5) {
     moveClass = 'good';
   } else if (winPctLoss < 10) {
@@ -306,5 +278,6 @@ export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
     opponentReplyUci: topAfter?.move ?? null,
     mateBefore,
     mateAfter,
+    ...(sacrificed ? { sacrificed } : {}),
   };
 }

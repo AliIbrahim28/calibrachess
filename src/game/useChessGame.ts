@@ -7,9 +7,10 @@ import {
   type PieceSymbol,
   type Square,
 } from 'chess.js';
-import type {
-  MoveClass,
-  MoveRecord as ClassifiedMoveRecord,
+import {
+  isGoodOrBetter,
+  type MoveClass,
+  type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
 import { useMoveAnalysis } from '../analysis/useMoveAnalysis';
 import { computeAverageAccuracy } from '../coach/explain';
@@ -920,10 +921,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     const currentPos = practiceSession.positions[practiceSession.index];
     if (!currentPos) return;
 
-    const isSolved =
-      record.class === 'great' ||
-      record.class === 'best' ||
-      record.class === 'good';
+    const isSolved = isGoodOrBetter(record.class);
 
     if (isSolved) {
       markPracticeSolved(currentPos.fen, record.san);

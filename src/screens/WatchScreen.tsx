@@ -18,7 +18,9 @@ import { LessonControls } from '../components/LessonControls';
 import { MoveList } from '../components/MoveList';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SidePanel, type SideTabDefinition } from '../components/SidePanel';
+import { markFor } from '../analysis/types';
 import { WatchCoachTab } from '../components/WatchCoachTab';
+import { bookPliesOf } from '../history/openings';
 import { BOT_RATING_MAX, formatApproxRating } from '../engine/strength';
 import {
   createSavedGameId,
@@ -299,6 +301,8 @@ export function WatchScreen({
     setIsInteractiveLesson(false);
     match.goToStart();
   }, [lesson, match]);
+
+  const bookPlies = useMemo(() => bookPliesOf(match.history), [match.history]);
 
   const handleGoToLive = useCallback(() => {
     lesson.skip();
@@ -721,6 +725,7 @@ export function WatchScreen({
             onReplayCommentary={handleReplayCommentary}
             activeMove={match.activeMove}
             activeRecord={match.activeRecord}
+            bookPlies={bookPlies}
             isActiveAnalyzing={match.isActiveAnalyzing}
             isLive={match.isLive}
             displayedFen={match.displayedFen}
@@ -876,6 +881,7 @@ export function WatchScreen({
       coachSettings,
       commentarySettings,
       gameHistory,
+      bookPlies,
       gemini,
       handleEndAndReview,
       handleRematchSwapped,
@@ -1025,7 +1031,7 @@ export function WatchScreen({
                 badgeClass={
                   lesson.currentStep
                     ? null
-                    : (match.boardBadgeRecord?.class ?? null)
+                    : match.boardBadgeRecord && markFor(match.boardBadgeRecord, bookPlies)
                 }
                 arrows={[]}
                 hintFromSquare={null}
@@ -1307,6 +1313,7 @@ export function WatchScreen({
             <MoveList
               movePairs={match.movePairs}
               moveRecordsByPly={match.moveRecordsByPly}
+              bookPlies={bookPlies}
               viewIndex={match.viewIndex}
               isLive={match.isLive}
               onSelectMove={handleSelectMove}

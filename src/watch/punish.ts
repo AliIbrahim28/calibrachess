@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { isStandout, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import { PIECE_NAMES, PIECE_VALUES } from '../coach/patterns';
 import type { MoveRecord as GameMove } from '../game/types';
 import { cleanCommentary } from '../voice/cleanCommentary';
@@ -64,8 +64,9 @@ export function detectPunishment(params: {
   const currentUci = `${currentMove.from}${currentMove.to}${currentMove.promotion ?? ''}`;
   const playedEngineBest =
     currentUci === currentRecord.bestMoveUci ||
+    isStandout(currentRecord.class) ||
     currentRecord.class === 'best' ||
-    currentRecord.class === 'great';
+    currentRecord.class === 'excellent';
   const capturedMaterial = Boolean(currentMove.captured);
   const capturedPieceName = currentMove.captured
     ? PIECE_NAMES[currentMove.captured]
