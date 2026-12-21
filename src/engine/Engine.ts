@@ -3,9 +3,9 @@ import type { AnalysisLine, AnalyzeOptions, EngineEvaluation } from './types';
 const DEFAULT_WORKER_URL = `${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.js`;
 const INIT_TIMEOUT_MS = 20000;
 /** How long past its own time limit a bot move may take before the worker counts as dead. */
-const MOVE_GRACE_MS = 8000;
+const MOVE_GRACE_MS = 5000;
 /** A healthy worker answers `stop` almost at once; this long without an answer means it is dead. */
-const STOP_GRACE_MS = 6000;
+const STOP_GRACE_MS = 4000;
 /** Restarts allowed per minute, so a worker that dies on every start can't loop forever. */
 const MAX_RESTARTS_PER_MINUTE = 3;
 
