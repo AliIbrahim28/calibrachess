@@ -10,12 +10,15 @@ const CACHE_PREFIX = 'calibrachess-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const NETWORK_WAIT_MS = 4000;
 
+/** Files here don't depend on who asks, whatever `Vary` header a host adds. */
+const ANY_VARIANT = { ignoreVary: true };
+
 /** Built files have their content hash in the name, so a copy never goes stale. */
 const isHashed = (path) => path.startsWith('/assets/');
 
 async function store(cache, path) {
   if (isHashed(path)) {
-    const copy = await caches.match(path);
+    const copy = await caches.match(path, ANY_VARIANT);
     if (copy) {
       await cache.put(path, copy);
       return;
@@ -57,7 +60,7 @@ self.addEventListener('activate', (event) => {
 
 /** The newest page from the network, or the saved one when that is slow or offline. */
 async function openPage(request) {
-  const saved = await caches.match('/index.html', { cacheName: CACHE_NAME });
+  const saved = await caches.match('/index.html', { ...ANY_VARIANT, cacheName: CACHE_NAME });
   const fresh = fetch(request);
   if (!saved) return fresh;
   const tooSlow = new Promise((resolve) => {
@@ -77,5 +80,5 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(openPage(request));
     return;
   }
-  event.respondWith(caches.match(request).then((saved) => saved || fetch(request)));
+  event.respondWith(caches.match(request, ANY_VARIANT).then((saved) => saved || fetch(request)));
 });
