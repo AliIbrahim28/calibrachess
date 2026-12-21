@@ -331,7 +331,10 @@ export function migrateHistoryPayload(raw: unknown): HistoryStorageSchema {
     seenIds.add(id);
 
     const pgn = typeof rec.pgn === 'string' ? rec.pgn : '';
-    const sans = extractSansFromPgn(pgn);
+    // Replaying a PGN is slow, and saves made by this app already have what
+    // it is read for, so it only happens for old or hand-edited entries.
+    let sans: string[] | null = null;
+    const readSans = () => (sans ??= extractSansFromPgn(pgn));
     const moveRecords = sanitizeMoveRecords(
       rec.moveRecords ?? rec.records ?? [],
     );
@@ -339,12 +342,12 @@ export function migrateHistoryPayload(raw: unknown): HistoryStorageSchema {
     const moveCount =
       typeof rec.moveCount === 'number' && rec.moveCount >= 0
         ? Math.round(rec.moveCount)
-        : Math.ceil(sans.length / 2);
+        : Math.ceil(readSans().length / 2);
 
     const opening =
       typeof rec.opening === 'string' && rec.opening.trim()
         ? rec.opening.trim()
-        : detectOpeningName(sans);
+        : detectOpeningName(readSans());
 
     const playerColor = normalizeColor(rec.playerColor ?? rec.color);
     const result = normalizeResult(rec.result);
@@ -465,6 +468,13 @@ export function migrateHistoryPayload(raw: unknown): HistoryStorageSchema {
   };
 }
 
+/**
+ * The last history read or written, kept so that the many places that ask for
+ * it don't each parse several megabytes. Matching on the stored text itself
+ * means another tab's change is always noticed.
+ */
+let lastHistory: { storageKey: string; raw: string; games: SavedGame[] } | null = null;
+
 export function loadSavedGames(
   storageKey: string = HISTORY_STORAGE_KEY,
 ): SavedGame[] {
@@ -472,6 +482,9 @@ export function loadSavedGames(
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (!raw) return [];
+    if (lastHistory?.storageKey === storageKey && lastHistory.raw === raw) {
+      return lastHistory.games;
+    }
     const parsed: unknown = JSON.parse(raw);
     const rawVersion =
       parsed && typeof parsed === 'object' && !Array.isArray(parsed)
@@ -479,14 +492,18 @@ export function loadSavedGames(
         : null;
     const migrated = migrateHistoryPayload(parsed);
 
+    let storedRaw = raw;
     // Persist upgraded schema silently if it was migrated from v1
     if (rawVersion !== HISTORY_SCHEMA_VERSION && migrated.games.length > 0) {
       try {
-        window.localStorage.setItem(storageKey, JSON.stringify(migrated));
+        const upgraded = JSON.stringify(migrated);
+        window.localStorage.setItem(storageKey, upgraded);
+        storedRaw = upgraded;
       } catch {
         // Ignore quota error on passive migration write
       }
     }
+    lastHistory = { storageKey, raw: storedRaw, games: migrated.games };
 
     return migrated.games;
   } catch {
@@ -514,7 +531,9 @@ export function persistSavedGames(
   };
 
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(payload));
+    const raw = JSON.stringify(payload);
+    window.localStorage.setItem(storageKey, raw);
+    lastHistory = { storageKey, raw, games: capped };
     return { saved: true, trimmedCount, quotaExceeded: false, errorMessage: null };
   } catch (err) {
     const isQuota =
