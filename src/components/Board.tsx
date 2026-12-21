@@ -188,11 +188,13 @@ export function Board({
     [arrows],
   );
 
+  // react-chessboard only applies its own `squareStyles` option when there is
+  // no custom renderer, so the highlights are drawn here.
   const squareRenderer = useMemo<SquareRenderer>(() => {
     return ({ square, children }) => {
       const isCapture = legalTargetMap.get(square);
       return (
-        <div className="board-sq-inner">
+        <div className="board-sq-inner" style={squareStyles[square]}>
           {children}
           {isCapture !== undefined && (
             <span
@@ -205,7 +207,7 @@ export function Board({
         </div>
       );
     };
-  }, [legalTargetMap]);
+  }, [legalTargetMap, squareStyles]);
 
   const options = useMemo<ChessboardOptions>(
     () => ({
@@ -213,7 +215,6 @@ export function Board({
       position: fen,
       pieces,
       boardOrientation,
-      squareStyles,
       arrows: themedArrows,
       allowDragging: isInteractive,
       allowDrawingArrows: false,
@@ -258,7 +259,6 @@ export function Board({
       pieces,
       prefersReducedMotion,
       squareRenderer,
-      squareStyles,
       themedArrows,
     ],
   );
