@@ -103,7 +103,7 @@ Chess Coach works 100% offline with built-in explanations and requires no API ke
 chess-coach/
 ├── public/
 │   ├── favicon.svg              # Original brass chess-knight SVG icon
-│   ├── sw.js                    # Offline service worker (app shell + Stockfish)
+├── offline/                     # Service worker and the build step that lists its files
 │   └── stockfish/               # Single-threaded Stockfish 19 lite WASM + JS
 ├── src/
 │   ├── ai/                      # Gemini client, prompts, safety validator, cache, status hook

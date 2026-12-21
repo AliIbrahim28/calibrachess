@@ -1,10 +1,11 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { offline } from './offline/plugin.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), offline()],
   test: {
     // Design stylesheets are read as text by a test that checks their scope.
     css: { include: [/design-[\w-]+\.css/] },
