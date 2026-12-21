@@ -3,6 +3,7 @@ import {
   COACH_SETTINGS_STORAGE_KEY,
   DEFAULT_COACH_SETTINGS,
   loadCoachSettings,
+  saveCoachSettings,
 } from './types';
 
 function installStorage(initial: Record<string, string>): void {
@@ -46,5 +47,24 @@ describe('coach settings migration (board speech bubble removed)', () => {
 
     installStorage({ [COACH_SETTINGS_STORAGE_KEY]: '{not json' });
     expect(loadCoachSettings()).toEqual(DEFAULT_COACH_SETTINGS);
+  });
+});
+
+describe('eval bar default (white and black)', () => {
+  const load = (saved: object) => {
+    installStorage({ [COACH_SETTINGS_STORAGE_KEY]: JSON.stringify(saved) });
+    return loadCoachSettings();
+  };
+
+  it('moves an older save to white and black once, keeping everything else', () => {
+    const settings = load({ evalBarStyle: 'green-red', style: 'detailed' });
+    expect(settings.evalBarStyle).toBe('white-black');
+    expect(settings.style).toBe('detailed');
+  });
+
+  it('keeps green and red for someone who picks it afterwards', () => {
+    installStorage({});
+    saveCoachSettings({ ...DEFAULT_COACH_SETTINGS, evalBarStyle: 'green-red' });
+    expect(loadCoachSettings().evalBarStyle).toBe('green-red');
   });
 });

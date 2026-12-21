@@ -46,6 +46,12 @@ export type TacticalPattern =
   | 'overloaded-piece'
   | 'mate';
 
+/**
+ * Saved with the settings. Version 2 made the white/black eval bar the default
+ * (red now only ever means the coach), so an older save moves to it once.
+ */
+const COACH_SETTINGS_VERSION = 2;
+
 export interface CoachSettings {
   enabled: boolean;
   style: ExplanationStyle;
@@ -82,7 +88,7 @@ export const DEFAULT_COACH_SETTINGS: CoachSettings = {
   style: 'simple',
   warnFor: 'mistakes',
   revealMode: 'ask',
-  evalBarStyle: 'green-red',
+  evalBarStyle: 'white-black',
   voiceName: null,
   voiceRate: 1.15,
   voiceRateCustomized: false,
@@ -114,7 +120,9 @@ export function loadCoachSettings(
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (!raw) return { ...DEFAULT_COACH_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<CoachSettings>;
+    const parsed = JSON.parse(raw) as Partial<CoachSettings> & { version?: unknown };
+    const beforeWhiteBlackBar =
+      typeof parsed.version !== 'number' || parsed.version < COACH_SETTINGS_VERSION;
     return {
       enabled:
         typeof parsed.enabled === 'boolean'
@@ -135,8 +143,8 @@ export function loadCoachSettings(
           ? parsed.revealMode
           : DEFAULT_COACH_SETTINGS.revealMode,
       evalBarStyle:
-        parsed.evalBarStyle === 'green-red' ||
-        parsed.evalBarStyle === 'white-black'
+        !beforeWhiteBlackBar &&
+        (parsed.evalBarStyle === 'green-red' || parsed.evalBarStyle === 'white-black')
           ? parsed.evalBarStyle
           : DEFAULT_COACH_SETTINGS.evalBarStyle,
       voiceName:
@@ -222,7 +230,10 @@ export function saveCoachSettings(
 ): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(settings));
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({ ...settings, version: COACH_SETTINGS_VERSION }),
+    );
   } catch {
     // Ignore storage quota / private mode failures
   }
