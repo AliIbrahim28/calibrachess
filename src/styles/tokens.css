@@ -1,168 +1,190 @@
 /* =====================================================================
    Tokens: the single source for colour, type, spacing, radii, shadows
-   and motion. Design "Tournament clock": Hall (dark, default) and Day
-   (light). data-theme on <html> stays 'dark' | 'light'
-   (dark = Hall, light = Day).
-   Every colour in the app comes from this file.
+   and motion. Every colour in the app comes from this file.
+
+   One look, two schemes. The look is a club scoresheet: printed blue
+   rules, navy ink for what the player writes, a red pen for what the
+   coach marks. data-theme on <html> picks the scheme:
+     light = Scoresheet, the paper pad (default)
+     dark  = Night, the same pad under a lamp
    ===================================================================== */
 
-/* ---------- Fonts (self-hosted, latin subset) ---------- */
+/* ---------- Fonts (self-hosted, latin subset) ----------
+   Libre Franklin is the printed form, Kalam is the handwriting. */
 @font-face {
-  font-family: 'Archivo';
-  src: url('../assets/fonts/archivo-latin-standard-normal.woff2') format('woff2');
+  font-family: 'Libre Franklin';
+  src: url('../assets/fonts/librefranklin-latin-wght.woff2') format('woff2');
   font-weight: 100 900;
-  font-stretch: 62% 125%;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'DSEG7';
-  src: url('../assets/fonts/DSEG7Classic-Bold.woff2') format('woff2');
+  font-family: 'Kalam';
+  src: url('../assets/fonts/kalam-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kalam';
+  src: url('../assets/fonts/kalam-latin-700.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 
-/* ---------- Hall (dark, default) ---------- */
+/* ---------- Scoresheet (light, default) ----------
+   data-scheme draws one card in a scheme of its own (Settings). */
 :root,
-:root[data-theme='dark'] {
-  /* Core palette */
-  --bg: #22160f;
-  --surface: #2b1d15;
-  --surface-2: #36261c;
-  --line: #4e3929;
-  --rule: #3f2d21;
-  --text: #f3e9d6;
-  --text-2: #daccb3;
-  --muted: #b4a48b;
-  --accent-ink: #f3e9d6;
-  --on-accent: #22160f;
-  --key: #3b2a1f;
-  --key-edge: #110a06;
-  --key-ink: #f3e9d6;
-  --key-hover: #47331f;
-  --ivory: #efe4cd;
-  --ivory-edge: #8f7d60;
-  --ivory-ink: #22160f;
-  --ivory-hover: #f7eedb;
-  --case: #3a2618;
-  --case-dark: #110a06;
-  --inlay: #efe4cd;
-  --ink-red: #f0634d;
-  --ink-red-text: #f0634d;
-  --threat: #e8543f;
-  --lamp: #f0634d;
-  --eval-bg: #110a06;
-  --eval-fill: #f3e9d6;
-  --lcd-bg: #aeb79c;
-  --lcd-ink: #1a1f13;
-  --lcd-ghost: rgba(26, 31, 19, 0.09);
-  --shadow-color: rgba(8, 4, 2, 0.55);
+[data-scheme='light'] {
+  --bg: #e9eef5;
+  --surface: #fbfcfe;
+  --surface-2: #eef2f8;
+  --line: #b4c3da;
+  --rule: #d6dfec;
+  --text: #14213d;
+  --text-2: #33425f;
+  --muted: #586683;
+  --accent-ink: #14213d;
+  --on-accent: #fbfcfe;
+  --key: #fbfcfe;
+  --key-edge: #14213d;
+  --key-ink: #14213d;
+  --key-hover: #ffffff;
+  --ivory: #14213d;
+  --ivory-edge: #8ea3c6;
+  --ivory-ink: #fbfcfe;
+  --ivory-hover: #22335a;
+  --case: #fbfcfe;
+  --case-dark: #14213d;
+  --inlay: #14213d;
+  --ink-red: #c8243a;
+  --ink-red-text: #b81f34;
+  --threat: #c8243a;
+  --eval-bg: #14213d;
+  --eval-fill: #fbfcfe;
+  --lcd-bg: transparent;
+  --lcd-ink: #14213d;
+  --shadow-color: rgba(20, 33, 61, 0.18);
 
-  /* Classification colours (always shown with a word + dot) */
-  --best: #bcddb2;
-  --good: #bcddb2;
-  --book: #b4a48b;
-  --inaccuracy: #eccb6c;
-  --mistake: #ff9c6e;
-  --blunder: #ff8389;
-  --brilliant: #a3cbff;
+  --best: #1d6b4c;
+  --good: #1d6b4c;
+  --book: #586683;
+  --inaccuracy: #8a5a00;
+  --mistake: #b4480f;
+  --blunder: #b81f34;
+  --brilliant: #1f4fb8;
 
-  /* Board overlays */
-  --arrow-blue: rgba(163, 203, 255, 0.9);
-  --arrow-red: rgba(240, 99, 77, 0.9);
-  --arrow-green: rgba(140, 196, 128, 0.9);
-  --arrow-yellow: rgba(236, 203, 108, 0.9);
-  --arrow-orange: rgba(255, 156, 110, 0.9);
-  --sq-last-move: rgba(240, 214, 140, 0.45);
-  --sq-selected: rgba(188, 221, 178, 0.5);
-  --sq-check: rgba(240, 99, 77, 0.6);
-  --sq-hint: rgba(163, 203, 255, 0.4);
-  --sq-hint-ring: #a3cbff;
-  --sq-target-dot: rgba(17, 10, 6, 0.34);
-  --sq-drop-ring: rgba(239, 228, 205, 0.9);
-  --piece-white-dot: #f3e9d6;
-  --piece-white-dot-border: #6b5a52;
-  --piece-black-dot: #22160f;
-  --piece-black-dot-border: #8f7d60;
-  --played: #110a06;
-  --played-outline: #f3e9d6;
+  --arrow-blue: rgba(31, 79, 184, 0.82);
+  --arrow-red: rgba(200, 36, 58, 0.85);
+  --arrow-green: rgba(29, 107, 76, 0.85);
+  --arrow-yellow: rgba(196, 150, 20, 0.88);
+  --arrow-orange: rgba(180, 72, 15, 0.85);
+  /* Highlighter on paper, not a glow. */
+  --sq-last-move: rgba(255, 221, 102, 0.55);
+  --sq-selected: rgba(31, 79, 184, 0.26);
+  --sq-check: rgba(200, 36, 58, 0.5);
+  --sq-hint: rgba(31, 79, 184, 0.28);
+  --sq-hint-ring: #1f4fb8;
+  --sq-target-dot: rgba(20, 33, 61, 0.3);
+  --sq-drop-ring: rgba(20, 33, 61, 0.8);
+  --piece-white-dot: #fbfcfe;
+  --piece-white-dot-border: #586683;
+  --piece-black-dot: #14213d;
+  --piece-black-dot-border: #586683;
+  --played: #14213d;
+  --played-outline: #fbfcfe;
 
-  /* Scrims */
-  --backdrop: rgba(17, 10, 6, 0.72);
-  --overlay-scrim: rgba(17, 10, 6, 0.55);
-  --bubble-text-halo: rgba(17, 10, 6, 0.9);
+  --backdrop: rgba(20, 33, 61, 0.42);
+  --overlay-scrim: rgba(20, 33, 61, 0.28);
+
+  color-scheme: light;
+
+  /* The board is a printed diagram: paper and a pale ink wash. */
+  --board-light: #f4f7fb;
+  --board-dark: #a9b9d4;
+  --board-coord-light: #1f3157;
+  --board-coord-dark: #14213d;
+}
+
+/* ---------- Night (dark) ---------- */
+:root[data-theme='dark'],
+[data-scheme='dark'] {
+  --bg: #0c1220;
+  --surface: #131b2d;
+  --surface-2: #1a2439;
+  --line: #36456a;
+  --rule: #222d46;
+  --text: #e8edf7;
+  --text-2: #bcc7dc;
+  --muted: #8f9cb8;
+  --accent-ink: #e8edf7;
+  --on-accent: #0c1220;
+  --key: #1a2439;
+  /* Navy lines on paper become chalk-blue lines at night: the hard offset
+     shadow has to be lighter than the page to be seen at all. */
+  --key-edge: #56699a;
+  --key-ink: #e8edf7;
+  --key-hover: #232f4b;
+  --ivory: #e8edf7;
+  --ivory-edge: #56699a;
+  --ivory-ink: #0c1220;
+  --ivory-hover: #ffffff;
+  --case: #131b2d;
+  --case-dark: #56699a;
+  --inlay: #56699a;
+  --ink-red: #ff6b80;
+  --ink-red-text: #ff7a8d;
+  --threat: #ff6b80;
+  --eval-bg: #05080f;
+  --eval-fill: #e8edf7;
+  --lcd-bg: transparent;
+  --lcd-ink: #e8edf7;
+  --shadow-color: rgba(2, 4, 10, 0.6);
+
+  --best: #8fd9b0;
+  --good: #8fd9b0;
+  --book: #8f9cb8;
+  --inaccuracy: #f0c873;
+  --mistake: #ffa877;
+  --blunder: #ff7a8d;
+  --brilliant: #a5c0ff;
+
+  --arrow-blue: rgba(28, 62, 150, 0.88);
+  --arrow-red: rgba(196, 30, 54, 0.88);
+  --arrow-green: rgba(20, 92, 62, 0.88);
+  --arrow-yellow: rgba(240, 200, 115, 0.9);
+  --arrow-orange: rgba(190, 80, 24, 0.88);
+  --sq-last-move: rgba(255, 214, 92, 0.42);
+  --sq-selected: rgba(38, 84, 190, 0.4);
+  --sq-check: rgba(214, 36, 62, 0.56);
+  --sq-hint: rgba(38, 84, 190, 0.36);
+  --sq-hint-ring: #1c3e96;
+  --sq-target-dot: rgba(10, 16, 32, 0.36);
+  --sq-drop-ring: rgba(10, 16, 32, 0.8);
+  --piece-white-dot: #e8edf7;
+  --piece-white-dot-border: #8f9cb8;
+  --piece-black-dot: #05080f;
+  --piece-black-dot-border: #8f9cb8;
+  --played: #0c1220;
+  --played-outline: #e8edf7;
+
+  --backdrop: rgba(3, 5, 11, 0.74);
+  --overlay-scrim: rgba(3, 5, 11, 0.55);
+
+  /* The same printed squares with the light turned down, so they don't glare
+     against the page and white pieces are the brightest thing on them. */
+  --board-light: #c0cbde;
+  --board-dark: #6b80aa;
+  --board-coord-light: #1b2a4a;
+  --board-coord-dark: #0a1020;
 
   color-scheme: dark;
 }
 
-/* ---------- Day (light) ---------- */
-:root[data-theme='light'] {
-  --bg: #eae3d8;
-  --surface: #f7f3ec;
-  --surface-2: #efe8dd;
-  --line: #d3c6b3;
-  --rule: #e0d6c6;
-  --text: #24170f;
-  --text-2: #4a392b;
-  --muted: #685745;
-  --accent-ink: #3a2618;
-  --on-accent: #f7f3ec;
-  --key: #fffdf8;
-  --key-edge: #bcaa8e;
-  --key-ink: #24170f;
-  --key-hover: #ffffff;
-  --ivory: #3a2618;
-  --ivory-edge: #120a05;
-  --ivory-ink: #f7f3ec;
-  --ivory-hover: #4a321f;
-  --case: #5a3c27;
-  --case-dark: #2a1a10;
-  --inlay: #efe4cd;
-  --ink-red: #c8381f;
-  /* ink-red as text needs to be a touch darker on Day to clear 4.5:1 */
-  --ink-red-text: #b0321b;
-  --threat: #c8381f;
-  --lamp: #e2462b;
-  --eval-bg: #2a1a10;
-  --eval-fill: #fffdf8;
-  --lcd-bg: #aeb79c;
-  --lcd-ink: #1a1f13;
-  --lcd-ghost: rgba(26, 31, 19, 0.09);
-  --shadow-color: rgba(58, 38, 24, 0.22);
-
-  --best: #2c6a38;
-  --good: #2c6a38;
-  --book: #685745;
-  --inaccuracy: #7a5900;
-  --mistake: #b2381c;
-  --blunder: #ad2232;
-  --brilliant: #1e57a4;
-
-  --arrow-blue: rgba(30, 87, 164, 0.85);
-  --arrow-red: rgba(200, 56, 31, 0.85);
-  --arrow-green: rgba(44, 106, 56, 0.85);
-  --arrow-yellow: rgba(196, 150, 20, 0.88);
-  --arrow-orange: rgba(178, 56, 28, 0.85);
-  --sq-check: rgba(200, 56, 31, 0.55);
-  --sq-hint: rgba(30, 87, 164, 0.32);
-  --sq-hint-ring: #1e57a4;
-  --piece-white-dot: #fffdf8;
-  --piece-white-dot-border: #685745;
-  --piece-black-dot: #24170f;
-  --piece-black-dot-border: #685745;
-  --played: #24170f;
-  --played-outline: #fffdf8;
-
-  --backdrop: rgba(36, 23, 15, 0.45);
-  --overlay-scrim: rgba(36, 23, 15, 0.32);
-  --bubble-text-halo: rgba(247, 243, 236, 0.92);
-
-  color-scheme: light;
-}
-
-/* ---------- Derived tokens (both themes) ---------- */
+/* ---------- Derived tokens (both schemes) ---------- */
 :root {
   /* Legacy names used across the app, mapped onto the palette */
   --bg-app: var(--bg);
@@ -187,17 +209,14 @@
   --class-great: var(--brilliant);
   --class-best: var(--best);
   --class-good: var(--good);
-  --class-book: var(--book);
   --class-inaccuracy: var(--inaccuracy);
   --class-mistake: var(--mistake);
   --class-blunder: var(--blunder);
-  --class-great-bg: color-mix(in srgb, var(--brilliant) 34%, transparent);
   --class-best-bg: color-mix(in srgb, var(--best) 30%, transparent);
   --class-good-bg: color-mix(in srgb, var(--good) 30%, transparent);
   --class-inaccuracy-bg: color-mix(in srgb, var(--inaccuracy) 34%, transparent);
   --class-mistake-bg: color-mix(in srgb, var(--mistake) 36%, transparent);
   --class-blunder-bg: color-mix(in srgb, var(--blunder) 40%, transparent);
-  --class-great-tint: color-mix(in srgb, var(--brilliant) 13%, transparent);
   --class-best-tint: color-mix(in srgb, var(--best) 13%, transparent);
   --class-good-tint: color-mix(in srgb, var(--good) 13%, transparent);
   --class-inaccuracy-tint: color-mix(in srgb, var(--inaccuracy) 14%, transparent);
@@ -219,112 +238,74 @@
 
   --eval-white: var(--eval-fill);
   --eval-black: var(--eval-bg);
-  --eval-white-fg: var(--eval-bg);
-  --eval-black-fg: var(--eval-fill);
   --eval-ahead: var(--best);
   --eval-behind: var(--blunder);
-  --eval-ahead-fg: var(--bg);
-  --eval-behind-fg: var(--bg);
   --eval-center-line: color-mix(in srgb, var(--eval-bg) 55%, transparent);
 
   --badge-fg: var(--bg);
   --badge-border: var(--bg);
-  --bubble-bg: color-mix(in srgb, var(--surface-2) 50%, transparent);
-  --bubble-border: color-mix(in srgb, var(--line) 80%, transparent);
 
   /* Type */
-  --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-sans: 'Libre Franklin', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-display: var(--font-sans);
-  --font-lcd: 'DSEG7', var(--font-sans);
-  /* Old names kept so nothing falls back to a serif or monospace face */
-  --font-serif: var(--font-sans);
-  --font-mono: var(--font-sans);
-  --display-stretch: 62%;
-  --display-weight: 800;
-  --display-tracking: -0.015em;
+  --font-lcd: var(--font-sans);
+  --font-hand: 'Kalam', 'Segoe Print', 'Bradley Hand', cursive;
+  --font-verdict: var(--font-hand);
+  --verdict-weight: 700;
+  --display-stretch: 100%;
+  --display-weight: 700;
+  --display-tracking: -0.035em;
 
-  /* Spacing (4/8/12/16/24/32/48) */
+  /* Spacing */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
 
-  /* Radii (6/10/14) */
-  --radius-xs: 6px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Paper is nearly square; keys own 3px. */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
 
-  /* Shadows */
-  --shadow-soft: 0 10px 28px var(--shadow-color);
-  --overlay-shadow: 0 12px 32px var(--shadow-color);
-  --key-depth: 4px;
+  /* Shadows are a hard offset (a pad on a desk) or nothing. */
+  --shadow-soft: 3px 3px 0 var(--shadow-color);
+  --overlay-shadow: 4px 4px 0 var(--key-edge);
+  --key-depth: 2px;
 
-  /* Motion */
-  --ease-key: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Ink goes down quickly; nothing bounces. */
+  --ease-key: cubic-bezier(0.3, 0, 0.2, 1);
   --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
-  --dur-key: 70ms;
+  --dur-key: 60ms;
   --dur-hover: 140ms;
-  --dur-move: 180ms;
   --dur-plunger: 120ms;
   --dur-arrive: 220ms;
-  --dur-sheet: 280ms;
+  --dur-sheet: 240ms;
   --dur-eval: 400ms;
   --transition-fast: 140ms ease;
-  --transition-base: 180ms ease;
 
   /* Layout metrics */
   --header-h: 48px;
   --bottom-nav-h: 52px;
 }
 
-/* Board themes (Batch 4): every palette comes from this design's own
-   family (walnut case, ivory inlay, LCD olive), so the board and the UI
-   never fight. A swatch can scope one theme with data-board-swatch. */
-:root,
-:root[data-board-theme='wood'],
-[data-board-swatch='wood'] {
-  --board-light: #e6d6b8;
-  --board-dark: #8f6440;
-  --board-coord-light: #5e3f26;
-  --board-coord-dark: #fbf4e6;
-}
-
-:root[data-board-theme='green'],
-[data-board-swatch='green'] {
-  --board-light: #e2e4d0;
-  --board-dark: #66734b;
-  --board-coord-light: #46512f;
-  --board-coord-dark: #f7f8ee;
-}
-
-:root[data-board-theme='slate'],
-[data-board-swatch='slate'] {
-  --board-light: #dfd1b8;
-  --board-dark: #6e5a49;
-  --board-coord-light: #4a3b30;
-  --board-coord-dark: #f4ecdc;
-}
-
-/* The walnut case: ivory inlay, the case, its dark edge and one soft shadow.
+/* The board sits in a printed frame: a navy line, a paper margin, a rule.
    Drawn with box-shadow so the board box itself never changes size. */
 :root {
-  --board-radius: 6px;
-  --board-case: 0 0 0 2px var(--inlay), 0 0 0 9px var(--case),
-    0 0 0 10px var(--case-dark), var(--shadow-soft);
-  /* How far the case reaches past the board box; anything beside the board
+  --board-radius: 0px;
+  --board-case: 0 0 0 1px var(--inlay), 0 0 0 6px var(--case),
+    0 0 0 7px var(--line);
+  /* How far the frame reaches past the board box; anything beside the board
      keeps at least 12px clear of it. */
-  --case-reach: 10px;
+  --case-reach: 7px;
 }
 
 @media (max-width: 899px) {
   :root {
-    --board-case: 0 0 0 2px var(--inlay), 0 0 0 5px var(--case),
-      0 0 0 6px var(--case-dark);
-    --case-reach: 6px;
+    --board-case: 0 0 0 1px var(--inlay), 0 0 0 4px var(--case),
+      0 0 0 5px var(--line);
+    --case-reach: 5px;
   }
 }
 

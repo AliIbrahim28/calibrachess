@@ -3,7 +3,7 @@ import { useGeminiStatus } from '../ai/useGeminiStatus';
 import CoachSettings from '../components/CoachSettings';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { opponentRatingStore } from '../game/opponentRating';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import type { UiTheme } from '../hooks/useAppearance';
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useLessonPlayer } from '../hooks/useLessonPlayer';
 import { useSoundSettings } from '../hooks/useSoundSettings';
@@ -14,9 +14,8 @@ import { SETTINGS_SECTIONS } from './settingsSections';
 
 interface SettingsScreenProps {
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onToggleTheme: () => void;
-  onUpdateAppearance: (patch: { theme?: UiTheme; boardTheme?: BoardTheme }) => void;
+  onUpdateAppearance: (patch: { theme?: UiTheme }) => void;
   watchAnalysisDepth: number;
   onWatchAnalysisDepthChange: (depth: number) => void;
   watchDrawRules: WatchDrawRulesSettings;
@@ -35,7 +34,6 @@ interface SettingsScreenProps {
  */
 export function SettingsScreen({
   theme,
-  boardTheme,
   onToggleTheme,
   onUpdateAppearance,
   watchAnalysisDepth,
@@ -107,11 +105,7 @@ export function SettingsScreen({
             engineDisabled={false}
             onBotRatingChange={opponentRatingStore.set}
             theme={theme}
-            boardTheme={boardTheme}
             onThemeChange={(nextTheme) => onUpdateAppearance({ theme: nextTheme })}
-            onBoardThemeChange={(nextBoardTheme) =>
-              onUpdateAppearance({ boardTheme: nextBoardTheme })
-            }
             isMasterMuted={soundSettings.muted}
             onToggleMasterMute={() => updateSoundSettings({ muted: !soundSettings.muted })}
             soundSettings={soundSettings}

@@ -12,7 +12,7 @@ import {
 import { BOT_RATING_MAX, BOT_RATING_MIN } from '../engine/strength';
 import { describeOpponent, OPPONENT_RATING_STEP } from '../game/opponentRating';
 import type { SavedGame, StorageUsageInfo } from '../history/storage';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import type { UiTheme } from '../hooks/useAppearance';
 import type { SoundSettings } from '../utils/sounds';
 import { useVoiceChannels } from '../voice/voiceStore';
 import { ClassLegend } from './ClassLegend';
@@ -31,9 +31,8 @@ import {
   MAX_WATCH_ANALYSIS_DEPTH,
   MIN_WATCH_ANALYSIS_DEPTH,
 } from '../watch/openings';
-import { BoardPicker } from './settings/BoardPicker';
 import { SoundVolumeRow } from './settings/SoundVolumeRow';
-import { DesignPicker } from './settings/DesignPicker';
+import { PieceSetPicker, SchemePicker } from './settings/LookPickers';
 import { PieceCredits } from './settings/PieceCredits';
 
 const RANK_SOUND_ITEMS: { rank: MoveClass; label: string }[] = [
@@ -55,9 +54,7 @@ interface CoachSettingsProps {
   engineDisabled: boolean;
   onBotRatingChange: (rating: number) => void;
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onThemeChange: (theme: UiTheme) => void;
-  onBoardThemeChange: (boardTheme: BoardTheme) => void;
   isMasterMuted: boolean;
   onToggleMasterMute: () => void;
   soundSettings: SoundSettings;
@@ -95,9 +92,7 @@ export function CoachSettings({
   engineDisabled,
   onBotRatingChange,
   theme,
-  boardTheme,
   onThemeChange,
-  onBoardThemeChange,
   isMasterMuted,
   onToggleMasterMute,
   soundSettings,
@@ -125,50 +120,19 @@ export function CoachSettings({
   return (
     <div className="settings-panel" aria-label="Settings">
       <div id="settings-sec-appearance" className="settings-anchor">
-        {/* Appearance & Board Themes */}
         <div className="settings-section">
           <h3 className="settings-section__title">Appearance</h3>
 
-          <DesignPicker />
-
-          <div className="setting-row">
-            <span className="setting-row__label">Mode</span>
-            <div className="segmented">
-              <button
-                type="button"
-                className={`segmented__btn ${
-                  theme === 'dark' ? 'segmented__btn--active' : ''
-                }`}
-                aria-pressed={theme === 'dark'}
-                onClick={() => onThemeChange('dark')}
-              >
-                Dark
-              </button>
-              <button
-                type="button"
-                className={`segmented__btn ${
-                  theme === 'light' ? 'segmented__btn--active' : ''
-                }`}
-                aria-pressed={theme === 'light'}
-                onClick={() => onThemeChange('light')}
-              >
-                Light
-              </button>
-            </div>
-          </div>
-
-          <BoardPicker
-            boardTheme={boardTheme}
-            onBoardThemeChange={onBoardThemeChange}
-          />
+          <SchemePicker theme={theme} onThemeChange={onThemeChange} />
+          <PieceSetPicker />
 
           <div className="setting-row">
             <span className="setting-row__label">Eval bar style</span>
             <div className="segmented">
               {(
                 [
-                  ['green-red', 'Green / Red'],
                   ['white-black', 'White / Black'],
+                  ['green-red', 'Green / Red'],
                 ] as [EvalBarStyle, string][]
               ).map(([value, label]) => (
                 <button

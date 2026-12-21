@@ -67,7 +67,7 @@ import {
   type SavedGameResult,
 } from '../history/storage';
 import { sharedImportQueue, useImportQueue } from '../import/queue';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import type { UiTheme } from '../hooks/useAppearance';
 import type { PracticePosition } from '../stats/practiceQueue';
 import { markMoveInput } from '../utils/coachTiming';
 import { useBackgroundVoice, useVoiceChannels } from '../voice/voiceStore';
@@ -110,9 +110,8 @@ export interface PlayScreenProps {
   /** A game saved before a refresh, to carry on with. */
   initialLiveGame?: StoredLiveGame | null;
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onToggleTheme: () => void;
-  onUpdateAppearance: (patch: { theme?: UiTheme; boardTheme?: BoardTheme }) => void;
+  onUpdateAppearance: (patch: { theme?: UiTheme }) => void;
   watchAnalysisDepth: number;
   onWatchAnalysisDepthChange: (depth: number) => void;
   watchDrawRules: WatchDrawRulesSettings;
@@ -155,7 +154,6 @@ export function PlayScreen({
   skipInitialNewGameDialog = false,
   initialLiveGame = null,
   theme,
-  boardTheme,
   onToggleTheme,
   onUpdateAppearance,
   watchAnalysisDepth,
@@ -933,11 +931,7 @@ export function PlayScreen({
         engineDisabled={game.engineStatus === 'error'}
         onBotRatingChange={game.setBotRating}
         theme={theme}
-        boardTheme={boardTheme}
         onThemeChange={(nextTheme) => onUpdateAppearance({ theme: nextTheme })}
-        onBoardThemeChange={(nextBoardTheme) =>
-          onUpdateAppearance({ boardTheme: nextBoardTheme })
-        }
         isMasterMuted={game.isMuted}
         onToggleMasterMute={game.toggleMute}
         soundSettings={game.soundSettings}
@@ -1083,7 +1077,7 @@ export function PlayScreen({
     },
     { kind: 'toggle', id: 'eval', label: 'Eval bar', checked: game.showEvalBar, onToggle: game.toggleEvalBar },
     { kind: 'toggle', id: 'sound', label: 'Sound', checked: !game.isMuted, onToggle: game.toggleMute },
-    { kind: 'toggle', id: 'theme', label: 'Light mode', checked: theme === 'light', onToggle: onToggleTheme },
+    { kind: 'toggle', id: 'theme', label: 'Night', checked: theme === 'dark', onToggle: onToggleTheme },
     { kind: 'divider', id: 'd2' },
     { kind: 'action', id: 'history', label: 'Game history', onSelect: () => setPanelView('history') },
     { kind: 'action', id: 'settings', label: 'All settings', onSelect: () => setPanelView('settings') },

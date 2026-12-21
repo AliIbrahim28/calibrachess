@@ -45,7 +45,7 @@ import type {
   MoveRecord as GameMove,
 } from '../game/types';
 import type { SavedGame } from '../history/storage';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import { otherSchemeLabel, type UiTheme } from '../hooks/appearanceModel';
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useStillBoardSize } from '../hooks/useStillBoardSize';
 import {
@@ -275,7 +275,6 @@ export interface ReviewScreenProps {
   savedGame: SavedGame;
   autoAnalyze?: boolean;
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onToggleTheme: () => void;
   onOpenShortcuts: () => void;
   onGoHome: () => void;
@@ -2676,7 +2675,7 @@ export function ReviewScreen({
     { kind: 'action', id: 'moves', label: 'All moves and graph', onSelect: () => changePanelView('moves') },
     { kind: 'divider', id: 'd1' },
     { kind: 'toggle', id: 'voice', label: 'Coach voice', checked: reviewVoiceEnabled, onToggle: toggleReviewVoice },
-    { kind: 'action', id: 'day-hall', label: theme === 'dark' ? 'Light mode' : 'Dark mode', onSelect: onToggleTheme },
+    { kind: 'action', id: 'day-hall', label: otherSchemeLabel(theme), onSelect: onToggleTheme },
     { kind: 'action', id: 'shortcuts', label: 'Keyboard shortcuts', kbd: '?', onSelect: onOpenShortcuts },
     { kind: 'action', id: 'settings', label: 'Review settings', onSelect: () => changePanelView('settings') },
     { kind: 'divider', id: 'd2' },

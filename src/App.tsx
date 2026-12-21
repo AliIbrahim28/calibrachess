@@ -491,7 +491,6 @@ export default function App() {
           initialPracticePositions={playInitialPracticePositions}
           skipInitialNewGameDialog={playSkipNewGameDialog}
           theme={appearance.theme}
-          boardTheme={appearance.boardTheme}
           onToggleTheme={appearance.toggleTheme}
           onUpdateAppearance={appearance.updateAppearance}
           watchAnalysisDepth={watchAnalysisDepth}
@@ -604,7 +603,6 @@ export default function App() {
           watchCommentarySettings={watchCommentarySettings}
           onUpdateWatchCommentarySettings={handleUpdateWatchCommentarySettings}
           theme={appearance.theme}
-          boardTheme={appearance.boardTheme}
           onToggleTheme={appearance.toggleTheme}
           onUpdateAppearance={appearance.updateAppearance}
           showShortcuts={showShortcuts}
@@ -653,7 +651,6 @@ export default function App() {
             savedGame={reviewContext.game}
             autoAnalyze={reviewContext.autoAnalyze}
             theme={appearance.theme}
-            boardTheme={appearance.boardTheme}
             onToggleTheme={appearance.toggleTheme}
             onOpenShortcuts={() => setShowShortcuts(true)}
             onGoHome={navigateHome}
@@ -757,7 +754,6 @@ export default function App() {
             key={puzzleSessionKey}
             config={puzzleSessionConfig}
             theme={appearance.theme}
-            boardTheme={appearance.boardTheme}
             onToggleTheme={appearance.toggleTheme}
             onOpenShortcuts={() => setShowShortcuts(true)}
             onGoHome={navigateHome}
@@ -830,7 +826,6 @@ export default function App() {
         >
           <LazySettingsScreen
             theme={appearance.theme}
-            boardTheme={appearance.boardTheme}
             onToggleTheme={appearance.toggleTheme}
             onUpdateAppearance={appearance.updateAppearance}
             watchAnalysisDepth={watchAnalysisDepth}

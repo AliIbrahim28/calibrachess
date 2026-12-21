@@ -1,44 +1,39 @@
-import { DEFAULT_DESIGN, isDesignId, type DesignId } from '../design/designs';
-
+/** The scheme on <html data-theme>: 'light' is Scoresheet, 'dark' is Night. */
 export type UiTheme = 'dark' | 'light';
-export type BoardTheme = 'wood' | 'green' | 'slate';
-export type PieceSet = 'calibra' | 'kiwen-suwi' | 'chessnut' | 'classic';
+export type PieceSet = 'calibra' | 'classic';
 
 export interface AppearanceSettings {
   theme: UiTheme;
-  boardTheme: BoardTheme;
   pieceSet: PieceSet;
-  design: DesignId;
 }
 
 /** Bumped when a saved appearance needs a one-time change on load. */
-export const APPEARANCE_VERSION = 2;
+export const APPEARANCE_VERSION = 3;
 
-export const BOARD_THEMES: { id: BoardTheme; label: string }[] = [
-  { id: 'wood', label: 'Walnut' },
-  { id: 'green', label: 'Olive' },
-  { id: 'slate', label: 'Ebony' },
+/** One look in two colour schemes, in the order Settings lists them. */
+export const SCHEMES: { id: UiTheme; label: string; note: string }[] = [
+  { id: 'light', label: 'Scoresheet', note: 'Paper, navy ink and a red pen.' },
+  { id: 'dark', label: 'Night', note: 'The same sheet with the lights down.' },
 ];
 
-/** Piece sets in the order Settings lists them: our own first, then licensed, then Classic. */
-export const PIECE_SETS: { id: PieceSet; label: string; credit?: string }[] = [
+/** Menu text for the button that switches to the other scheme. */
+export function otherSchemeLabel(theme: UiTheme): string {
+  const other = SCHEMES.find((s) => s.id !== theme) ?? SCHEMES[0];
+  return `Switch to ${other.label}`;
+}
+
+/** Piece sets in the order Settings lists them: our own first. */
+export const PIECE_SETS: { id: PieceSet; label: string }[] = [
   { id: 'calibra', label: 'Calibra' },
-  { id: 'kiwen-suwi', label: 'Kiwen Suwi', credit: 'neverRare, CC BY 4.0' },
-  { id: 'chessnut', label: 'Chessnut', credit: 'Alexis Luengas, Apache 2.0' },
   { id: 'classic', label: 'Classic' },
 ];
 
-const PIECE_SET_IDS = new Set<string>(PIECE_SETS.map((p) => p.id));
+const PIECE_SET_IDS = new Set<unknown>(PIECE_SETS.map((p) => p.id));
 
-/** A first visit gets the default design in the mode it was drawn for. */
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   theme: 'light',
-  boardTheme: 'wood',
   pieceSet: 'calibra',
-  design: DEFAULT_DESIGN,
 };
-
-const BOARD_IDS = new Set<string>(BOARD_THEMES.map((b) => b.id));
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -46,11 +41,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * Reads the saved appearance and applies one-time migrations.
- * Version 2 (Batch 3): everyone moves to the default board and Pebble pieces
- * once; after that their own pick is kept. Batch 4 retired the Claret board:
- * a saved Claret becomes Walnut, and the Pebble pieces (and their faces
- * switch) became Calibra. A save with no design (every save before Batch 4 P4) gets the default
- * design once, keeping its mode, board slot and pieces.
+ * Version 3 kept one look with one board per scheme: a save from any older
+ * design keeps its light or dark choice and drops the design and the board.
+ * Retired piece sets become Calibra; Classic stays Classic.
  * Garbage never throws.
  */
 export function parseAppearance(raw: string | null): {
@@ -68,39 +61,20 @@ export function parseAppearance(raw: string | null): {
     return { settings: { ...DEFAULT_APPEARANCE }, migrated: true };
   }
 
-  const theme: UiTheme =
-    parsed.theme === 'dark' || parsed.theme === 'light'
-      ? parsed.theme
-      : DEFAULT_APPEARANCE.theme;
-  const version = typeof parsed.version === 'number' ? parsed.version : 1;
-
-  if (version < APPEARANCE_VERSION) {
-    return {
-      settings: { ...DEFAULT_APPEARANCE, theme },
-      migrated: true,
-    };
-  }
-
-  const retiredClaret = parsed.boardTheme === 'claret';
-  const retiredPebble = parsed.pieceSet === 'pebble' || 'pieceFaces' in parsed;
-
   return {
     settings: {
-      theme,
-      boardTheme:
-        typeof parsed.boardTheme === 'string' && BOARD_IDS.has(parsed.boardTheme)
-          ? (parsed.boardTheme as BoardTheme)
-          : DEFAULT_APPEARANCE.boardTheme,
-      pieceSet:
-        typeof parsed.pieceSet === 'string' && PIECE_SET_IDS.has(parsed.pieceSet)
-          ? (parsed.pieceSet as PieceSet)
-          : DEFAULT_APPEARANCE.pieceSet,
-      design: isDesignId(parsed.design) ? parsed.design : DEFAULT_DESIGN,
+      theme:
+        parsed.theme === 'dark' || parsed.theme === 'light'
+          ? parsed.theme
+          : DEFAULT_APPEARANCE.theme,
+      pieceSet: PIECE_SET_IDS.has(parsed.pieceSet)
+        ? (parsed.pieceSet as PieceSet)
+        : DEFAULT_APPEARANCE.pieceSet,
     },
-    migrated: retiredClaret || retiredPebble || !('design' in parsed),
+    migrated: parsed.version !== APPEARANCE_VERSION,
   };
 }
 
-export function serializeAppearance(settings: AppearanceSettings): string {
-  return JSON.stringify({ version: APPEARANCE_VERSION, ...settings });
+export function serializeAppearance({ theme, pieceSet }: AppearanceSettings): string {
+  return JSON.stringify({ version: APPEARANCE_VERSION, theme, pieceSet });
 }

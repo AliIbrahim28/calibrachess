@@ -1,5 +1,5 @@
 import type { Color } from 'chess.js';
-import type { UiTheme } from '../hooks/useAppearance';
+import { otherSchemeLabel, type UiTheme } from '../hooks/appearanceModel';
 import { Icon } from './Icons';
 
 interface ScreenHeaderProps {
@@ -135,12 +135,8 @@ export function ScreenHeader({
         <button
           type="button"
           className="header-icon-btn"
-          aria-label={
-            theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
-          }
-          title={
-            theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
-          }
+          aria-label={otherSchemeLabel(theme)}
+          title={otherSchemeLabel(theme)}
           onClick={onToggleTheme}
         >
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />

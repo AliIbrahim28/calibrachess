@@ -25,7 +25,7 @@ import {
   type SavedGame,
   type SavedGameResult,
 } from '../history/storage';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import type { UiTheme } from '../hooks/useAppearance';
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useLessonPlayer } from '../hooks/useLessonPlayer';
 import { useSoundSettings } from '../hooks/useSoundSettings';
@@ -89,11 +89,9 @@ export interface WatchScreenProps {
     patch: Partial<WatchCommentarySettings>,
   ) => void;
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onToggleTheme: () => void;
   onUpdateAppearance: (patch: {
     theme?: UiTheme;
-    boardTheme?: BoardTheme;
   }) => void;
   showShortcuts: boolean;
   onShowWelcome: () => void;
@@ -124,7 +122,6 @@ export function WatchScreen({
   watchCommentarySettings: commentarySettings,
   onUpdateWatchCommentarySettings,
   theme,
-  boardTheme,
   onToggleTheme,
   onUpdateAppearance,
   showShortcuts,
@@ -837,12 +834,8 @@ export function WatchScreen({
               hideOpponentStrength
               onBotRatingChange={() => {}}
               theme={theme}
-              boardTheme={boardTheme}
               onThemeChange={(nextTheme) =>
                 onUpdateAppearance({ theme: nextTheme })
-              }
-              onBoardThemeChange={(nextBoardTheme) =>
-                onUpdateAppearance({ boardTheme: nextBoardTheme })
               }
               isMasterMuted={isMuted}
               onToggleMasterMute={() => setIsMuted((prev) => !prev)}
@@ -879,7 +872,6 @@ export function WatchScreen({
     ],
     [
       activeTourIndex,
-      boardTheme,
       buildCurrentWatchSavedGame,
       coachSettings,
       commentarySettings,

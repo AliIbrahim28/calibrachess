@@ -1,0 +1,106 @@
+/* Settings > Appearance: the two colour schemes and the two piece sets.
+   A picked card gets a full ink outline; the others stay quiet. */
+.look-row {
+  align-items: flex-start;
+}
+
+.look-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  flex: 1 1 340px;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.scheme-card,
+.piece-set {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scheme-card {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+}
+
+.scheme-card__board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.scheme-card__board > span {
+  display: block;
+  aspect-ratio: 1;
+  background: var(--board-light);
+}
+
+.scheme-card__board > span:nth-child(even) {
+  background: var(--board-dark);
+}
+
+.scheme-card__board svg,
+.piece-set__pair svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scheme-card__text {
+  display: grid;
+  gap: 2px;
+}
+
+.scheme-card__text b,
+.piece-set__label {
+  font-weight: 700;
+}
+
+.scheme-card__text span {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.piece-set {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 10px 6px 6px;
+}
+
+.piece-set__pair {
+  display: grid;
+  grid-template-columns: 40px 40px;
+  height: 40px;
+  flex: none;
+  background: linear-gradient(90deg, var(--board-light) 50%, var(--board-dark) 50%);
+}
+
+/* The page's own ink, not the card's, so it shows on both cards. */
+.scheme-card[aria-checked='true'],
+.piece-set[aria-checked='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.scheme-card:focus-visible,
+.piece-set:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .look-list {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

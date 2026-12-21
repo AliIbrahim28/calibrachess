@@ -1,45 +1,37 @@
-import { describe, expect, it } from 'vitest';
 import { defaultPieces } from 'react-chessboard';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PIECE_SETS } from '../hooks/appearanceModel';
-import { loadPieceSet, pieceRenderersFor } from './pieceSet';
+import { describe, expect, it } from 'vitest';
+import { pieceRenderersFor } from './pieceSet';
 
-const KEYS = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
+const KINDS = ['K', 'Q', 'R', 'B', 'N', 'P'];
+
+/** Highest point any path of the piece reaches (0 is the top of the square). */
+function topOf(key: string): number {
+  const Piece = pieceRenderersFor('calibra')[key];
+  const html = renderToStaticMarkup(<Piece />);
+  const outline = html.match(/ d="([^"]+)"/)![1];
+  // Every command is absolute and only takes x y pairs.
+  const ys = [...outline.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[2]));
+  return Math.min(...ys);
+}
 
 describe('piece sets', () => {
-  it('keeps Calibra in the bundle and stands it in while a set loads', () => {
+  it('draws all twelve Calibra pieces and leaves Classic to react-chessboard', () => {
     const calibra = pieceRenderersFor('calibra');
-    expect(calibra.wK).not.toBe(defaultPieces.wK);
+    for (const colour of ['w', 'b']) {
+      for (const kind of KINDS) {
+        expect(calibra[colour + kind], colour + kind).not.toBe(defaultPieces[colour + kind]);
+      }
+    }
     expect(pieceRenderersFor('classic')).toBe(defaultPieces);
   });
 
-  it('ships all twelve drawn pieces for every set in Settings', async () => {
-    for (const { id } of PIECE_SETS) {
-      await loadPieceSet(id);
-      const pieces = pieceRenderersFor(id);
-      for (const key of KEYS) {
-        expect(pieces[key], `${id} ${key}`).toBeTypeOf('function');
-        if (id !== 'classic') {
-          expect(pieces[key], `${id} ${key} is its own drawing`).not.toBe(defaultPieces[key]);
-        }
-      }
-    }
+  it('makes the heights tell the pieces apart, tallest to shortest', () => {
+    const tops = ['wK', 'wQ', 'wB', 'wN', 'wR', 'wP'].map(topOf);
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
   });
 
-  it('gives every inlined piece its own ids', async () => {
-    await loadPieceSet('kiwen-suwi');
-    const Piece = pieceRenderersFor('kiwen-suwi').wK;
-    const html = renderToStaticMarkup(<Piece />);
-    expect(html).toContain('viewBox="0 0 260 260"');
-    expect(html).toContain('id="kiwen-suwi-wK-a"');
-    expect(html).toContain('url(#kiwen-suwi-wK-a)');
-  });
-
-  it('draws Calibra without faces', () => {
-    for (const key of KEYS) {
-      const Piece = pieceRenderersFor('calibra')[key];
-      const html = renderToStaticMarkup(<Piece />);
-      expect(html).not.toMatch(/eye|face/i);
-    }
+  it('gives White and Black the same shapes', () => {
+    for (const kind of KINDS) expect(topOf(`w${kind}`)).toBe(topOf(`b${kind}`));
   });
 });

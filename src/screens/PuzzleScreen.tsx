@@ -45,7 +45,7 @@ import type {
   PendingPromotion,
   PromotionPiece,
 } from '../game/types';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import { otherSchemeLabel, type UiTheme } from '../hooks/appearanceModel';
 import { useSoundSettings } from '../hooks/useSoundSettings';
 import { useStillBoardSize } from '../hooks/useStillBoardSize';
 import {
@@ -98,7 +98,6 @@ import { useVoiceChannels } from '../voice/voiceStore';
 interface PuzzleScreenProps {
   config: PuzzleSessionConfig;
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onToggleTheme: () => void;
   onOpenShortcuts: () => void;
   onGoHome: () => void;
@@ -2456,7 +2455,7 @@ export default function PuzzleScreen({
     { kind: 'divider', id: 'd1' },
     { kind: 'toggle', id: 'voice', label: 'Coach voice', checked: puzzleVoiceEnabled, onToggle: togglePuzzleVoice },
     { kind: 'toggle', id: 'sound', label: 'Sounds', checked: !soundMuted, onToggle: handleToggleMasterSound },
-    { kind: 'action', id: 'day-hall', label: theme === 'dark' ? 'Light mode' : 'Dark mode', onSelect: onToggleTheme },
+    { kind: 'action', id: 'day-hall', label: otherSchemeLabel(theme), onSelect: onToggleTheme },
     { kind: 'action', id: 'shortcuts', label: 'Keyboard shortcuts', kbd: '?', onSelect: onOpenShortcuts },
     { kind: 'divider', id: 'd2' },
     { kind: 'action', id: 'setup', label: 'Back to puzzle setup', onSelect: () => requestLeave('puzzles') },
