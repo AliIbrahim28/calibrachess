@@ -641,4 +641,18 @@
   .sheet {
     grid-template-columns: 26px 54px 54px minmax(0, 1fr) 42px;
   }
+  /* One row of buttons, so the coach's headline keeps the space above it. */
+  .sheet__moment[data-active-moment] .sheet__acts {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 6px 0 8px;
+  }
+  .sheet__moment[data-active-moment] .sheet__acts .btn {
+    padding-inline: 10px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .sheet__acts .btn__kbd {
+    display: none;
+  }
 }
