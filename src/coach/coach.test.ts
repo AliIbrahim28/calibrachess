@@ -3,7 +3,7 @@ import { computeMoveAccuracy, buildWarningExplanation } from './explain';
 import {
   detectBackRankWeakness,
   detectFork,
-  detectPinOrSkewer,
+  findPinsAndSkewers,
   findLoosePieces,
 } from './patterns';
 import { detectGamePhase, generateStrategyPlan } from './strategy';
@@ -113,8 +113,8 @@ describe('pattern detection', () => {
   it('detects a pin along a file/diagonal', () => {
     // White bishop on b5 pins Black knight on d7 to Black king on e8
     const pinFen = '4k3/3n4/8/1B6/8/8/8/4K3 b - - 0 1';
-    const pin = detectPinOrSkewer(pinFen, 'w');
-    expect(pin).not.toBeNull();
+    const [pin] = findPinsAndSkewers(pinFen, 'w');
+    expect(pin).toBeDefined();
     expect(pin!.type).toBe('pin');
     expect(pin!.front).toBe('d7');
     expect(pin!.back).toBe('e8');

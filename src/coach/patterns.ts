@@ -194,76 +194,77 @@ export function detectFork(
   };
 }
 
+export interface PinOrSkewer {
+  type: 'pin' | 'skewer';
+  attacker: Square;
+  front: Square;
+  back: Square;
+}
+
 /**
- * Detects pins (lower-value piece shielded in front of king/higher-value piece)
- * and skewers (king/higher-value piece attacked in front of a valuable piece behind).
+ * Every pin (a piece shielding the king or a more valuable piece) and skewer
+ * (a more valuable piece in front of another) that `attackerColor` has.
+ * Pinned pawns are left out: they are common and rarely the point.
  */
-export function detectPinOrSkewer(
-  fen: string,
-  attackerColor: Color,
-): { type: 'pin' | 'skewer'; attacker: Square; front: Square; back: Square } | null {
+export function findPinsAndSkewers(fen: string, attackerColor: Color): PinOrSkewer[] {
   const chess = new Chess(fen);
-
   const valueWithKing = (p: PieceSymbol) => (p === 'k' ? 100 : PIECE_VALUES[p]);
+  const found: PinOrSkewer[] = [];
 
-  for (const row of chess.board()) {
-    for (const cell of row) {
-      if (!cell || cell.color !== attackerColor) continue;
-      if (cell.type !== 'b' && cell.type !== 'r' && cell.type !== 'q') continue;
+  for (const cell of chess.board().flat()) {
+    if (!cell || cell.color !== attackerColor) continue;
+    if (cell.type !== 'b' && cell.type !== 'r' && cell.type !== 'q') continue;
 
-      const dirs: [number, number][] = [];
-      if (cell.type === 'b' || cell.type === 'q') {
-        dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
-      }
-      if (cell.type === 'r' || cell.type === 'q') {
-        dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
-      }
+    const dirs: [number, number][] = [];
+    if (cell.type === 'b' || cell.type === 'q') {
+      dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+    }
+    if (cell.type === 'r' || cell.type === 'q') {
+      dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
+    }
 
-      const [f, r] = squareToCoords(cell.square);
-      for (const [df, dr] of dirs) {
-        let nf = f + df;
-        let nr = r + dr;
-        let first: { square: Square; type: PieceSymbol } | null = null;
-
-        while (nf >= 0 && nf <= 7 && nr >= 0 && nr <= 7) {
-          const sq = coordsToSquare(nf, nr)!;
-          const occ = chess.get(sq);
-          if (occ) {
-            if (occ.color === attackerColor) break;
-
-            if (!first) {
-              first = { square: sq, type: occ.type };
-            } else {
-              const firstVal = valueWithKing(first.type);
-              const secondVal = valueWithKing(occ.type);
-
-              if (secondVal > firstVal && firstVal >= 1 && secondVal >= 5) {
-                return {
-                  type: 'pin',
-                  attacker: cell.square,
-                  front: first.square,
-                  back: sq,
-                };
-              }
-              if (firstVal > secondVal && firstVal >= 5 && secondVal >= 3) {
-                return {
-                  type: 'skewer',
-                  attacker: cell.square,
-                  front: first.square,
-                  back: sq,
-                };
-              }
-              break;
-            }
-          }
-          nf += df;
-          nr += dr;
+    const [f, r] = squareToCoords(cell.square);
+    for (const [df, dr] of dirs) {
+      let first: { square: Square; type: PieceSymbol } | null = null;
+      for (let step = 1; step < 8; step += 1) {
+        const sq = coordsToSquare(f + df * step, r + dr * step);
+        if (!sq) break;
+        const occ = chess.get(sq);
+        if (!occ) continue;
+        if (occ.color === attackerColor) break;
+        if (!first) {
+          first = { square: sq, type: occ.type };
+          continue;
         }
+        const front = valueWithKing(first.type);
+        const back = valueWithKing(occ.type);
+        const line = { attacker: cell.square, front: first.square, back: sq };
+        if (back > front && front >= 3 && back >= 5) found.push({ type: 'pin', ...line });
+        else if (front > back && front >= 5 && back >= 3) found.push({ type: 'skewer', ...line });
+        break;
       }
     }
   }
 
-  return null;
+  return found;
+}
+
+/**
+ * The pin or skewer a move is about: one made by the piece that just moved to
+ * `movedTo`, or one it adds pressure to by attacking the pinned piece.
+ */
+export function pinOrSkewerFromMove(
+  fenAfterMove: string,
+  movedTo: Square,
+  moverColor: Color,
+): PinOrSkewer | null {
+  const chess = new Chess(fenAfterMove);
+  return (
+    findPinsAndSkewers(fenAfterMove, moverColor).find(
+      (line) =>
+        line.attacker === movedTo || chess.attackers(line.front, moverColor).includes(movedTo),
+    ) ?? null
+  );
 }
 
 /**
@@ -382,10 +383,7 @@ export function detectPrimaryPattern(params: {
         return 'fork';
       }
 
-      const pinOrSkewer = detectPinOrSkewer(
-        chessAfterReply.fen(),
-        opponentColor,
-      );
+      const pinOrSkewer = pinOrSkewerFromMove(chessAfterReply.fen(), reply.to, opponentColor);
       if (pinOrSkewer) {
         return pinOrSkewer.type;
       }

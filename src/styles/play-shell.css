@@ -213,6 +213,7 @@ button.gmenu__item:hover:not(:disabled) {
 }
 
 .gmenu__stepper output {
+  min-width: 58px;
   text-align: center;
   font: 700 14px/1 var(--font-sans);
   font-variant-numeric: tabular-nums;

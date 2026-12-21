@@ -144,7 +144,7 @@ export function keptResultButDroppedMaterial(record: ClassifiedMoveRecord): bool
 /** Short reason shown after the class word on a routine line. */
 export function shortReason(record: ClassifiedMoveRecord): string | null {
   if (record.flags.allowedMate) return 'allows a mate';
-  if (record.flags.missedMate) return 'missed a mate';
+  if (record.flags.missedMate) return 'there was a mate here';
   // The hanging-piece flag is a static check. When the engine still rates
   // the move Good or better, the piece is not really lost (it is defended
   // tactically, or taking it loses), so the remark would contradict the tag.

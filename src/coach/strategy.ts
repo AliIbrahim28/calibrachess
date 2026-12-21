@@ -9,16 +9,34 @@ import type { GamePhase, StrategyPlan, StrategyTip } from './types';
 
 const FILES = 'abcdefgh';
 
+/** Rooks, knights and bishops left on both sides together. */
+const ENDGAME_MAX_PIECES = 6;
+/** A king walking out is only safe advice against this little: a rook and a minor piece. */
+const SAFE_FOR_KING_MAX = 8;
+
+/** The opponent has no queen and too few pieces to hunt a king in the open. */
+function isSafeToActivateKing(chess: Chess, opponent: Color): boolean {
+  let material = 0;
+  for (const cell of chess.board().flat()) {
+    if (!cell || cell.color !== opponent || cell.type === 'k' || cell.type === 'p') continue;
+    if (cell.type === 'q') return false;
+    material += PIECE_VALUES[cell.type];
+  }
+  return material <= SAFE_FOR_KING_MAX;
+}
+
 export function detectGamePhase(fen: string): GamePhase {
   const chess = new Chess(fen);
   let whiteQueens = 0;
   let blackQueens = 0;
   let totalNonPawnMaterial = 0;
+  let pieces = 0;
 
   for (const row of chess.board()) {
     for (const cell of row) {
       if (!cell || cell.type === 'k' || cell.type === 'p') continue;
       totalNonPawnMaterial += PIECE_VALUES[cell.type];
+      pieces += 1;
       if (cell.type === 'q') {
         if (cell.color === 'w') whiteQueens += 1;
         else blackQueens += 1;
@@ -26,7 +44,9 @@ export function detectGamePhase(fen: string): GamePhase {
     }
   }
 
-  if ((whiteQueens === 0 && blackQueens === 0) || totalNonPawnMaterial <= 20) {
+  // An early queen trade is not an endgame yet: most pieces have to be gone too.
+  const queensOff = whiteQueens === 0 && blackQueens === 0;
+  if ((queensOff && pieces <= ENDGAME_MAX_PIECES) || totalNonPawnMaterial <= 20) {
     return 'endgame';
   }
 
@@ -243,7 +263,7 @@ export function generateStrategyPlan(
       const kingPassive =
         (playerColor === 'w' && rank <= 2) ||
         (playerColor === 'b' && rank >= 7);
-      if (kingPassive) {
+      if (kingPassive && isSafeToActivateKing(chess, opponent)) {
         tips.push({
           icon: '👑',
           text: 'Activate your king and bring it toward the center to help your pawns.',

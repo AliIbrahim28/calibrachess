@@ -5,8 +5,8 @@ import type { AnalysisLine } from '../engine/types';
 import {
   PATTERN_LABELS,
   PIECE_NAMES,
-  PIECE_VALUES,
 } from './patterns';
+import { describeSwing, settleTrades, type MaterialSwing } from './material';
 import {
   truncateLineAtLimitAndTerminal,
   type LineTermination,
@@ -68,16 +68,16 @@ export function getPraiseMessage(moveClass: MoveClass): string {
   return 'Solid move';
 }
 
-function netMaterialGainInPv(
+/** What the first moves of a line win for `playerColor`, equal trades left out. */
+function materialSwingInPv(
   fen: string,
   pvUci: string[],
   playerColor: Color,
   maxPlies: number = 4,
-): { netPawns: number; biggestWonPiece: PieceSymbol | null } {
+): MaterialSwing {
   const chess = new Chess(fen);
-  let netPawns = 0;
-  let biggestWonPiece: PieceSymbol | null = null;
-  let biggestVal = 0;
+  const won: PieceSymbol[] = [];
+  const lost: PieceSymbol[] = [];
 
   for (const uci of pvUci.slice(0, maxPlies)) {
     if (uci.length < 4) break;
@@ -91,38 +91,24 @@ function netMaterialGainInPv(
             : undefined,
       });
       if (moved.captured) {
-        const val = PIECE_VALUES[moved.captured];
-        if (moved.color === playerColor) {
-          netPawns += val;
-          if (val > biggestVal) {
-            biggestVal = val;
-            biggestWonPiece = moved.captured;
-          }
-        } else {
-          netPawns -= val;
-        }
+        (moved.color === playerColor ? won : lost).push(moved.captured);
       }
     } catch {
       break;
     }
   }
 
-  return { netPawns, biggestWonPiece };
+  return settleTrades(won, lost);
 }
 
-function describeWonMaterial(
-  netPawns: number,
-  biggestWonPiece: PieceSymbol | null,
-): string {
-  if (netPawns >= 8) return 'wins a queen';
-  if (netPawns >= 5) return 'wins a rook';
-  if (netPawns >= 3) {
-    if (biggestWonPiece === 'n') return 'wins a knight';
-    if (biggestWonPiece === 'b') return 'wins a bishop';
-    return 'wins a minor piece';
-  }
-  if (netPawns === 2) return 'wins the exchange';
-  return 'wins a pawn';
+/** Who a score favours, in words. `cp` is from `mover`'s side. */
+function describeBalance(cp: number, mover: Color): string {
+  const size = Math.abs(cp);
+  if (size < 50) return 'keeps the game level';
+  const side = cp > 0 === (mover === 'w') ? 'White' : 'Black';
+  if (size < 150) return `leaves ${side} slightly better`;
+  if (size < 300) return `leaves ${side} clearly better`;
+  return `leaves ${side} winning`;
 }
 
 export interface BuildBestMoveAdviceInput {
@@ -189,18 +175,13 @@ export function buildBestMoveAdvice(
     return null;
   }
 
-  const { netPawns, biggestWonPiece } = netMaterialGainInPv(
-    fen,
-    top.pv,
-    playerColor,
-    4,
-  );
+  const wins = describeSwing(materialSwingInPv(fen, top.pv, playerColor));
 
   // Rule checks on the engine line
   if (top.mate !== null && top.mate > 0) {
     reasons.push(`forces checkmate in ${top.mate}`);
-  } else if (netPawns >= 1) {
-    reasons.push(describeWonMaterial(netPawns, biggestWonPiece));
+  } else if (wins) {
+    reasons.push(wins);
   }
 
   if (chess.isCheck() && !(top.mate !== null && top.mate > 0)) {
@@ -272,7 +253,11 @@ export function buildBestMoveAdvice(
 
   // Only-move emphasis
   if (isOnlyMove) {
-    reasons.push('is the only move that holds your position together');
+    reasons.push(
+      evalCp >= 150
+        ? 'is the only move that keeps your advantage'
+        : 'is the only move that holds your position together',
+    );
   }
 
   if (reasons.length === 0) {
@@ -317,12 +302,9 @@ export function buildBestMoveAdvice(
     lineSummary = `This line forces checkmate in ${top.mate}.`;
   } else if (top.mate !== null && top.mate < 0) {
     lineSummary = `This is the most resilient defense against a forced mate in ${Math.abs(top.mate)}.`;
-  } else if (netPawns >= 1) {
-    lineSummary = `This line ${describeWonMaterial(netPawns, biggestWonPiece)} and leaves you at ${evalFormatted}.`;
-  } else if (phase === 'endgame') {
-    lineSummary = `This line guides you into a steady endgame evaluated at ${evalFormatted}.`;
   } else {
-    lineSummary = `This line keeps the position well-balanced around ${evalFormatted}.`;
+    const balance = describeBalance(evalCp, playerColor);
+    lineSummary = `This line ${wins ? `${wins} and ` : ''}${balance} (${evalFormatted}).`;
   }
 
   const alternatives = lines.slice(1, 3).map((line) => {
@@ -390,14 +372,19 @@ export function buildWarningExplanation(
   ).toFixed(1);
 
   let headline: string;
-  if (record.class === 'inaccuracy') {
+  if (record.class === 'inaccuracy' && record.flags.missedMate) {
+    headline = 'Inaccuracy: there was a forced checkmate here';
+  } else if (record.class === 'inaccuracy') {
     headline = `Inaccuracy: you gave away a little advantage (${swingPawns} pawns)`;
+  } else if (record.flags.missedMate) {
+    headline =
+      record.class === 'blunder'
+        ? 'Blunder! You missed a forced checkmate'
+        : 'Mistake: you missed a forced checkmate';
   } else if (record.class === 'mistake') {
     headline = `Mistake: you lost about ${swingPawns} pawns of advantage`;
   } else if (record.flags.allowedMate) {
     headline = 'Blunder! This allows your opponent a forced checkmate';
-  } else if (record.flags.missedMate) {
-    headline = 'Blunder! You missed a forced checkmate';
   } else {
     headline = `Blunder! You lost about ${swingPawns} pawns of advantage`;
   }

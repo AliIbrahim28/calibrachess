@@ -236,10 +236,11 @@ export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
 
   let moveClass: MoveClass;
 
-  if (isDecidedPosition && !missedMate && !allowedMate) {
+  // A missed mate is rated like any other move, by the win chance it cost.
+  // The flag still puts "there was a mate here" next to it.
+  if (isDecidedPosition && !allowedMate) {
     moveClass = 'good';
   } else if (
-    missedMate ||
     allowedMate ||
     winPctLoss >= 20 ||
     (hungPiece && winPctLoss >= 10)
