@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 
 /**
  * Fixed space around the board on Play (Batch 3 P5, H1 mockup).
@@ -74,7 +75,9 @@ export function computeStillBoardSize(input: StillBoardInput): number {
 
 /**
  * Measures once on mount, then only on window resize or orientation change
- * (and when the eval bar setting changes, which is a user setting).
+ * (and when the eval bar setting changes, which is a user setting). Play can
+ * mount or see a resize while it is hidden behind Home; there is nothing to
+ * measure then, so it measures at the moment it is shown.
  */
 export function useStillBoardSize(
   workspaceRef: RefObject<HTMLElement | null>,
@@ -86,6 +89,7 @@ export function useStillBoardSize(
     const measure = () => {
       const workspace = workspaceRef.current;
       if (!workspace) return;
+      if (workspace.clientWidth === 0) return;
       const rect = workspace.getBoundingClientRect();
       const next = computeStillBoardSize({
         viewportWidth: window.innerWidth,
@@ -105,7 +109,21 @@ export function useStillBoardSize(
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
+
+    let shown = (workspaceRef.current?.clientWidth ?? 0) > 0;
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(([entry]) => {
+            const wasShown = shown;
+            shown = entry.contentRect.width > 0;
+            // Before the browser paints, so the wrong size is never seen.
+            if (shown && !wasShown) flushSync(measure);
+          });
+    if (workspaceRef.current) observer?.observe(workspaceRef.current);
+
     return () => {
+      observer?.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
