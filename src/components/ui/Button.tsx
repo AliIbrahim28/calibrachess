@@ -5,7 +5,7 @@ import { buttonClassName, type ButtonSize, type ButtonVariant } from './buttonCl
 export type { ButtonSize, ButtonVariant };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** primary = ivory key, secondary = plain key, link = text link, icon = square key. */
+  /** primary = the --ivory key, secondary = plain key, link = text link, icon = square key. */
   variant?: ButtonVariant;
   size?: ButtonSize;
   /** Shows the key held down (a toggle that is on). */

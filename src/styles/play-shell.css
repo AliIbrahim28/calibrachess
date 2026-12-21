@@ -1,6 +1,6 @@
 /* ==========================================================================
    Play shell (Batch 3 P5): mode rail, page grid, phone top bar and action
-   bar, game menu. Matches the H1 "Tournament clock" mockup.
+   bar, game menu.
    The board size comes from useStillBoardSize (window size only) and is
    passed in as --board-px; nothing here sizes the board from its content.
    ========================================================================== */

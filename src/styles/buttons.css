@@ -1,6 +1,6 @@
 /* ---------- Shared buttons: physical keys (Batch 3 P3) ----------
    One button system for the whole app, rendered by components/ui/Button
-   (older markup uses the same classes). Primary = ivory key,
+   (older markup uses the same classes). Primary = the --ivory key,
    secondary = plain key, link = text link. The bottom edge is a shadow,
    so pressing never moves anything around the key. */
 
@@ -59,7 +59,7 @@
   font-size: 12.5px;
 }
 
-/* Primary: the ivory key. Older markup calls it btn--accent. */
+/* Primary: the --ivory key. Older markup calls it btn--accent. */
 .btn--primary,
 .btn--accent {
   background-color: var(--ivory);
