@@ -1,4 +1,5 @@
 import { displayResultMessage } from '../game/resultCopy';
+import { useCoachSettings } from '../coach/coachSettingsStore';
 import {
   useCallback,
   useEffect,
@@ -26,9 +27,6 @@ import {
   type ExtendedLineResult,
 } from '../coach/lineExtend';
 import {
-  loadCoachSettings,
-  saveCoachSettings,
-  type CoachSettings,
   type LessonLength,
   type ReviewCommentOn,
   type ReviewOpponentComments,
@@ -326,17 +324,7 @@ export function ReviewScreen({
   const { history, fensByPly } = parsed;
   const totalPlies = history.length;
 
-  const [coachSettings, setCoachSettings] = useState<CoachSettings>(() =>
-    loadCoachSettings(),
-  );
-  const updateCoachSettings = useCallback((patch: Partial<CoachSettings>) => {
-    setCoachSettings((prev) => {
-      const next = { ...prev, ...patch };
-      saveCoachSettings(next);
-      return next;
-    });
-  }, []);
-
+  const [coachSettings, updateCoachSettings] = useCoachSettings();
   const [recordsByPly, setRecordsByPly] = useState<
     Record<number, ClassifiedMoveRecord>
   >(() => {

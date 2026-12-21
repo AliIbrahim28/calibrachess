@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCoachSettings } from './coachSettingsStore';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import {
   buildTemplateReviewSummary,
@@ -56,10 +57,7 @@ import { detectPrimaryPattern, PATTERN_LABELS } from './patterns';
 import { generateStrategyPlan } from './strategy';
 import { buildNullMoveFen, createNoThreat, detectThreat } from './threats';
 import {
-  loadCoachSettings,
-  saveCoachSettings,
   type BestMoveAdvice,
-  type CoachSettings,
   type CoachStats,
   type CoachWarning,
   type DetectedThreat,
@@ -225,17 +223,7 @@ export function useCoach({
   unclassifiedPlies,
   analyzeFen,
 }: UseCoachParams) {
-  const [settings, setSettings] = useState<CoachSettings>(() =>
-    loadCoachSettings(),
-  );
-
-  const updateSettings = useCallback((patch: Partial<CoachSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      saveCoachSettings(next);
-      return next;
-    });
-  }, []);
+  const [settings, updateSettings] = useCoachSettings();
 
   const gemini = useGeminiStatus();
   const geminiActive = gemini.status.isActive;

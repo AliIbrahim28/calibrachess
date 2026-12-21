@@ -25,7 +25,7 @@ import {
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useSoundSettings } from '../hooks/useSoundSettings';
 import type { PracticePosition } from '../stats/practiceQueue';
-import { legacyLevelForRating, loadOpponentRating, saveOpponentRating } from './opponentRating';
+import { legacyLevelForRating, opponentRatingStore } from './opponentRating';
 import {
   playSound,
   RANK_SOUND_DELAY_MS,
@@ -231,13 +231,19 @@ export interface UseChessGameOptions {
 }
 
 export function useChessGame(options: UseChessGameOptions = {}) {
-  const [initialBotRating] = useState(loadOpponentRating);
+  const [initialBotRating] = useState(opponentRatingStore.get);
   const engine = useEngine(initialBotRating);
   const { botRating, setBotRating } = engine;
-  const setOpponentRating = useCallback(
+  // A game from the Editor can use its own rating; choosing a bot anywhere
+  // else (New game, the game menu, Settings) changes this game's bot too.
+  useEffect(
+    () => opponentRatingStore.subscribe(() => setBotRating(opponentRatingStore.get())),
+    [setBotRating],
+  );
+  const chooseBotRating = useCallback(
     (rating: number) => {
       setBotRating(rating);
-      saveOpponentRating(rating);
+      opponentRatingStore.set(rating);
     },
     [setBotRating],
   );
@@ -1612,7 +1618,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     engineError: engine.error,
     isEngineThinking: engine.isThinking,
     botRating,
-    setBotRating: setOpponentRating,
+    setBotRating: chooseBotRating,
     evaluation: engine.evaluation,
     displayedCheckmateWinner,
     showEvalBar,

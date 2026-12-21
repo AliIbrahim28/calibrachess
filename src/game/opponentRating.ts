@@ -5,6 +5,7 @@ import {
   formatApproxRating,
   getNearestStrengthLevel,
 } from '../engine/strength';
+import { createSettingStore } from '../utils/settingStore';
 
 /**
  * How strong the coach bot plays, as an approximate rating (~800 to ~3000+):
@@ -53,7 +54,7 @@ export function parseOpponentRating(raw: string | null, legacyRaw: string | null
   return level === null ? DEFAULT_OPPONENT_RATING : ratingForLegacyLevel(level);
 }
 
-export function loadOpponentRating(): number {
+function loadOpponentRating(): number {
   try {
     return parseOpponentRating(
       window.localStorage.getItem(OPPONENT_RATING_STORAGE_KEY),
@@ -64,7 +65,7 @@ export function loadOpponentRating(): number {
   }
 }
 
-export function saveOpponentRating(rating: number): void {
+function saveOpponentRating(rating: number): void {
   try {
     window.localStorage.setItem(OPPONENT_RATING_STORAGE_KEY, String(clampBotRating(rating)));
     window.localStorage.removeItem(LEGACY_OPPONENT_LEVEL_KEY);
@@ -72,6 +73,13 @@ export function saveOpponentRating(rating: number): void {
     // Storage full or blocked: the rating still applies to this game.
   }
 }
+
+/** The saved bot rating, shared by New game, the game menu and Settings. */
+export const opponentRatingStore = createSettingStore<number>({
+  key: OPPONENT_RATING_STORAGE_KEY,
+  load: loadOpponentRating,
+  save: saveOpponentRating,
+});
 
 /** "Beginner ~800" */
 export function describeOpponent(rating: number): string {

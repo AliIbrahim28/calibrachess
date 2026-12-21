@@ -1,13 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCoachSettings } from '../coach/coachSettingsStore';
 import { useGeminiStatus } from '../ai/useGeminiStatus';
-import {
-  loadCoachSettings,
-  saveCoachSettings,
-  type CoachSettings as CoachSettingsType,
-} from '../coach/types';
 import CoachSettings from '../components/CoachSettings';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { loadOpponentRating, saveOpponentRating } from '../game/opponentRating';
+import { opponentRatingStore } from '../game/opponentRating';
 import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useLessonPlayer } from '../hooks/useLessonPlayer';
@@ -54,27 +49,12 @@ export function SettingsScreen({
   onShowWelcome,
   onGamesChanged,
 }: SettingsScreenProps) {
-  const [coachSettings, setCoachSettings] = useState<CoachSettingsType>(() =>
-    loadCoachSettings(),
-  );
-  const [opponentRating, setOpponentRating] = useState(loadOpponentRating);
+  const [coachSettings, updateCoachSettings] = useCoachSettings();
+  const opponentRating = opponentRatingStore.use();
   const { soundSettings, updateSoundSettings, toggleRankSound } = useSoundSettings();
   const gameHistory = useGameHistory();
   const gemini = useGeminiStatus();
   const lesson = useLessonPlayer(coachSettings, getVoiceChannel('play'));
-
-  const updateCoachSettings = useCallback((patch: Partial<CoachSettingsType>) => {
-    setCoachSettings((prev) => {
-      const next = { ...prev, ...patch };
-      saveCoachSettings(next);
-      return next;
-    });
-  }, []);
-
-  const changeOpponentRating = useCallback((rating: number) => {
-    setOpponentRating(rating);
-    saveOpponentRating(rating);
-  }, []);
 
   const jumpTo = (id: string) => {
     const el = document.getElementById(`settings-sec-${id}`);
@@ -125,7 +105,7 @@ export function SettingsScreen({
             isTestingSpeed={lesson.isTestingSpeed}
             botRating={opponentRating}
             engineDisabled={false}
-            onBotRatingChange={changeOpponentRating}
+            onBotRatingChange={opponentRatingStore.set}
             theme={theme}
             boardTheme={boardTheme}
             onThemeChange={(nextTheme) => onUpdateAppearance({ theme: nextTheme })}

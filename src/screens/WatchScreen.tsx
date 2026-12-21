@@ -7,12 +7,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useCoachSettings } from '../coach/coachSettingsStore';
 import { useGeminiStatus } from '../ai/useGeminiStatus';
-import {
-  loadCoachSettings,
-  saveCoachSettings,
-  type CoachSettings,
-} from '../coach/types';
 import { Board } from '../components/Board';
 import { CapturedPieces } from '../components/CapturedPieces';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -150,9 +146,7 @@ export function WatchScreen({
   const [mobileTab, setMobileTab] = useState<MobileTabId>('coach');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [coachSettings, setCoachSettings] = useState<CoachSettings>(() =>
-    loadCoachSettings(),
-  );
+  const [coachSettings, updateCoachSettings] = useCoachSettings();
   const [showReportOverride, setShowReportOverride] = useState<boolean | null>(
     savedWatchGame ? true : null,
   );
@@ -253,14 +247,6 @@ export function WatchScreen({
         ? showReportOverride
         : match.isSavedReviewMode || match.drawReason === null
       : false;
-
-  const updateCoachSettings = useCallback((patch: Partial<CoachSettings>) => {
-    setCoachSettings((prev) => {
-      const next = { ...prev, ...patch };
-      saveCoachSettings(next);
-      return next;
-    });
-  }, []);
 
   const updateCommentarySettings = useCallback(
     (patch: Partial<WatchCommentarySettings>) => {

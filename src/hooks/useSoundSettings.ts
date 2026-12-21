@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { MoveClass } from '../analysis/types';
 import {
   bindAudioUnlockGesture,
   DEFAULT_SOUND_SETTINGS,
   type SoundSettings,
 } from '../utils/sounds';
+import { createSettingStore } from '../utils/settingStore';
 import {
   LEGACY_PUZZLE_MUTE_KEY,
   mergeLegacyPuzzleMute,
@@ -40,38 +41,28 @@ function saveSoundSettings(next: SoundSettings): void {
   }
 }
 
+const store = createSettingStore<SoundSettings>({
+  key: STORAGE_KEY,
+  load: loadSoundSettings,
+  save: saveSoundSettings,
+});
+
+function updateSoundSettings(patch: Partial<Omit<SoundSettings, 'ranks'>>): void {
+  store.update((current) => ({ ...current, ...patch }));
+}
+
+function toggleRankSound(rank: MoveClass): void {
+  store.update((current) => ({
+    ...current,
+    ranks: { ...current.ranks, [rank]: !current.ranks[rank] },
+  }));
+}
+
 export function useSoundSettings() {
-  const [soundSettings, setSoundSettings] = useState<SoundSettings>(() =>
-    loadSoundSettings(),
-  );
+  const soundSettings = store.use();
 
   useEffect(() => {
     bindAudioUnlockGesture();
-  }, []);
-
-  const updateSoundSettings = useCallback(
-    (patch: Partial<Omit<SoundSettings, 'ranks'>>) => {
-      setSoundSettings((prev) => {
-        const next: SoundSettings = { ...prev, ...patch };
-        saveSoundSettings(next);
-        return next;
-      });
-    },
-    [],
-  );
-
-  const toggleRankSound = useCallback((rank: MoveClass) => {
-    setSoundSettings((prev) => {
-      const next: SoundSettings = {
-        ...prev,
-        ranks: {
-          ...prev.ranks,
-          [rank]: !prev.ranks[rank],
-        },
-      };
-      saveSoundSettings(next);
-      return next;
-    });
   }, []);
 
   return {
