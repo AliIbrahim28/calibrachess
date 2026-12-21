@@ -23,7 +23,7 @@ import { MoveList } from '../components/MoveList';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SidePanel, type SideTabDefinition } from '../components/SidePanel';
 import { WatchCoachTab } from '../components/WatchCoachTab';
-import { formatApproxRating } from '../engine/strength';
+import { BOT_RATING_MAX, formatApproxRating } from '../engine/strength';
 import {
   createSavedGameId,
   type SavedGame,
@@ -846,10 +846,10 @@ export function WatchScreen({
               voices={lesson.voices}
               measuredWpm={lesson.measuredWpm}
               isTestingSpeed={lesson.isTestingSpeed}
-              skillLevel={20}
+              botRating={BOT_RATING_MAX}
               engineDisabled
               hideOpponentStrength
-              onSkillChange={() => {}}
+              onBotRatingChange={() => {}}
               theme={theme}
               boardTheme={boardTheme}
               onThemeChange={(nextTheme) =>

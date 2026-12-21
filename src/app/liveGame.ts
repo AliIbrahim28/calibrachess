@@ -12,7 +12,7 @@ export interface LiveGameSummary {
   moveNumber: number;
   playerColor: 'w' | 'b';
   turn: 'w' | 'b';
-  botLevel: number;
+  botRating: number;
   lastSan: string | null;
 }
 
@@ -27,7 +27,7 @@ export interface LiveGameInput {
   engineFailed: boolean;
   playerColor: 'w' | 'b';
   turn: 'w' | 'b';
-  botLevel: number;
+  botRating: number;
   /** FEN the game started from; read for its side to move and move number. */
   startFen?: string;
 }
@@ -54,7 +54,7 @@ export function summarizeLiveGame(input: LiveGameInput): LiveGameSummary | null 
     moveNumber,
     playerColor: input.playerColor,
     turn: input.turn,
-    botLevel: input.botLevel,
+    botRating: input.botRating,
     lastSan: input.history[plies - 1]?.san ?? null,
   };
 }
@@ -70,7 +70,7 @@ export function sameLiveGame(
     a.moveNumber === b.moveNumber &&
     a.playerColor === b.playerColor &&
     a.turn === b.turn &&
-    a.botLevel === b.botLevel &&
+    a.botRating === b.botRating &&
     a.lastSan === b.lastSan
   );
 }
@@ -90,7 +90,7 @@ export interface PlayGameLike {
   engineStatus: string;
   playerColor: 'w' | 'b';
   turn: 'w' | 'b';
-  skillLevel: number;
+  botRating: number;
   startingFen: string;
 }
 
@@ -103,7 +103,7 @@ export function liveGameInputFrom(game: PlayGameLike): LiveGameInput {
     engineFailed: game.engineStatus === 'error',
     playerColor: game.playerColor,
     turn: game.turn,
-    botLevel: game.skillLevel,
+    botRating: game.botRating,
     startFen: game.startingFen,
   };
 }

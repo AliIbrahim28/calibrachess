@@ -1,5 +1,7 @@
 import { Chess, type Color } from 'chess.js';
 import type { MoveRecord } from '../analysis/types';
+import { formatApproxRating } from '../engine/strength';
+import { savedBotRating } from '../game/opponentRating';
 import type { GameOutcome } from '../game/types';
 import type {
   ImportSideChoice,
@@ -669,18 +671,14 @@ export function formatGamePgn(game: SavedGame): string {
       ? 'White (Self)'
       : game.playerColor === 'w'
         ? 'You'
-        : game.customBotRating
-          ? `Stockfish ~${game.customBotRating}`
-          : `Stockfish Lvl ${game.skillLevel}`;
+        : `Stockfish ${formatApproxRating(savedBotRating(game))}`;
   const blackName = isWatch
     ? (game.watchMeta?.blackBotName ?? 'Stockfish')
     : isCustomBoth
       ? 'Black (Self)'
       : game.playerColor === 'b'
         ? 'You'
-        : game.customBotRating
-          ? `Stockfish ~${game.customBotRating}`
-          : `Stockfish Lvl ${game.skillLevel}`;
+        : `Stockfish ${formatApproxRating(savedBotRating(game))}`;
 
   let pgnResult = '1/2-1/2';
   if (isWatch) {

@@ -219,8 +219,8 @@ describe('history/storage.ts & filters.ts', () => {
     expect(
       filterAndSortGames(games, {
         ...DEFAULT_HISTORY_FILTERS,
-        minStrength: 10,
-        maxStrength: 15,
+        minStrength: 2700,
+        maxStrength: 2950,
       }).map((g) => g.id),
     ).toEqual(['c']);
 
@@ -251,7 +251,7 @@ describe('history/storage.ts & filters.ts', () => {
     );
     expect(pgn).toContain('[Event "Morning Practice"]');
     expect(pgn).toContain('[White "You"]');
-    expect(pgn).toContain('[Black "Stockfish Lvl 12"]');
+    expect(pgn).toContain('[Black "Stockfish ~2900"]');
     expect(pgn).toContain('[Result "1-0"]');
     expect(pgn).toContain('[Opening "Italian Game"]');
   });

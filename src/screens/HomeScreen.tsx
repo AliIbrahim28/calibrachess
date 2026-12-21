@@ -1,4 +1,5 @@
 import type { LiveGameSummary } from '../app/liveGame';
+import { describeOpponent } from '../game/opponentRating';
 import { describeLiveGame } from '../app/liveGame';
 import { isDailyDone, playerSideWords, reviewEntryDetail } from '../components/home/homeModel';
 import { Icon } from '../components/Icons';
@@ -142,7 +143,7 @@ export function HomeScreen({
                   <span className="hcard__lamp" aria-hidden="true" />
                   Game in progress
                 </p>
-                <h3 className="hcard__title">vs Coach bot, level {liveGame.botLevel}</h3>
+                <h3 className="hcard__title">vs Coach bot, {describeOpponent(liveGame.botRating)}</h3>
                 <p className="hcard__detail">
                   {describeLiveGame(liveGame)}, {playerSideWords(liveGame.playerColor)}
                 </p>

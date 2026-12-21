@@ -9,7 +9,8 @@ import {
   type RevealMode,
   type WarnThreshold,
 } from '../coach/types';
-import { getStrengthLabel } from '../engine/types';
+import { BOT_RATING_MAX, BOT_RATING_MIN } from '../engine/strength';
+import { describeOpponent, OPPONENT_RATING_STEP } from '../game/opponentRating';
 import type { SavedGame, StorageUsageInfo } from '../history/storage';
 import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
 import type { SoundSettings } from '../utils/sounds';
@@ -50,9 +51,9 @@ interface CoachSettingsProps {
   voices: SpeechSynthesisVoice[];
   measuredWpm: number | null;
   isTestingSpeed: boolean;
-  skillLevel: number;
+  botRating: number;
   engineDisabled: boolean;
-  onSkillChange: (level: number) => void;
+  onBotRatingChange: (rating: number) => void;
   theme: UiTheme;
   boardTheme: BoardTheme;
   onThemeChange: (theme: UiTheme) => void;
@@ -90,9 +91,9 @@ export function CoachSettings({
   voices,
   measuredWpm,
   isTestingSpeed,
-  skillLevel,
+  botRating,
   engineDisabled,
-  onSkillChange,
+  onBotRatingChange,
   theme,
   boardTheme,
   onThemeChange,
@@ -119,7 +120,6 @@ export function CoachSettings({
   onUpdateWatchCommentarySettings,
   hideOpponentStrength = false,
 }: CoachSettingsProps) {
-  const tier = getStrengthLabel(skillLevel);
   const { watchVoiceEnabled, setWatchVoiceEnabled } = useVoiceChannels();
 
   return (
@@ -578,28 +578,28 @@ export function CoachSettings({
             <div className="setting-row setting-row--stack">
               <div className="setting-row__slider-head">
                 <label htmlFor="engine-strength-slider" className="setting-row__label">
-                  Engine strength
+                  Bot strength
                 </label>
                 <span className="setting-row__val">
-                  {tier} · Lvl {skillLevel}
+                  {describeOpponent(botRating)}
                 </span>
               </div>
               <input
                 id="engine-strength-slider"
                 type="range"
                 className="range-input"
-                min={0}
-                max={20}
-                step={1}
-                value={skillLevel}
+                min={BOT_RATING_MIN}
+                max={BOT_RATING_MAX}
+                step={OPPONENT_RATING_STEP}
+                value={botRating}
                 disabled={engineDisabled}
-                aria-valuetext={`Skill Level ${skillLevel}, ${tier}`}
-                onChange={(event) => onSkillChange(Number(event.target.value))}
+                aria-valuetext={describeOpponent(botRating)}
+                onChange={(event) => onBotRatingChange(Number(event.target.value))}
               />
               <div className="range-scale" aria-hidden="true">
-                <span>0 Beginner</span>
-                <span>10 Club</span>
-                <span>20 Max</span>
+                <span>Beginner</span>
+                <span>Strong</span>
+                <span>Maximum</span>
               </div>
             </div>
           </div>

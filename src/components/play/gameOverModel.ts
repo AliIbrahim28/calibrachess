@@ -1,4 +1,5 @@
 import type { Color } from 'chess.js';
+import { formatApproxRating } from '../../engine/strength';
 import type { GameStatus } from '../../game/types';
 
 export type GameOverTone = 'win' | 'loss' | 'draw';
@@ -15,14 +16,14 @@ export interface GameOverText {
 export function describeGameOver(input: {
   gameStatus: Pick<GameStatus, 'winner' | 'outcome'>;
   playerColor: Color;
-  skillLevel: number;
+  botRating: number;
   plyCount: number;
   lastMoveNumber?: number;
   accuracy?: number | null;
 }): GameOverText {
   const fullMoves = Math.max(1, Math.ceil(input.plyCount / 2));
   const onMove = input.lastMoveNumber ?? fullMoves;
-  const level = `level ${input.skillLevel}`;
+  const bot = `the Coach bot (${formatApproxRating(input.botRating)})`;
   const accuracy =
     typeof input.accuracy === 'number' && Number.isFinite(input.accuracy)
       ? ` Your accuracy was ${Math.round(input.accuracy)}%.`
@@ -33,7 +34,7 @@ export function describeGameOver(input: {
     return {
       tone: 'win',
       verdict: 'You won.',
-      summary: `Checkmate on move ${onMove} against the Coach bot, ${level}.${accuracy}`,
+      summary: `Checkmate on move ${onMove} against ${bot}.${accuracy}`,
     };
   }
   if (winner !== null && winner !== undefined) {
@@ -42,8 +43,8 @@ export function describeGameOver(input: {
       verdict: outcome === 'resigned' ? 'You resigned.' : 'Coach bot won.',
       summary:
         outcome === 'resigned'
-          ? `The game ended on move ${onMove} against ${level}.${accuracy}`
-          : `Checkmate on move ${onMove} against ${level}.${accuracy}`,
+          ? `The game ended on move ${onMove} against ${bot}.${accuracy}`
+          : `Checkmate on move ${onMove} against ${bot}.${accuracy}`,
     };
   }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Engine } from './Engine';
+import { applyStrengthPlanToEngine, BOT_RATING_MAX, clampBotRating } from './strength';
 import {
   toWhitePerspective,
   type AnalysisLine,
@@ -18,10 +19,10 @@ interface CachedAnalysis {
   depth: number;
 }
 
-function getMoveTimeMs(skillLevel: number): number {
-  if (skillLevel <= 4) return 150;
-  if (skillLevel <= 9) return 220;
-  if (skillLevel <= 14) return 320;
+function getMoveTimeMs(rating: number): number {
+  if (rating < 1400) return 150;
+  if (rating < 1900) return 220;
+  if (rating < 2400) return 320;
   return 420;
 }
 
@@ -34,10 +35,11 @@ function sleep(ms: number): Promise<void> {
 export interface UseEngineResult {
   status: EngineLifecycleStatus;
   error: string | null;
-  skillLevel: number;
+  /** Approximate rating the bot plays at. */
+  botRating: number;
   isThinking: boolean;
   evaluation: EngineEvaluation;
-  setSkillLevel: (level: number) => void;
+  setBotRating: (rating: number) => void;
   requestBestMove: (fen: string) => Promise<string | null>;
   analyzeFen: (
     fen: string,
@@ -53,7 +55,7 @@ export interface UseEngineResult {
   restartWorkers: () => void;
 }
 
-export function useEngine(initialSkillLevel: number = 20): UseEngineResult {
+export function useEngine(initialBotRating: number = BOT_RATING_MAX): UseEngineResult {
   const playEngineRef = useRef<Engine | null>(null);
   const analysisEngineRef = useRef<Engine | null>(null);
   const analysisCacheRef = useRef<Map<string, CachedAnalysis>>(new Map());
@@ -65,17 +67,15 @@ export function useEngine(initialSkillLevel: number = 20): UseEngineResult {
 
   const [status, setStatus] = useState<EngineLifecycleStatus>('loading');
   const [error, setError] = useState<string | null>(null);
-  const [skillLevel, setSkillLevelState] = useState(initialSkillLevel);
+  const [botRating, setBotRatingState] = useState(initialBotRating);
   const [isThinking, setIsThinking] = useState(false);
   const [evaluation, setEvaluation] = useState<EngineEvaluation>({
     cp: 0,
     mate: null,
   });
 
-  const skillLevelRef = useRef(skillLevel);
-  useEffect(() => {
-    skillLevelRef.current = skillLevel;
-  }, [skillLevel]);
+  const botRatingRef = useRef(botRating);
+  const depthCapRef = useRef<number | null>(null);
 
   const bootGenerationRef = useRef(0);
 
@@ -100,7 +100,7 @@ export function useEngine(initialSkillLevel: number = 20): UseEngineResult {
           analysisEngine.destroy();
           return;
         }
-        playEngine.setSkillLevel(skillLevelRef.current);
+        depthCapRef.current = applyStrengthPlanToEngine(playEngine, botRatingRef.current).depthCap;
         analysisEngine.setSkillLevel(20);
         setStatus('ready');
         setError(null);
@@ -120,7 +120,7 @@ export function useEngine(initialSkillLevel: number = 20): UseEngineResult {
   useEffect(() => {
     spawnWorkers();
 
-    const terminateOnUnload = () => {
+    const terminate = () => {
       bootGenerationRef.current += 1;
       playEngineRef.current?.destroy();
       analysisEngineRef.current?.destroy();
@@ -128,15 +128,12 @@ export function useEngine(initialSkillLevel: number = 20): UseEngineResult {
       analysisEngineRef.current = null;
     };
 
-    window.addEventListener('pagehide', terminateOnUnload);
-    window.addEventListener('beforeunload', terminateOnUnload);
-
+    // Not on `pagehide`: the browser stops workers itself when a page is
+    // really gone, and a page it only sets aside comes back with this state.
     return () => {
-      window.removeEventListener('pagehide', terminateOnUnload);
-      window.removeEventListener('beforeunload', terminateOnUnload);
       moveTokenRef.current += 1;
       evalTokenRef.current += 1;
-      terminateOnUnload();
+      terminate();
     };
   }, [spawnWorkers]);
 
@@ -149,11 +146,18 @@ export function useEngine(initialSkillLevel: number = 20): UseEngineResult {
     spawnWorkers();
   }, [spawnWorkers]);
 
-  const setSkillLevel = useCallback((level: number) => {
-    const clamped = Math.max(0, Math.min(20, Math.round(level)));
-    setSkillLevelState(clamped);
-    playEngineRef.current?.setSkillLevel(clamped);
-  }, []);
+  const setBotRating = useCallback(
+    (rating: number) => {
+      const clamped = clampBotRating(rating);
+      botRatingRef.current = clamped;
+      setBotRatingState(clamped);
+      // A bot still starting up reads the ref once it is ready.
+      if (playEngineRef.current && status === 'ready') {
+        depthCapRef.current = applyStrengthPlanToEngine(playEngineRef.current, clamped).depthCap;
+      }
+    },
+    [status],
+  );
 
   const cancelMoveSearch = useCallback(() => {
     moveTokenRef.current += 1;
@@ -188,8 +192,9 @@ export function useEngine(initialSkillLevel: number = 20): UseEngineResult {
       const startedAt = performance.now();
 
       try {
-        const movetimeMs = getMoveTimeMs(skillLevelRef.current);
-        const bestMove = await engine.getBestMove(fen, movetimeMs);
+        const bestMove = await engine.getBestMove(fen, getMoveTimeMs(botRatingRef.current), {
+          depthCap: depthCapRef.current,
+        });
 
         if (moveTokenRef.current !== token) {
           return null;
@@ -381,10 +386,10 @@ export function useEngine(initialSkillLevel: number = 20): UseEngineResult {
   return {
     status,
     error,
-    skillLevel,
+    botRating,
     isThinking,
     evaluation,
-    setSkillLevel,
+    setBotRating,
     requestBestMove,
     analyzeFen,
     evaluatePosition,

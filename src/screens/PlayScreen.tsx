@@ -48,6 +48,16 @@ import { computeAverageAccuracy } from '../coach/explain';
 import { useChessGame } from '../game/useChessGame';
 import { useLiveGameReport, type LiveGameSummary } from '../app/liveGame';
 import { STILL_BOARD_LAYOUT, useStillBoardSize } from '../hooks/useStillBoardSize';
+import {
+  BOT_STRENGTH_LEVELS,
+  formatApproxRating,
+  getNearestStrengthLevel,
+} from '../engine/strength';
+import {
+  describeOpponent,
+  legacyLevelForRating,
+  savedBotRating,
+} from '../game/opponentRating';
 import { detectOpeningName, matchOpeningBook } from '../history/openings';
 import {
   createSavedGameId,
@@ -333,7 +343,6 @@ export function PlayScreen({
         initialCustomBotSetup.startFen,
         {
           botRating: initialCustomBotSetup.botRating,
-          skillLevel: initialCustomBotSetup.skillLevel,
           coachMode: initialCustomBotSetup.coachMode,
           allowTakeBacks: initialCustomBotSetup.allowTakeBacks,
         },
@@ -552,9 +561,7 @@ export function PlayScreen({
       ? Math.max(0, game.capturedPieces.materialAdvantage)
       : Math.max(0, -game.capturedPieces.materialAdvantage);
 
-  const opponentLevel = activeSavedGame
-    ? activeSavedGame.skillLevel
-    : game.skillLevel;
+  const opponentRating = activeSavedGame ? savedBotRating(activeSavedGame) : game.botRating;
 
   const getStripProps = (side: 'w' | 'b') => {
     const isPlayer = side === game.playerColor;
@@ -572,7 +579,7 @@ export function PlayScreen({
       detail = `${colorName}, coach ${coach.settings.enabled ? 'on' : 'off'}`;
     } else {
       name = 'Coach bot';
-      detail = `${colorName}, level ${opponentLevel}`;
+      detail = `${colorName}, ${describeOpponent(opponentRating)}`;
     }
     const isOver = game.gameStatus.isGameOver;
     const toMove = !isOver && game.turn === side;
@@ -696,11 +703,9 @@ export function PlayScreen({
       pgn: game.pgn,
       finalFen: game.fen,
       ...(game.isCustomStart ? { startFen: game.startingFen } : {}),
-      ...(game.customBotRating !== null
-        ? { customBotRating: game.customBotRating }
-        : {}),
+      customBotRating: game.botRating,
       playerColor: game.playerColor,
-      skillLevel: game.skillLevel,
+      skillLevel: legacyLevelForRating(game.botRating),
       mode: game.isCustomStart
         ? 'custom-bot'
         : coach.settings.enabled
@@ -913,9 +918,9 @@ export function PlayScreen({
         voices={lesson.voices}
         measuredWpm={lesson.measuredWpm}
         isTestingSpeed={lesson.isTestingSpeed}
-        skillLevel={game.skillLevel}
+        botRating={game.botRating}
         engineDisabled={game.engineStatus === 'error'}
-        onSkillChange={game.setSkillLevel}
+        onBotRatingChange={game.setBotRating}
         theme={theme}
         boardTheme={boardTheme}
         onThemeChange={(nextTheme) => onUpdateAppearance({ theme: nextTheme })}
@@ -1004,7 +1009,7 @@ export function PlayScreen({
       ? `Position ${game.practiceSession.index + 1} of ${game.practiceSession.positions.length}`
       : game.engineStatus === 'error'
         ? 'Engine unavailable, local play'
-        : `vs Coach bot, level ${game.skillLevel}`;
+        : `vs Coach bot, ${describeOpponent(game.botRating)}`;
 
   const panelStatus =
     lesson.speechBlocked && playVoiceEnabled ? (
@@ -1032,6 +1037,7 @@ export function PlayScreen({
     ? { enabled: true, onClick: takeBackFromWarning }
     : { enabled: game.canUndo, onClick: game.undo };
 
+  const botLevelIndex = BOT_STRENGTH_LEVELS.indexOf(getNearestStrengthLevel(game.botRating));
   const gameMenuItems: GameMenuItem[] = [
     { kind: 'action', id: 'new', label: 'New game', onSelect: handleRequestNewGame },
     { kind: 'action', id: 'takeback', label: 'Take back', kbd: '⌫', onSelect: takeBack.onClick, disabled: !takeBack.enabled },
@@ -1048,11 +1054,12 @@ export function PlayScreen({
     {
       kind: 'stepper',
       id: 'level',
-      label: 'Opponent level',
-      value: game.skillLevel,
+      label: 'Bot',
+      value: botLevelIndex,
+      display: formatApproxRating(game.botRating),
       min: 0,
-      max: 20,
-      onChange: game.setSkillLevel,
+      max: BOT_STRENGTH_LEVELS.length - 1,
+      onChange: (index) => game.setBotRating(BOT_STRENGTH_LEVELS[index].approxRating),
       disabled: game.engineStatus === 'error',
     },
     {
@@ -1188,7 +1195,7 @@ export function PlayScreen({
                     <GameOverOverlay
                       gameStatus={game.gameStatus}
                       playerColor={game.playerColor}
-                      skillLevel={game.skillLevel}
+                      botRating={game.botRating}
                       plyCount={game.history.length}
                       lastMoveNumber={
                         game.history[game.history.length - 1]?.moveNumber
@@ -1202,9 +1209,6 @@ export function PlayScreen({
                         game.startNewGame(
                           game.playerColor,
                           game.isCustomStart ? game.startingFen : undefined,
-                          game.customBotRating
-                            ? { botRating: game.customBotRating, skillLevel: game.skillLevel }
-                            : undefined,
                         )
                       }
                       onViewBoard={game.dismissGameOverOverlay}
@@ -1316,8 +1320,8 @@ export function PlayScreen({
         isOpen={game.isNewGameDialogOpen && !showWelcome}
         canDismiss={game.canDismissNewGameDialog}
         startingFen={pendingPlayFromFen}
-        skillLevel={game.skillLevel}
-        onSkillChange={game.setSkillLevel}
+        botRating={game.botRating}
+        onBotRatingChange={game.setBotRating}
         onStartGame={(color) => {
           const fenToUse = pendingPlayFromFen;
           setPendingPlayFromFen(null);

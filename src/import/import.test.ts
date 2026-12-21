@@ -421,7 +421,7 @@ describe('Schema v4 migration, voice channel, and Stats/Practice exclusion for N
     });
     expect(statsAll.gamesWithRecords).toBe(3);
     expect(statsAll.avgImportedOpponentRating).toBe(1420);
-    expect(statsAll.avgLocalEngineLevel).toBeNull();
+    expect(statsAll.avgLocalBotRating).toBeNull();
 
     // Turning includeImported OFF excludes them cleanly
     const statsLocalOnly = computePlayerStats(games, {

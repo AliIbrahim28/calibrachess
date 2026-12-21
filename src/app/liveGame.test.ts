@@ -15,7 +15,7 @@ const base: LiveGameInput = {
   engineFailed: false,
   playerColor: 'w',
   turn: 'b',
-  botLevel: 6,
+  botRating: 6,
 };
 
 describe('summarizeLiveGame', () => {
@@ -25,7 +25,7 @@ describe('summarizeLiveGame', () => {
       moveNumber: 2,
       playerColor: 'w',
       turn: 'b',
-      botLevel: 6,
+      botRating: 6,
       lastSan: 'Nf3',
     });
   });

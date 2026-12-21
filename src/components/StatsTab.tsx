@@ -1,3 +1,4 @@
+import { formatApproxRating } from '../engine/strength';
 import { useMemo, useState } from 'react';
 import type { SavedGame } from '../history/storage';
 import { AccuracyTrendChart } from '../stats/charts/AccuracyTrendChart';
@@ -346,13 +347,13 @@ export function StatsTab({
           </div>
         </div>
 
-        {(stats.avgLocalEngineLevel !== null ||
+        {(stats.avgLocalBotRating !== null ||
           stats.avgImportedOpponentRating !== null) && (
           <div className="stats-opponent-strip">
-            {stats.avgLocalEngineLevel !== null && (
+            {stats.avgLocalBotRating !== null && (
               <span className="stats-mono-badge">
-                Played here ({stats.localGamesCount}): Avg Stockfish Lvl{' '}
-                {stats.avgLocalEngineLevel.toFixed(1)}
+                Played here ({stats.localGamesCount}): Avg bot{' '}
+                {formatApproxRating(stats.avgLocalBotRating)}
               </span>
             )}
             {stats.avgImportedOpponentRating !== null && (

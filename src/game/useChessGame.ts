@@ -25,7 +25,7 @@ import {
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useSoundSettings } from '../hooks/useSoundSettings';
 import type { PracticePosition } from '../stats/practiceQueue';
-import { loadOpponentLevel, saveOpponentLevel } from './opponentLevel';
+import { legacyLevelForRating, loadOpponentRating, saveOpponentRating } from './opponentRating';
 import {
   playSound,
   RANK_SOUND_DELAY_MS,
@@ -231,15 +231,15 @@ export interface UseChessGameOptions {
 }
 
 export function useChessGame(options: UseChessGameOptions = {}) {
-  const [initialOpponentLevel] = useState(loadOpponentLevel);
-  const engine = useEngine(initialOpponentLevel);
-  const engineSetSkillLevel = engine.setSkillLevel;
-  const setOpponentLevel = useCallback(
-    (level: number) => {
-      engineSetSkillLevel(level);
-      saveOpponentLevel(level);
+  const [initialBotRating] = useState(loadOpponentRating);
+  const engine = useEngine(initialBotRating);
+  const { botRating, setBotRating } = engine;
+  const setOpponentRating = useCallback(
+    (rating: number) => {
+      setBotRating(rating);
+      saveOpponentRating(rating);
     },
-    [engineSetSkillLevel],
+    [setBotRating],
   );
   const {
     status: engineStatus,
@@ -299,7 +299,6 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   const holdEngineMovesRef = useRef(false);
   const heldEngineMoveRef = useRef<{ fen: string; uci: string } | null>(null);
   const [startingFen, setStartingFen] = useState<string>(DEFAULT_POSITION);
-  const [customBotRating, setCustomBotRating] = useState<number | null>(null);
   const [allowTakeBacks, setAllowTakeBacks] = useState<boolean>(true);
   const startingFenRef = useRef<string>(DEFAULT_POSITION);
   useEffect(() => {
@@ -771,9 +770,9 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       pgn,
       finalFen: liveFen,
       ...(isCustomStart ? { startFen: startingFen } : {}),
-      ...(customBotRating !== null ? { customBotRating } : {}),
+      customBotRating: botRating,
       playerColor,
-      skillLevel: engine.skillLevel,
+      skillLevel: legacyLevelForRating(botRating),
       mode: isCustomStart
         ? 'custom-bot'
         : coach.settings.enabled
@@ -800,8 +799,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     analysis.recordsByPly,
     coach.settings.enabled,
     coach.stats.takeBacks,
-    customBotRating,
-    engine.skillLevel,
+    botRating,
     gameStatus.isGameOver,
     gameStatus.message,
     gameStatus.outcome,
@@ -1131,7 +1129,6 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       customFen?: string,
       customOpts?: {
         botRating?: number;
-        skillLevel?: number;
         coachMode?: boolean;
         allowTakeBacks?: boolean;
       },
@@ -1180,15 +1177,12 @@ export function useChessGame(options: UseChessGameOptions = {}) {
         setStartingFen(DEFAULT_POSITION);
       }
 
-      if (typeof customOpts?.skillLevel === 'number') {
-        engine.setSkillLevel(customOpts.skillLevel);
+      if (typeof customOpts?.botRating === 'number') {
+        setBotRating(customOpts.botRating);
       }
       if (typeof customOpts?.coachMode === 'boolean') {
         coach.updateSettings({ enabled: customOpts.coachMode });
       }
-      setCustomBotRating(
-        typeof customOpts?.botRating === 'number' ? customOpts.botRating : null,
-      );
       setAllowTakeBacks(customOpts?.allowTakeBacks ?? true);
 
       setSnapshot(createSnapshot(chess));
@@ -1209,7 +1203,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       activeSavedGameId,
       cancelAll,
       coach,
-      engine,
+      setBotRating,
       getChess,
       history.length,
       practiceSession,
@@ -1569,7 +1563,6 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     // Core chess state
     startingFen,
     isCustomStart: startingFen !== DEFAULT_POSITION,
-    customBotRating,
     fen: liveFen,
     displayedFen,
     pgn,
@@ -1618,8 +1611,8 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     engineStatus: engine.status,
     engineError: engine.error,
     isEngineThinking: engine.isThinking,
-    skillLevel: engine.skillLevel,
-    setSkillLevel: setOpponentLevel,
+    botRating,
+    setBotRating: setOpponentRating,
     evaluation: engine.evaluation,
     displayedCheckmateWinner,
     showEvalBar,

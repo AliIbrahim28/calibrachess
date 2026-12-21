@@ -37,6 +37,7 @@ import {
 import type { LinePreviewState } from '../coach/useCoach';
 import { Engine } from '../engine/Engine';
 import { formatApproxRating } from '../engine/strength';
+import { savedBotRating } from '../game/opponentRating';
 import type { AnalysisLine, AnalyzeOptions, EngineEvaluation } from '../engine/types';
 import type {
   BoardOrientation,
@@ -1983,7 +1984,7 @@ export function ReviewScreen({
       ? side === 'w'
         ? 'White'
         : 'Black'
-      : `Lvl ${savedGame.skillLevel}`;
+      : formatApproxRating(savedBotRating(savedGame));
   };
 
   const activeMistakeIdx = activeMove

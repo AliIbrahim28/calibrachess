@@ -1,4 +1,5 @@
 import { computeMoveAccuracy } from '../coach/explain';
+import { savedBotRating } from '../game/opponentRating';
 import { detectPrimaryPattern } from '../coach/patterns';
 import { detectGamePhase } from '../coach/strategy';
 import type { GamePhase } from '../coach/types';
@@ -97,7 +98,7 @@ export interface AggregatedStats {
     black: ColorSplitStat;
   };
   /** Average Stockfish level for local games only (never mixed with real ratings). */
-  avgLocalEngineLevel: number | null;
+  avgLocalBotRating: number | null;
   /** Average real opponent rating for imported games only (never mixed with engine levels). */
   avgImportedOpponentRating: number | null;
   importedGamesCount: number;
@@ -422,7 +423,7 @@ export function computePlayerStats(
       .join(','),
   ].join('|');
 
-  let localLevelSum = 0;
+  let localRatingSum = 0;
   let localGamesCount = 0;
   let importedOppRatingSum = 0;
   let importedOppRatingCount = 0;
@@ -440,12 +441,12 @@ export function computePlayerStats(
       }
     } else {
       localGamesCount += 1;
-      localLevelSum += g.skillLevel;
+      localRatingSum += savedBotRating(g);
     }
   }
 
-  const avgLocalEngineLevel =
-    localGamesCount > 0 ? localLevelSum / localGamesCount : null;
+  const avgLocalBotRating =
+    localGamesCount > 0 ? Math.round(localRatingSum / localGamesCount) : null;
   const avgImportedOpponentRating =
     importedOppRatingCount > 0
       ? Math.round(importedOppRatingSum / importedOppRatingCount)
@@ -477,7 +478,7 @@ export function computePlayerStats(
         averageAccuracy: blackAccCount > 0 ? blackAccSum / blackAccCount : null,
       },
     },
-    avgLocalEngineLevel,
+    avgLocalBotRating,
     avgImportedOpponentRating,
     importedGamesCount,
     localGamesCount,

@@ -7,7 +7,7 @@ import {
 } from '../coach/types';
 import CoachSettings from '../components/CoachSettings';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { loadOpponentLevel, saveOpponentLevel } from '../game/opponentLevel';
+import { loadOpponentRating, saveOpponentRating } from '../game/opponentRating';
 import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useLessonPlayer } from '../hooks/useLessonPlayer';
@@ -57,7 +57,7 @@ export function SettingsScreen({
   const [coachSettings, setCoachSettings] = useState<CoachSettingsType>(() =>
     loadCoachSettings(),
   );
-  const [opponentLevel, setOpponentLevel] = useState(loadOpponentLevel);
+  const [opponentRating, setOpponentRating] = useState(loadOpponentRating);
   const { soundSettings, updateSoundSettings, toggleRankSound } = useSoundSettings();
   const gameHistory = useGameHistory();
   const gemini = useGeminiStatus();
@@ -71,10 +71,9 @@ export function SettingsScreen({
     });
   }, []);
 
-  const changeOpponentLevel = useCallback((level: number) => {
-    const clamped = Math.max(0, Math.min(20, Math.round(level)));
-    setOpponentLevel(clamped);
-    saveOpponentLevel(clamped);
+  const changeOpponentRating = useCallback((rating: number) => {
+    setOpponentRating(rating);
+    saveOpponentRating(rating);
   }, []);
 
   const jumpTo = (id: string) => {
@@ -124,9 +123,9 @@ export function SettingsScreen({
             voices={lesson.voices}
             measuredWpm={lesson.measuredWpm}
             isTestingSpeed={lesson.isTestingSpeed}
-            skillLevel={opponentLevel}
+            botRating={opponentRating}
             engineDisabled={false}
-            onSkillChange={changeOpponentLevel}
+            onBotRatingChange={changeOpponentRating}
             theme={theme}
             boardTheme={boardTheme}
             onThemeChange={(nextTheme) => onUpdateAppearance({ theme: nextTheme })}

@@ -6,7 +6,7 @@ import { Button } from './ui/Button';
 interface GameOverOverlayProps {
   gameStatus: GameStatus;
   playerColor: Color;
-  skillLevel: number;
+  botRating: number;
   plyCount: number;
   lastMoveNumber?: number;
   accuracy?: number | null;
@@ -24,7 +24,7 @@ interface GameOverOverlayProps {
 export function GameOverOverlay({
   gameStatus,
   playerColor,
-  skillLevel,
+  botRating,
   plyCount,
   lastMoveNumber,
   accuracy = null,
@@ -36,7 +36,7 @@ export function GameOverOverlay({
   const text = describeGameOver({
     gameStatus,
     playerColor,
-    skillLevel,
+    botRating,
     plyCount,
     lastMoveNumber,
     accuracy,

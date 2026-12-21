@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { describeGameOver } from './gameOverModel';
 
-const base = { playerColor: 'w' as const, skillLevel: 6, plyCount: 67, lastMoveNumber: 34 };
+const base = { playerColor: 'w' as const, botRating: 1200, plyCount: 67, lastMoveNumber: 34 };
 
 describe('describeGameOver', () => {
   it('names a win with the move, level and accuracy', () => {
@@ -12,7 +12,7 @@ describe('describeGameOver', () => {
     });
     expect(text.tone).toBe('win');
     expect(text.verdict).toBe('You won.');
-    expect(text.summary).toBe('Checkmate on move 34 against the Coach bot, level 6. Your accuracy was 85%.');
+    expect(text.summary).toBe('Checkmate on move 34 against the Coach bot (~1200). Your accuracy was 85%.');
   });
 
   it('tells a resignation apart from being mated', () => {

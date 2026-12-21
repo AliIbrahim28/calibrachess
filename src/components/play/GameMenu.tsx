@@ -30,6 +30,8 @@ export type GameMenuItem =
       id: string;
       label: string;
       value: number;
+      /** Shown in place of the number. */
+      display?: string;
       min: number;
       max: number;
       onChange: (value: number) => void;
@@ -157,7 +159,7 @@ export function GameMenu({
                     >
                       −
                     </button>
-                    <output aria-live="polite">{item.value}</output>
+                    <output aria-live="polite">{item.display ?? item.value}</output>
                     <button
                       type="button"
                       role="menuitem"
