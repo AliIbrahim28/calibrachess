@@ -328,6 +328,20 @@ describe('opening book group', () => {
     expect(book.rows[0].remark?.word).toBe('Book');
   });
 
+  it('shows a hint the player asked for under the folded book, but no other tip', () => {
+    const moves = [move(1, 'e4'), move(2, 'e5')];
+    const items = buildScoresheet(
+      params({
+        moves,
+        planNotes: [
+          { id: 'plan', anchorPly: 2, text: 'Develop.' },
+          { id: 'hint-2', anchorPly: 2, text: 'Hint: look at your piece on g1.', asked: true },
+        ],
+      }),
+    );
+    expect(items.map((i) => i.id)).toEqual(['book', 'hint-2']);
+  });
+
   it('groups only whole moves and skips the book for custom positions', () => {
     const moves = ['e4', 'e5', 'Nf3'].map((san, i) => move(i + 1, san));
     const items = buildScoresheet(params({ moves }));

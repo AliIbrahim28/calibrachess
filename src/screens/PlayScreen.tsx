@@ -252,6 +252,7 @@ export function PlayScreen({
       {
         id: `hint-${liveHint.ply}`,
         anchorPly: liveHint.ply,
+        asked: true,
         text:
           liveHint.level === 1
             ? `Hint: look at your piece on ${advice.from}.`

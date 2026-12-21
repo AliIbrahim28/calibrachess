@@ -42,6 +42,9 @@ export interface PlanNote {
   /** History length when the tip was captured; it sits after that ply. */
   anchorPly: number;
   text: string;
+  /** The player asked for it (a hint), so it shows even while the moves so far
+   *  are folded into the opening-book row. */
+  asked?: boolean;
 }
 
 export type RemarkStatus = 'thinking' | 'ready' | 'unclassified';
@@ -487,6 +490,10 @@ export function buildScoresheet({
     if (move.ply === book.plies && book.plies > 0) {
       flush();
       target = items;
+      const askedIds = new Set(planNotes.filter((n) => n.asked).map((n) => n.id));
+      const asked = [...tipsByPly.entries()]
+        .filter(([ply]) => ply > 0 && ply <= book.plies)
+        .flatMap(([, tips]) => tips.filter((tip) => askedIds.has(tip.id)));
       items.push({
         kind: 'book',
         id: 'book',
@@ -495,6 +502,7 @@ export function buildScoresheet({
         opening: book.opening,
         rows: bookRows,
       });
+      items.push(...asked);
       continue;
     }
     if (move.ply < book.plies) continue;
