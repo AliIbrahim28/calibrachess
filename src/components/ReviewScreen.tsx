@@ -8,12 +8,13 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { Chess, DEFAULT_POSITION, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { classifyMove } from '../analysis/classify';
 import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
+import { endedByRepetition } from '../analysis/repetition';
 import { markFor, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import { bookPliesOf } from '../history/openings';
 import {
@@ -500,8 +501,9 @@ export function ReviewScreen({
         setCachedFenAnalysis(mv.fenBefore, targetDepth, 3, linesBefore);
 
         const chessAfter = new Chess(mv.fenAfter);
+        const drewByRepetition = endedByRepetition(history, mv.ply);
         const terminalAfter =
-          chessAfter.isCheckmate() || chessAfter.isDraw();
+          drewByRepetition || chessAfter.isCheckmate() || chessAfter.isDraw();
         const linesAfter = terminalAfter
           ? []
           : (getCachedFenAnalysis(mv.fenAfter, targetDepth, 1) ??
@@ -525,6 +527,8 @@ export function ReviewScreen({
           fenAfter: mv.fenAfter,
           linesBefore,
           linesAfter,
+          skipOpeningLeniency: history[0]?.fenBefore !== DEFAULT_POSITION,
+          drewByRepetition,
         });
         if (rec) {
           updatedMap[rec.ply] = rec;
@@ -557,6 +561,7 @@ export function ReviewScreen({
   }, [
     coachSettings.analysisDepth,
     ensureEngine,
+    history,
     isAnalyzingMissing,
     isImported,
     isStudyBothSides,

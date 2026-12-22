@@ -111,12 +111,25 @@ export function markFor(record: Pick<MoveRecord, 'ply' | 'class'>, bookPlies: nu
   return record.ply <= bookPlies && isGoodOrBetter(record.class) ? 'book' : record.class;
 }
 
+/** Where Good, Inaccuracy, Mistake and Blunder start, by win chance lost. */
+export function classForLoss(winPctLoss: number): MoveClass {
+  if (winPctLoss >= 20) return 'blunder';
+  if (winPctLoss >= 10) return 'mistake';
+  if (winPctLoss >= 5) return 'inaccuracy';
+  return 'good';
+}
+
 /**
- * Games saved before Excellent existed called every near-top move Best.
- * Best now means the engine's own move (or checkmate).
+ * Brings a stored move up to the current rules. Best used to cover every
+ * near-top move, and walking into a mate used to be a Blunder even in a game
+ * that was already lost.
  */
 export function withCurrentRating(record: MoveRecord): MoveRecord {
   const isTopMove =
     record.uci?.toLowerCase() === record.bestMoveUci?.toLowerCase() || record.san.endsWith('#');
-  return record.class === 'best' && !isTopMove ? { ...record, class: 'excellent' } : record;
+  if (record.class === 'best' && !isTopMove) return { ...record, class: 'excellent' };
+  const wasMateRule =
+    record.class === 'blunder' && record.flags?.allowedMate && !record.flags.hungPiece;
+  if (!wasMateRule || !(record.winPctLoss < 20)) return record;
+  return { ...record, class: isTopMove ? 'best' : classForLoss(record.winPctLoss) };
 }

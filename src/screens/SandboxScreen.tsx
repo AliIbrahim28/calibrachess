@@ -7,6 +7,7 @@ import {
 } from 'react';
 import {
   Chess,
+  DEFAULT_POSITION,
   type Color,
   type Move,
   type PieceSymbol,
@@ -17,6 +18,7 @@ import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
+import { endedByRepetition } from '../analysis/repetition';
 import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import { buildBestMoveAdvice } from '../coach/explain';
 import type { LessonArrow, LessonStep } from '../coach/lessons';
@@ -619,7 +621,8 @@ export default function SandboxScreen({
         const depth = Math.min(14, coachSettings.analysisDepth);
         void (async () => {
           const linesBefore = await analyzeFenLazy(beforeFen, depth, 3);
-          const linesAfter = c.isGameOver()
+          const drewByRepetition = endedByRepetition([...moves.slice(0, cursor), entry], ply);
+          const linesAfter = drewByRepetition || c.isGameOver()
             ? []
             : ((await analyzeFenLazy(afterFen, depth, 1)) ?? []);
           if (!linesBefore || linesBefore.length === 0) return;
@@ -632,6 +635,8 @@ export default function SandboxScreen({
             fenAfter: afterFen,
             linesBefore,
             linesAfter,
+            skipOpeningLeniency: safeStartFen !== DEFAULT_POSITION,
+            drewByRepetition,
           });
           if (record) {
             setMoveRecordsByPly((prev) => ({ ...prev, [ply]: record }));
@@ -648,6 +653,7 @@ export default function SandboxScreen({
       gameEnd.isOver,
       initialStartMoveNum,
       linePreview,
+      moves,
       rateMoves,
       safeStartFen,
       soundSettings,

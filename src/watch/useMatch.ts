@@ -156,6 +156,7 @@ interface PendingAnalysisItem {
   fenBefore: string;
   fenAfter: string;
   playerLabel: string;
+  drewByRepetition?: boolean;
 }
 
 function buildSnapshotFromChess(
@@ -701,7 +702,7 @@ export function useMatch({
           let isTerminalAfter = false;
           try {
             const afterChess = new Chess(item.fenAfter);
-            isTerminalAfter = afterChess.isGameOver();
+            isTerminalAfter = Boolean(item.drewByRepetition) || afterChess.isGameOver();
           } catch {
             isTerminalAfter = false;
           }
@@ -725,6 +726,7 @@ export function useMatch({
               fenAfter: item.fenAfter,
               linesBefore,
               linesAfter,
+              drewByRepetition: item.drewByRepetition,
             });
             if (!baseRecord) {
               setAnalyzingPlies((prev) => prev.filter((p) => p !== item.ply));
@@ -1159,6 +1161,7 @@ export function useMatch({
             fenBefore: executed.before,
             fenAfter: executed.after,
             playerLabel: executed.color === 'w' ? wName : bName,
+            drewByRepetition: activeDraw?.reason === 'threefold',
           },
           activeSessionId,
         );

@@ -684,6 +684,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
             fenAfter: executed.after,
             skipOpeningLeniency:
               practiceSession !== null || startingFenRef.current !== DEFAULT_POSITION,
+            drewByRepetition: chess.isThreefoldRepetition(),
           });
         }
 
@@ -1357,6 +1358,8 @@ export function useChessGame(options: UseChessGameOptions = {}) {
           color: move.color,
           fenBefore: move.before,
           fenAfter: move.after,
+          skipOpeningLeniency: verbose[0].before !== DEFAULT_POSITION,
+          drewByRepetition: idx === verbose.length - 1 && chess.isThreefoldRepetition(),
         });
       });
     },

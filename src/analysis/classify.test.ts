@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { classifyMove, MATE_CP, winPct } from './classify';
+import { endedByRepetition } from './repetition';
 import { markFor, withCurrentRating, type MoveRecord } from './types';
 
 function playSequence(moves: string[]): { fenBefore: string; fenAfter: string; san: string; uci: string } {
@@ -240,6 +241,112 @@ describe('classifyMove', () => {
 
     expect(result).not.toBeNull();
     expect(result!.class).toBe('good');
+  });
+});
+
+describe('ratings go by what the move cost', () => {
+  const line = (move: string, cp: number | null, mate: number | null = null) => ({
+    move,
+    cp,
+    mate,
+    pv: [move],
+  });
+  const rate = (
+    fen: string,
+    uci: string,
+    linesBefore: ReturnType<typeof line>[],
+    reply: ReturnType<typeof line> | null,
+    options: { ply?: number; drewByRepetition?: boolean; skipOpeningLeniency?: boolean } = {},
+  ) => {
+    const move = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+    return classifyMove({
+      ply: 61,
+      san: move.san,
+      uci,
+      color: move.color,
+      fenBefore: move.before,
+      fenAfter: move.after,
+      linesBefore,
+      linesAfter: reply ? [reply] : [],
+      ...options,
+    })!;
+  };
+
+  it("never calls the engine's own move a blunder", () => {
+    const r = rate(
+      '1k6/2P5/4p3/4P3/5p2/1p1R4/1P2K3/8 b - - 0 58',
+      'b8b7',
+      [line('b8b7', -1473), line('b8c8', null, -13)],
+      line('c7c8q', null, 13),
+    );
+    expect(r.class).toBe('best');
+    expect(r.flags.allowedMate).toBe(true);
+  });
+
+  it('lets a mate pass in a game that was already lost', () => {
+    const r = rate(
+      '5k2/7N/8/4P1Qp/5P2/p5P1/P1P3KP/8 b - - 6 63',
+      'f8f7',
+      [line('f8e8', -2773), line('f8f7', null, -3)],
+      line('h7f6', null, 3),
+    );
+    expect(r.winPctLoss).toBeLessThan(1);
+    expect(r.class).toBe('good');
+  });
+
+  it('does not call an even queen trade a hanging piece', () => {
+    const r = rate(
+      'rnbq1rk1/pppn1ppp/8/3QP3/1b2P3/P1N5/1PP1NPPP/R1B1KB1R b KQ - 0 7',
+      'd7b6',
+      [line('b4c5', -317), line('b4e7', -369)],
+      line('d5d8', 607),
+      { ply: 14 },
+    );
+    expect(r.flags.hungPiece).toBe(false);
+    expect(r.class).toBe('mistake');
+  });
+
+  it('rates the first moves one step softer, unless told not to', () => {
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+    const lines = [line('f1b5', 40), line('d2d4', 35)];
+    const at = (cp: number, strict = false) =>
+      rate(fen, 'f3g1', lines, line('g8f6', cp), { ply: 5, skipOpeningLeniency: strict }).class;
+    expect([at(50), at(50, true)]).toEqual(['good', 'inaccuracy']);
+    expect([at(130), at(130, true)]).toEqual(['inaccuracy', 'mistake']);
+    expect([at(400), at(400, true)]).toEqual(['blunder', 'blunder']);
+  });
+
+  it('counts a third repetition as the draw it is', () => {
+    const fen = '8/5ppk/8/8/8/8/1Q3PPP/6K1 w - - 10 40';
+    const winning = [line('b2b8', 900), line('b2c2', 850)];
+    expect(rate(fen, 'b2b8', winning, null, { drewByRepetition: true }).class).toBe('blunder');
+    expect(rate(fen, 'b2b8', winning, line('h7h6', -900)).class).toBe('best');
+    // Saving a lost game that way is the best there was.
+    const losing = [line('b2b8', -600), line('b2c2', -700)];
+    const saved = rate(fen, 'b2b8', losing, null, { drewByRepetition: true });
+    expect([saved.class, saved.winPctLoss]).toEqual(['best', 0]);
+  });
+});
+
+describe('endedByRepetition', () => {
+  const moves = (sans: string[]) => {
+    const chess = new Chess();
+    sans.forEach((san) => chess.move(san));
+    return chess
+      .history({ verbose: true })
+      .map((move, i) => ({ ply: i + 1, fenBefore: move.before, fenAfter: move.after }));
+  };
+  const SHUFFLE = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
+
+  it('is true for the last move of a game that repeated three times', () => {
+    const game = moves([...SHUFFLE, ...SHUFFLE]);
+    expect(endedByRepetition(game, 8)).toBe(true);
+    expect(endedByRepetition(game, 7)).toBe(false);
+  });
+
+  it('is false when the game went on', () => {
+    expect(endedByRepetition(moves([...SHUFFLE, ...SHUFFLE, 'e4']), 8)).toBe(false);
+    expect(endedByRepetition(moves(SHUFFLE), 4)).toBe(false);
   });
 });
 

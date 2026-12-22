@@ -1,21 +1,12 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import type { AnalysisLine } from '../engine/types';
+import { canTakeForGood } from './exchange';
 import { isEasyCapture, sacrificedPiece } from './sacrifice';
-import type { MoveClass, MoveFlags, MoveRecord } from './types';
+import { classForLoss, type MoveClass, type MoveFlags, type MoveRecord } from './types';
 
 export const MATE_CP = 10000;
 const OPENING_LENIENCY_MOVES = 6;
-const HUNG_PIECE_MIN_VALUE = 3;
 const TACTICAL_CP_THRESHOLD = 150;
-
-const PIECE_VALUES: Record<PieceSymbol, number> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 0,
-};
 
 export interface ClassifyMoveInput {
   ply: number;
@@ -28,8 +19,13 @@ export interface ClassifyMoveInput {
   linesBefore: AnalysisLine[];
   /** Top line(s) for fenAfter (opponent's perspective; empty if fenAfter is terminal) */
   linesAfter: AnalysisLine[];
-  /** Disable opening-book leniency (first 6 moves) for custom-position games. */
+  /** Rate opening moves at full strictness (custom positions, retries). */
   skipOpeningLeniency?: boolean;
+  /**
+   * The move repeated the position a third time and drew the game. Neither the
+   * FEN nor the engine can see that.
+   */
+  drewByRepetition?: boolean;
 }
 
 export function winPct(cp: number): number {
@@ -84,24 +80,17 @@ export function uciPvToSan(
   return sanMoves;
 }
 
-function getPieceValueCapturedByUci(fen: string, uci: string): number {
-  if (uci.length < 4) return 0;
+/** The piece a move takes, or undefined. */
+function capturedBy(fen: string, uci: string): PieceSymbol | undefined {
   try {
-    const chess = new Chess(fen);
-    const move = chess.move({
-      from: uci.slice(0, 2) as Square,
-      to: uci.slice(2, 4) as Square,
-      promotion:
-        uci.length >= 5 ? (uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
-    });
-    return move.captured ? PIECE_VALUES[move.captured] : 0;
+    return new Chess(fen).move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci[4],
+    }).captured;
   } catch {
-    return 0;
+    return undefined;
   }
-}
-
-function isUciCapture(fen: string, uci: string): boolean {
-  return getPieceValueCapturedByUci(fen, uci) > 0;
 }
 
 /** Top end of the scale, in win-chance points. */
@@ -124,14 +113,17 @@ export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
   const { ply, san, uci, color, fenBefore, fenAfter, linesBefore, linesAfter } =
     input;
 
-  const topBefore = linesBefore[0];
+  // The engine rates a repeating move as if the game went on. It is worth a
+  // draw, so it is measured against the best of the other moves.
+  const otherLine = linesBefore.find((line) => line.move.toLowerCase() !== uci.toLowerCase());
+  const topBefore = (input.drewByRepetition && otherLine) || linesBefore[0];
   if (!topBefore) {
     return null;
   }
 
   const chessAfter = new Chess(fenAfter);
   const isCheckmateAfter = chessAfter.isCheckmate();
-  const isDrawAfter = chessAfter.isDraw();
+  const isDrawAfter = Boolean(input.drewByRepetition) || chessAfter.isDraw();
 
   const evalBeforeCp = scoreToCp(topBefore, false);
   const mateBefore = topBefore.mate;
@@ -160,7 +152,10 @@ export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
   const bestMoveSan = bestLineSan[0] ?? bestMoveUci;
 
   const isTopMove =
-    uci.toLowerCase() === bestMoveUci.toLowerCase() || isCheckmateAfter;
+    uci.toLowerCase() === bestMoveUci.toLowerCase() ||
+    isCheckmateAfter ||
+    // Taking the draw beats everything else there was.
+    (Boolean(input.drewByRepetition) && evalBeforeCp <= evalAfterCp);
 
   const winPctBefore = winPct(evalBeforeCp);
   const winPctAfter = winPct(evalAfterCp);
@@ -183,17 +178,16 @@ export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
     topAfter.mate > 0;
   const allowedMate = opponentHasMateAfter && !opponentAlreadyHadMate;
 
-  const capturedByOpponentValue =
-    !isCheckmateAfter && !isDrawAfter && topAfter?.move
-      ? getPieceValueCapturedByUci(fenAfter, topAfter.move)
-      : 0;
+  const reply = !isCheckmateAfter && !isDrawAfter ? topAfter?.move : undefined;
   const hungPiece =
     !isTopMove &&
-    capturedByOpponentValue >= HUNG_PIECE_MIN_VALUE &&
-    cpLoss >= TACTICAL_CP_THRESHOLD;
+    reply !== undefined &&
+    cpLoss >= TACTICAL_CP_THRESHOLD &&
+    (capturedBy(fenAfter, reply) ?? 'p') !== 'p' &&
+    canTakeForGood(chessAfter, reply.slice(2, 4) as Square, capturedBy(fenBefore, uci));
 
   const bestWasCaptureOrMate =
-    hadForcedMateBefore || isUciCapture(fenBefore, bestMoveUci);
+    hadForcedMateBefore || capturedBy(fenBefore, bestMoveUci) !== undefined;
   const missedOpportunity =
     !isTopMove && bestWasCaptureOrMate && cpLoss >= TACTICAL_CP_THRESHOLD;
 
@@ -208,10 +202,9 @@ export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
   let sacrificed: PieceSymbol | null = null;
 
   const alternative = bestAlternativeWinPct(linesBefore, uci);
-  const isNearTop = winPctLoss < EXCELLENT_LOSS && !missedMate;
+  const isNearTop = winPctLoss < EXCELLENT_LOSS && !missedMate && (isTopMove || !allowedMate);
   if (
     isNearTop &&
-    !allowedMate &&
     winPctAfter >= BRILLIANT_MIN_WIN_PCT &&
     alternative !== null &&
     alternative < ALREADY_WINNING_PCT
@@ -219,9 +212,10 @@ export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
     sacrificed = sacrificedPiece(fenBefore, uci);
   }
 
-  // A missed mate is rated like any other move, by the win chance it cost.
-  // The flag still puts "there was a mate here" next to it.
-  if (allowedMate || winPctLoss >= 20 || (hungPiece && winPctLoss >= 10)) {
+  // Missing a mate or walking into one is rated like any other move, by the win
+  // chance it cost: in a game that was already lost, a mate changes nothing.
+  // The flags still say "there was a mate here" and "allows a mate".
+  if (hungPiece && winPctLoss >= 10) {
     moveClass = 'blunder';
   } else if (sacrificed) {
     moveClass = 'brilliant';
@@ -236,24 +230,14 @@ export function classifyMove(input: ClassifyMoveInput): MoveRecord | null {
     moveClass = isOnlyStrongMove ? 'great' : 'best';
   } else if (isNearTop && cpLoss < EXCELLENT_MAX_CP_LOSS) {
     moveClass = 'excellent';
-  } else if (winPctLoss < 5) {
-    moveClass = 'good';
-  } else if (winPctLoss < 10) {
-    moveClass = 'inaccuracy';
   } else {
-    moveClass = 'mistake';
+    moveClass = classForLoss(winPctLoss);
   }
 
-  // Opening leniency: first 6 moves of the player downgrade inaccuracy/mistake to good unless winPctLoss >= 20.
-  // Disabled for custom-position games where move 1 is not the opening.
-  const playerMoveNumber = Math.ceil(ply / 2);
-  if (
-    !input.skipOpeningLeniency &&
-    playerMoveNumber <= OPENING_LENIENCY_MOVES &&
-    (moveClass === 'inaccuracy' || moveClass === 'mistake') &&
-    winPctLoss < 20
-  ) {
-    moveClass = 'good';
+  // The first moves are rated one step softer. A bigger slip still shows.
+  if (!input.skipOpeningLeniency && Math.ceil(ply / 2) <= OPENING_LENIENCY_MOVES) {
+    if (moveClass === 'inaccuracy') moveClass = 'good';
+    else if (moveClass === 'mistake') moveClass = 'inaccuracy';
   }
 
   return {

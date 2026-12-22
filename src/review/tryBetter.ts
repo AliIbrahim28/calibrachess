@@ -104,6 +104,8 @@ export function judgeTryBetterAttempt(params: {
     fenAfter: chess.fen(),
     linesBefore,
     linesAfter,
+    // The point is to find a good move, so no first-moves discount.
+    skipOpeningLeniency: true,
   });
 
   if (

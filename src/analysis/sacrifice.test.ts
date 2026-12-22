@@ -34,6 +34,17 @@ describe('sacrificedPiece', () => {
     expect(gave(CENTURY)).toBe('q');
   });
 
+  it('sees bait that leads to mate, and looks past a bigger piece that is safe', () => {
+    // Fischer, Game of the Century again: 11...Na4 offers a knight.
+    expect(gave(CENTURY.split(' 12. ')[0])).toBe('n');
+  });
+
+  it('is not fooled by a piece that comes straight back', () => {
+    // 16...Qxb3 17.Nxb3: queens are traded a move later.
+    expect(sacrificedPiece('2r1kb1r/p2npp1p/3p2p1/1P6/2NQP3/1PP5/q4PPP/2B2RK1 b k - 0 16', 'a2b3')).toBeNull();
+    expect(sacrificedPiece('r3r1k1/1pq2ppb/3b1n1p/1BNPn3/1P1Q1p1N/6P1/1B5P/4RRK1 b - - 2 24', 'b7b6')).toBeNull();
+  });
+
   it('calls a fair trade a trade', () => {
     expect(gave('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6')).toBeNull();
     expect(gave('1. e4 d5 2. exd5 Qxd5')).toBeNull();
