@@ -1,16 +1,16 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { scoreToCp } from '../analysis/classify';
+import { PIECE_VALUES } from '../chess/pieces';
 import type { AnalysisLine, AnalyzeOptions } from '../engine/types';
-import { PIECE_VALUES } from './patterns';
 import {
   clampMovesAhead,
   MOVES_AHEAD_RELIABILITY_THRESHOLD,
 } from './types';
 
 export const SPOKEN_LINE_PREVIEW_PLIES = 4;
-export const EXTENSION_TIMEOUT_MS = 5000;
-export const MAX_EXTENDED_LINE_CACHE_ENTRIES = 160;
-export const MAX_PER_FEN_STEP_CACHE_ENTRIES = 320;
+const EXTENSION_TIMEOUT_MS = 5000;
+const MAX_EXTENDED_LINE_CACHE_ENTRIES = 160;
+const MAX_PER_FEN_STEP_CACHE_ENTRIES = 320;
 export const LONG_LINE_RELIABILITY_NOTE =
   "Moves after the first few are the engine's best guess and can change.";
 
@@ -47,7 +47,7 @@ export interface SpokenLineSummary {
   isTruncatedForSpeech: boolean;
 }
 
-export type LineAnalyzerFn = (
+type LineAnalyzerFn = (
   fen: string,
   options?: AnalyzeOptions,
 ) => Promise<AnalysisLine[] | null>;
@@ -487,7 +487,7 @@ export class BoundedLineCache {
   }
 }
 
-export const sharedLineCache = new BoundedLineCache();
+const sharedLineCache = new BoundedLineCache();
 
 let activeExtensionJobId = 0;
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Review (Batch 3 P9): the Play shell inside the app frame, the Review
+   Review: the Play shell inside the app frame, the Review
    panel (Moments, Moves, Settings) and the key-moments scoresheet. The board
    size comes from useStillBoardSize, as on Play and Puzzles, and nothing
    under or around the board changes size while moving through the game.

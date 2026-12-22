@@ -7,7 +7,7 @@ import {
   type StoredGeminiConfig,
 } from './gemini';
 
-export type GeminiStatusTone = 'active' | 'muted' | 'warn' | 'error';
+type GeminiStatusTone = 'active' | 'muted' | 'warn' | 'error';
 
 export interface UseGeminiStatusResult {
   status: GeminiClientStatus;

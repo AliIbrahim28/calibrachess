@@ -1,4 +1,4 @@
-/* ---------- Shared buttons: physical keys (Batch 3 P3) ----------
+/* ---------- Shared buttons: physical keys ----------
    One button system for the whole app, rendered by components/ui/Button
    (older markup uses the same classes). Primary = the --ivory key,
    secondary = plain key, link = text link. The bottom edge is a shadow,

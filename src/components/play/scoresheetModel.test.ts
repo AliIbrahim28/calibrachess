@@ -396,7 +396,7 @@ describe('coach tips', () => {
   });
 });
 
-describe('hanging-piece remark (Batch 4 bug 2)', () => {
+describe('hanging-piece remark', () => {
   const hung = (cls: MoveClass) => {
     const r = record(1, 'Nd5', cls);
     r.flags = { ...r.flags, hungPiece: true };

@@ -34,7 +34,7 @@ dialog.modal-dialog::backdrop {
 }
 
 /* Promotion: four board squares with pieces big enough to tell apart at a
-   glance (Batch 4: 72px, 56px on phones). */
+   glance (72px, 56px on phones). */
 dialog.promotion-dialog {
   max-width: min(440px, calc(100vw - 24px));
 }

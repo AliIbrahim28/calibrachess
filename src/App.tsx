@@ -256,7 +256,7 @@ export default function App() {
   );
 
   // Opening Play starts a fresh session, which would drop a game still being
-  // played. Ask first (Batch 4); the person can go back to their game instead.
+  // played. Ask first; the person can go back to their game instead.
   const liveGameRef = useRef(liveGame);
   useEffect(() => {
     liveGameRef.current = liveGame;
@@ -431,7 +431,7 @@ export default function App() {
     setScreen('settings');
   }, []);
 
-  /** Mode rail (Batch 3 P5/P6): one click per mode from every screen. */
+  /** Mode rail: one click per mode from every screen. */
   const openRailMode = useCallback(
     (mode: RailMode) => {
       if (mode === 'play' && liveGame) setScreen('play');

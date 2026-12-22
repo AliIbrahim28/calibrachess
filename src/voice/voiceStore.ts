@@ -14,7 +14,7 @@ export const LEGACY_VOICE_MUTED_KEY = 'chess-coach-voice-muted';
 const LEGACY_COACH_SETTINGS_KEY = 'chess-coach-settings-v1';
 const LEGACY_WATCH_COMMENTARY_KEY = 'chess-coach-watch-commentary-v1';
 
-export interface VoiceChannelsSnapshot {
+interface VoiceChannelsSnapshot {
   playVoiceEnabled: boolean;
   watchVoiceEnabled: boolean;
   reviewVoiceEnabled: boolean;
@@ -90,7 +90,7 @@ function storageKeyForChannel(channel: VoiceChannel): string {
  * IMPORTANT: Never copy any legacy mute value into `reviewVoiceEnabled` or
  * `puzzleVoiceEnabled` — users always start with Review and Puzzles voice ON.
  */
-export function migrateLegacyVoiceStorage(): VoiceChannelsSnapshot {
+function migrateLegacyVoiceStorage(): VoiceChannelsSnapshot {
   let playVal = readBoolKey(PLAY_VOICE_STORAGE_KEY);
   let watchVal = readBoolKey(WATCH_VOICE_STORAGE_KEY);
   const reviewVal = readBoolKey(REVIEW_VOICE_STORAGE_KEY);
@@ -213,7 +213,7 @@ function emitChange(): void {
   }
 }
 
-export function getVoiceChannelsSnapshot(): VoiceChannelsSnapshot {
+function getVoiceChannelsSnapshot(): VoiceChannelsSnapshot {
   ensureInitialized();
   return snapshot;
 }

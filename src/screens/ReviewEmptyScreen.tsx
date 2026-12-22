@@ -12,7 +12,7 @@ interface ReviewEmptyScreenProps {
   onOpenHistory: () => void;
 }
 
-/** Review from the mode rail when there is no finished game yet (Batch 3 P6). */
+/** Review from the mode rail when there is no finished game yet. */
 export function ReviewEmptyScreen({
   theme,
   onToggleTheme,

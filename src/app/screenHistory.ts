@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
  * Makes the browser's Back and Forward move between screens. Each screen
  * change adds one entry to the tab's own history; the address stays the same.
  */
-export const APP_SCREENS = [
+const APP_SCREENS = [
   'home',
   'play',
   'watch-setup',

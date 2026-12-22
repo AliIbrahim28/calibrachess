@@ -46,6 +46,7 @@ import { MoveList } from '../components/MoveList';
 import { NewGameDialog } from '../components/NewGameDialog';
 import { PromotionDialog } from '../components/PromotionDialog';
 import { computeAverageAccuracy } from '../coach/explain';
+import { TabLoading } from '../components/ui/TabLoading';
 import { useChessGame } from '../game/useChessGame';
 import { useLiveGameReport, type LiveGameSummary } from '../app/liveGame';
 import { STILL_BOARD_LAYOUT, useStillBoardSize } from '../hooks/useStillBoardSize';
@@ -91,15 +92,6 @@ type PendingConfirmAction =
   | { kind: 'analyze-review'; game: SavedGame }
   | { kind: 'start-practice'; positions: PracticePosition[] }
   | { kind: 'open-mode'; mode: RailMode };
-
-function TabLoadingFallback({ label }: { label: string }) {
-  return (
-    <div className="tab-loading-state" role="status">
-      <span className="spinner" aria-hidden="true" />
-      <span>Loading {label}…</span>
-    </div>
-  );
-}
 
 export interface PlayScreenProps {
   initialSideTab?: 'coach' | 'history' | 'stats' | 'settings';
@@ -614,7 +606,6 @@ export function PlayScreen({
     };
   };
 
-
   // Home keeps the game alive (Continue game), so only leaving without that ends it.
   const leaveEndsGame =
     isLiveGameInProgress && (!onLiveGameChange || game.engineStatus === 'error');
@@ -878,7 +869,7 @@ export function PlayScreen({
 
   const renderHistoryPane = () => (
     <ScreenBoundary>
-    <Suspense fallback={<TabLoadingFallback label="History" />}>
+    <Suspense fallback={<TabLoading label="History" />}>
       <LazyHistoryTab
         games={gameHistory.games}
         activeReviewGameId={activeSavedGameId}
@@ -904,7 +895,7 @@ export function PlayScreen({
 
   const renderStatsPane = () => (
     <ScreenBoundary>
-    <Suspense fallback={<TabLoadingFallback label="Stats" />}>
+    <Suspense fallback={<TabLoading label="Stats" />}>
       <LazyStatsTab
         games={gameHistory.games}
         solvedPractice={gameHistory.solvedPractice}
@@ -924,7 +915,7 @@ export function PlayScreen({
 
   const renderSettingsPane = () => (
     <ScreenBoundary>
-    <Suspense fallback={<TabLoadingFallback label="Settings" />}>
+    <Suspense fallback={<TabLoading label="Settings" />}>
       <LazyCoachSettings
         settings={coach.settings}
         speechSupported={lesson.speechSupported}

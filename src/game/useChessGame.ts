@@ -13,6 +13,7 @@ import {
   type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
 import { useMoveAnalysis } from '../analysis/useMoveAnalysis';
+import { findCheckedKing, sortCaptured, whiteMaterialLead } from '../chess/pieces';
 import { computeAverageAccuracy } from '../coach/explain';
 import { useCoach } from '../coach/useCoach';
 import { isPlayable } from '../editor/validate';
@@ -45,36 +46,12 @@ import type {
   PromotionPiece,
 } from './types';
 
-const PIECE_VALUES: Record<PieceSymbol, number> = {
-  q: 9,
-  r: 5,
-  b: 3,
-  n: 3,
-  p: 1,
-  k: 0,
-};
-
-const PIECE_SORT_ORDER: Record<PieceSymbol, number> = {
-  q: 0,
-  r: 1,
-  b: 2,
-  n: 3,
-  p: 4,
-  k: 5,
-};
-
 interface ChessSnapshot {
   history: MoveRecord[];
   liveFen: string;
   pgn: string;
   turn: Color;
   boardStatus: GameStatus;
-}
-
-function sortCaptured(pieces: PieceSymbol[]): PieceSymbol[] {
-  return [...pieces].sort(
-    (a, b) => PIECE_SORT_ORDER[a] - PIECE_SORT_ORDER[b],
-  );
 }
 
 function getBoardGameStatus(chess: Chess): GameStatus {
@@ -195,26 +172,6 @@ function createSnapshot(chess: Chess): ChessSnapshot {
     turn: chess.turn(),
     boardStatus: getBoardGameStatus(chess),
   };
-}
-
-function getBoardMaterialAdvantage(chess: Chess): number {
-  let score = 0;
-  for (const row of chess.board()) {
-    for (const cell of row) {
-      if (!cell) continue;
-      const val = PIECE_VALUES[cell.type];
-      score += cell.color === 'w' ? val : -val;
-    }
-  }
-  return score;
-}
-
-function findCheckedKingSquare(chess: Chess): Square | null {
-  if (!chess.isCheck()) {
-    return null;
-  }
-  const kingSquares = chess.findPiece({ type: 'k', color: chess.turn() });
-  return kingSquares[0] ?? null;
 }
 
 export interface PracticeSessionState {
@@ -339,7 +296,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
 
   const { soundSettings, updateSoundSettings, toggleRankSound } =
     useSoundSettings();
-  // The master mute is saved with the sound settings (Batch 3 P5).
+  // The master mute is saved with the sound settings.
   const isMuted = soundSettings.muted;
   const isSilent = isMuted || Boolean(options.silent);
 
@@ -505,11 +462,11 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       : null;
 
     return {
-      checkedKingSquare: findCheckedKingSquare(viewedChess),
+      checkedKingSquare: findCheckedKing(viewedChess),
       capturedPieces: {
         byWhite: sortCaptured(byWhite),
         byBlack: sortCaptured(byBlack),
-        materialAdvantage: getBoardMaterialAdvantage(viewedChess),
+        materialAdvantage: whiteMaterialLead(viewedChess),
       },
       displayedCheckmateWinner: checkmateWinner,
       isDisplayedDraw: viewedChess.isDraw(),

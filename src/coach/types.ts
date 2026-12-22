@@ -264,7 +264,7 @@ export interface StrategyPlan {
   evalTip: StrategyTip;
 }
 
-export interface AlternativeOption {
+interface AlternativeOption {
   moveSan: string;
   moveUci: string;
   evalCp: number;

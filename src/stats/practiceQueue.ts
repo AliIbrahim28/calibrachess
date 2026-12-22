@@ -7,9 +7,9 @@ import {
 } from './computeStats';
 
 export const PRACTICE_SOLVED_STORAGE_KEY = 'chess-coach-practice-solved-v1';
-export const MAX_PRACTICE_POSITIONS = 20;
+const MAX_PRACTICE_POSITIONS = 20;
 
-export interface SolvedPracticeEntry {
+interface SolvedPracticeEntry {
   solvedAt: string;
   foundMoveSan: string;
 }

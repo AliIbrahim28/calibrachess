@@ -1,13 +1,10 @@
 import { Chess, type Square } from 'chess.js';
 import { scoreToCp } from '../analysis/classify';
+import { oppositeColor, PIECE_NAMES } from '../chess/pieces';
 import type { AnalysisLine } from '../engine/types';
 import { netOf } from '../analysis/exchange';
 import { describeSwing, swingOfLine } from './material';
-import {
-  detectFork,
-  oppositeColor,
-  PIECE_NAMES,
-} from './patterns';
+import { detectFork } from './patterns';
 import type { DetectedThreat } from './types';
 
 const THREAT_CP_THRESHOLD = 150;

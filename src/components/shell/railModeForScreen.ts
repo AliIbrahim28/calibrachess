@@ -1,6 +1,6 @@
 import type { RailMode } from './ModeRail';
 
-/** Which rail item is marked current for each app screen (Batch 3 P6). */
+/** Which rail item is marked current for each app screen. */
 export function railModeForScreen(screen: string): RailMode | null {
   switch (screen) {
     case 'play':

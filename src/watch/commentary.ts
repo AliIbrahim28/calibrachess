@@ -12,17 +12,19 @@ import {
   type MoveClass,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
+import { PIECE_NAMES } from '../chess/pieces';
 import {
   buildBestMoveAdvice,
   buildWarningExplanation,
   formatEvalNumber,
 } from '../coach/explain';
-import type { LessonArrow, LessonColor, LessonStep } from '../coach/lessons';
 import {
-  detectPrimaryPattern,
-  PATTERN_LABELS,
-  PIECE_NAMES,
-} from '../coach/patterns';
+  classToLessonColor,
+  type LessonArrow,
+  type LessonColor,
+  type LessonStep,
+} from '../coach/lessons';
+import { detectPrimaryPattern, PATTERN_LABELS } from '../coach/patterns';
 import {
   SPOKEN_LINE_PREVIEW_PLIES,
   summarizeSpokenLine,
@@ -54,7 +56,7 @@ export interface WatchCommentarySettings {
   sayNamesMode: SayNamesMode;
 }
 
-export const DEFAULT_WATCH_COMMENTARY_SETTINGS: WatchCommentarySettings = {
+const DEFAULT_WATCH_COMMENTARY_SETTINGS: WatchCommentarySettings = {
   mode: 'key-moments',
   waitForCoach: true,
   sayNamesMode: 'name',
@@ -103,7 +105,7 @@ export function saveWatchCommentarySettings(
   }
 }
 
-export type KeyMomentReason =
+type KeyMomentReason =
   | 'only-move'
   | 'sacrifice'
   | 'error'
@@ -128,8 +130,8 @@ export interface DetectKeyMomentInput {
 }
 
 /**
- * Detects whether a move in a Watch match is a Key Moment according to all
- * Part B rules.
+ * Detects whether a move in a Watch match is worth a comment, by
+ * the rules below.
  */
 export function detectKeyMoment(
   input: DetectKeyMomentInput,
@@ -215,14 +217,6 @@ export function detectKeyMoment(
     isCritical,
     reasons,
   };
-}
-
-function classToLessonColor(moveClass: MoveClass): LessonColor {
-  if (moveClass === 'blunder') return 'red';
-  if (moveClass === 'mistake') return 'orange';
-  if (moveClass === 'inaccuracy') return 'yellow';
-  if (moveClass === 'good') return 'green';
-  return 'blue';
 }
 
 function isPassedPawnMove(fenAfter: string, toSquare: Square, color: 'w' | 'b'): boolean {

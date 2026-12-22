@@ -44,7 +44,7 @@ interface ModeEntry {
   onClick: () => void;
 }
 
-/** Home (Batch 3 P11): what's in progress today, then every mode. */
+/** Home: what's in progress today, then every mode. */
 export function HomeScreen({
   lastUsedMode,
   lastSavedGame,

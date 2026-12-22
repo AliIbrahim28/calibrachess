@@ -13,7 +13,7 @@ import { createPortal } from 'react-dom';
 import { edgeIndex, matchIndex, readOptions, stepIndex } from './selectModel';
 
 /** Matches what callers read from a native select's change event. */
-export interface SelectChange {
+interface SelectChange {
   target: { value: string };
   currentTarget: { value: string };
 }

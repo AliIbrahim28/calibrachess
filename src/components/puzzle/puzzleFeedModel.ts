@@ -1,11 +1,11 @@
 /**
- * The Puzzles coach feed (Batch 3 P8). One short row per moment of a
+ * The Puzzles coach feed. One short row per moment of a
  * puzzle: progress, a good move, a wrong move, a hint, the result.
  * Rows never repeat back to back, progress notes replace each other
  * instead of piling up, and every new puzzle starts a fresh feed.
  */
 
-export type PuzzleFeedKind =
+type PuzzleFeedKind =
   | 'progress'
   | 'good'
   | 'info'
@@ -27,7 +27,7 @@ export interface PuzzleFeedState {
   nextId: number;
 }
 
-export type PuzzleFeedTone = 'neutral' | 'good' | 'wrong' | 'info';
+type PuzzleFeedTone = 'neutral' | 'good' | 'wrong' | 'info';
 
 export type PuzzleFeedAction =
   | { type: 'reset'; text: string }
@@ -37,7 +37,7 @@ export type PuzzleFeedAction =
 
 export const PUZZLE_FEED_MAX_ROWS = 20;
 
-export const PUZZLE_FEED_LABEL: Record<PuzzleFeedKind, string> = {
+const PUZZLE_FEED_LABEL: Record<PuzzleFeedKind, string> = {
   progress: 'Your move',
   good: 'Correct',
   info: 'Also works',
@@ -58,7 +58,7 @@ function kindForTone(tone: PuzzleFeedTone): PuzzleFeedKind {
   return 'progress';
 }
 
-export function appendPuzzleFeedRow(
+function appendPuzzleFeedRow(
   state: PuzzleFeedState,
   kind: PuzzleFeedKind,
   text: string,

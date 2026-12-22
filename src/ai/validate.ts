@@ -4,12 +4,12 @@ import type {
   ValidationContext,
 } from './prompts';
 
-export const EVAL_TOLERANCE_PAWNS = 0.3;
+const EVAL_TOLERANCE_PAWNS = 0.3;
 
 export const FIELD_MAX_LENGTH_SIMPLE = 360;
-export const FIELD_MAX_LENGTH_DETAILED = 760;
-export const SUMMARY_FIELD_MAX_LENGTH = 560;
-export const SUMMARY_TOTAL_MAX_LENGTH = 950;
+const FIELD_MAX_LENGTH_DETAILED = 760;
+const SUMMARY_FIELD_MAX_LENGTH = 560;
+const SUMMARY_TOTAL_MAX_LENGTH = 950;
 
 export interface ValidationResult<T> {
   valid: boolean;
@@ -56,7 +56,7 @@ export function parseGeminiJson(rawText: string): unknown | null {
   }
 }
 
-export function normalizeMoveToken(token: string): string {
+function normalizeMoveToken(token: string): string {
   let t = token.trim();
   // Normalize castling zeros to O
   t = t.replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O');
@@ -153,7 +153,7 @@ export function extractEvalNumbers(text: string): ExtractedEvalNumber[] {
   return results;
 }
 
-export function extractMateNumbers(text: string): number[] {
+function extractMateNumbers(text: string): number[] {
   const mates: number[] = [];
   const re = /(?:[+-]?M(\d+)\b|\bmate\s+in\s+(\d+)\b)/gi;
   let m: RegExpExecArray | null = re.exec(text);

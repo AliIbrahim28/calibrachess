@@ -1,13 +1,13 @@
 /**
- * Settings that the Batch 3 redesign removed. Their saved values are
+ * Settings that no longer exist. Their saved values are
  * deleted once; the flag key records that the cleanup ran, so it does no
  * work on later loads. Storage errors are ignored.
  */
 export const RETIRED_SETTINGS_FLAG_KEY = 'chess-coach-retired-settings-v1';
-export const RETIRED_SETTINGS_VERSION = 1;
+const RETIRED_SETTINGS_VERSION = 1;
 
 export const RETIRED_SETTING_KEYS: readonly string[] = [
-  // Review "Arrows" drawer open/closed (P9: the drawer is gone; the moment
+  // Review "Arrows" drawer open/closed (the drawer is gone; the moment
   // card shows what each arrow means).
   'chess-coach-review-legend-open-v1',
 ];

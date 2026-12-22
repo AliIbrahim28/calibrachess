@@ -1,15 +1,11 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { sharedGeminiClient } from '../ai/gemini';
 import { extractMoveTokens } from '../ai/validate';
+import { PIECE_NAMES, PIECE_VALUES } from '../chess/pieces';
 import {
   truncateLineAtLimitAndTerminal,
 } from '../coach/lineExtend';
-import {
-  detectPrimaryPattern,
-  PATTERN_LABELS,
-  PIECE_NAMES,
-  PIECE_VALUES,
-} from '../coach/patterns';
+import { detectPrimaryPattern, PATTERN_LABELS } from '../coach/patterns';
 import type { ExplanationStyle } from '../coach/types';
 import { cleanCommentary } from '../voice/cleanCommentary';
 import { uciToSanInFen, type AnalyzeFenFn } from './checker';

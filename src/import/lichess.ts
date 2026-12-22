@@ -3,8 +3,9 @@ import {
   type ParsedImportGame,
 } from './pgnParser';
 import { validateExternalUsername } from './identifyMe';
+import { waitMs } from './wait';
 
-export const LICHESS_TIMEOUT_MS = 10_000;
+const LICHESS_TIMEOUT_MS = 10_000;
 const LICHESS_RATE_LIMIT_WAIT_MS = 10_000;
 const LICHESS_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -16,7 +17,7 @@ export interface LichessFetchResult {
   skippedCount: number;
 }
 
-export interface LichessFetchError {
+interface LichessFetchError {
   ok: false;
   code: 'invalid' | 'not-found' | 'rate-limit' | 'offline' | 'cors-or-network' | 'http';
   message: string;
@@ -29,24 +30,6 @@ const lichessCache = new Map<
   string,
   { result: LichessFetchResult; fetchedAt: number }
 >();
-
-function waitMs(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'));
-      return;
-    }
-    const timer = globalThis.setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      globalThis.clearTimeout(timer);
-      reject(new DOMException('Aborted', 'AbortError'));
-    };
-    signal?.addEventListener('abort', onAbort, { once: true });
-  });
-}
 
 export async function fetchLichessPlayerGames(params: {
   username: string;

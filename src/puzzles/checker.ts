@@ -4,13 +4,14 @@ import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
+import { whiteMaterialLead } from '../chess/pieces';
 import type { AnalysisLine, AnalyzeOptions } from '../engine/types';
 
-export const ALT_MOVE_ANALYSIS_DEPTH = 12;
-export const ALT_MOVE_TIMEOUT_MS = 2200;
+const ALT_MOVE_ANALYSIS_DEPTH = 12;
+const ALT_MOVE_TIMEOUT_MS = 2200;
 /** Alternative winning move must be within 0.5 pawns (50 cp) of best AND at least +2.0 pawns (+200 cp) for solver. */
-export const ALT_MOVE_MAX_CP_DIFF = 50;
-export const ALT_MOVE_MIN_ADVANTAGE_CP = 200;
+const ALT_MOVE_MAX_CP_DIFF = 50;
+const ALT_MOVE_MIN_ADVANTAGE_CP = 200;
 
 export type AnalyzeFenFn = (
   fen: string,
@@ -285,8 +286,9 @@ export async function checkPuzzleMove(
       isSettledWin = true;
     } else if (!requiresMate && afterCpForPlayer >= 300) {
       // Check if we already won decisive material compared to before the move
-      const beforeMat = computeSimpleMaterialBalance(fenBeforeMove, playerColor);
-      const afterMat = computeSimpleMaterialBalance(fenAfter, playerColor);
+      const sign = playerColor === 'w' ? 1 : -1;
+      const beforeMat = sign * whiteMaterialLead(new Chess(fenBeforeMove));
+      const afterMat = sign * whiteMaterialLead(new Chess(fenAfter));
       if (afterMat > beforeMat && !oppBest.move) {
         isSettledWin = true;
       }
@@ -310,24 +312,3 @@ export async function checkPuzzleMove(
   };
 }
 
-const PIECE_VALS: Record<PieceSymbol, number> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 0,
-};
-
-function computeSimpleMaterialBalance(fen: string, side: Color): number {
-  const chess = new Chess(fen);
-  let sum = 0;
-  for (const row of chess.board()) {
-    for (const sq of row) {
-      if (!sq) continue;
-      const v = PIECE_VALS[sq.type] ?? 0;
-      sum += sq.color === side ? v : -v;
-    }
-  }
-  return sum;
-}

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   App shell (Batch 3 P6): the 76px mode rail on every wide screen, and the
+   App shell: the 76px mode rail on every wide screen, and the
    frame that puts it beside each screen. Below 900px the rail is hidden and
    each screen's top bar has a way back to Home.
    ========================================================================== */
@@ -164,7 +164,7 @@
   }
 }
 
-/* Play stays mounted (hidden) while a game is in progress (Batch 3 P11). */
+/* Play stays mounted (hidden) while a game is in progress. */
 .play-keep {
   display: contents;
 }

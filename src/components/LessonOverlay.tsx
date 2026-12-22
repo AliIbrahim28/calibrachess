@@ -58,7 +58,7 @@ function getSquareMetrics(
 
 /**
  * Board overlay for a coach lesson step: square highlights, played/coach/threat
- * arrows and ghost pieces. No words render on the board (Batch 4): what an
+ * arrows and ghost pieces. No words render on the board: what an
  * arrow means is said in the coach feed beside the board.
  */
 export function LessonOverlay({

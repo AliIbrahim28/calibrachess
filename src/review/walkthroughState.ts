@@ -12,7 +12,7 @@ import type { WalkthroughStep } from './walkthrough';
 
 export type WalkthroughPlayback = 'playing' | 'paused';
 export type WalkthroughStatus = 'idle' | 'playing' | 'paused' | 'finished';
-export type OverlayOwner = LessonArrowOwner;
+type OverlayOwner = LessonArrowOwner;
 export type ReviewBoardViewFilter = 'game' | 'coach';
 
 export interface WalkthroughState {
@@ -335,11 +335,11 @@ export function walkthroughReducer(
   }
 }
 
-export interface OwnedArrow extends LessonArrow {
+interface OwnedArrow extends LessonArrow {
   owner: OverlayOwner;
 }
 
-export interface OwnedHighlight extends LessonHighlight {
+interface OwnedHighlight extends LessonHighlight {
   owner: OverlayOwner;
 }
 
@@ -353,12 +353,12 @@ export interface BestMoveArrowInput {
   ariaLabel?: string;
 }
 
-export interface TryBetterOverlayInput {
+interface TryBetterOverlayInput {
   arrows: LessonArrow[];
   highlights: LessonHighlight[];
 }
 
-export interface OverlayVisibilityFilter {
+interface OverlayVisibilityFilter {
   showPlayed: boolean;
   showCoach: boolean;
   showThreat: boolean;

@@ -42,7 +42,7 @@ export interface ActiveLessonProgress {
   stepIndex: number;
 }
 
-export const MAX_LESSON_LOG_ITEMS = 8;
+const MAX_LESSON_LOG_ITEMS = 8;
 
 export function formatMoveLabel(move: Pick<FeedMoveInput, 'moveNumber' | 'color' | 'san'>): string {
   return `${move.moveNumber}.${move.color === 'b' ? '..' : ''} ${move.san}`;

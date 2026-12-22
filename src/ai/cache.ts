@@ -5,9 +5,9 @@ import type {
   PromptVariant,
 } from './prompts';
 
-export const GEMINI_CACHE_STORAGE_KEY = 'chess-coach-gemini-cache-v1';
+const GEMINI_CACHE_STORAGE_KEY = 'chess-coach-gemini-cache-v1';
 export const GEMINI_CACHE_VERSION = 1;
-export const GEMINI_CACHE_MAX_ENTRIES = 500;
+const GEMINI_CACHE_MAX_ENTRIES = 500;
 
 export type GeminiCachedPayload =
   | GeminiExplanationFields

@@ -77,7 +77,7 @@ const THREAT_DEPTH = 12;
 const COACH_TIMEOUT_MS = 5000;
 const WARNING_VOICE_WAIT_MS = 2000;
 
-export function shouldTriggerWarning(
+function shouldTriggerWarning(
   moveClass: MoveClass,
   warnFor: WarnThreshold,
 ): boolean {

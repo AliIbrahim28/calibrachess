@@ -1,4 +1,4 @@
-/* ---------- Play: still board column (Batch 3 P1) ----------
+/* ---------- Play: still board column ----------
    The board column is a grid of fixed rows. The board size comes from the
    window only (useStillBoardSize), so nothing in the page can move it. */
 
@@ -87,7 +87,7 @@
   text-overflow: ellipsis;
 }
 
-/* Captured pieces (Batch 4): one 24px icon per type in the board's own
+/* Captured pieces: one 24px icon per type in the board's own
    piece set, "×N" when more than one, inside the fixed 48px strip. */
 .pstrip__caps {
   display: flex;
@@ -292,7 +292,7 @@
 }
 
 /* Dark modes: a fine light edge keeps black captured pieces visible on a
-   dark strip (Batch 4 P4). */
+   dark strip. */
 :root[data-theme='dark'] .pstrip__cap-icon {
   filter: drop-shadow(0 0 0.6px var(--text-2)) drop-shadow(0 0 0.6px var(--text-2));
 }

@@ -1,7 +1,7 @@
 import type { MoveClass } from '../analysis/types';
 
-export type BoardSoundEvent = 'move' | 'capture' | 'castle';
-export type GameEventSound = 'check' | 'win' | 'loss' | 'draw';
+type BoardSoundEvent = 'move' | 'capture' | 'castle';
+type GameEventSound = 'check' | 'win' | 'loss' | 'draw';
 export type AnySoundEvent = BoardSoundEvent | GameEventSound | MoveClass;
 
 export type RankSoundSettings = Record<MoveClass, boolean>;
@@ -14,7 +14,7 @@ export interface SoundSettings {
   ranks: RankSoundSettings;
   /** Master volume, 0..1. */
   volume: number;
-  /** Master mute, saved across visits (Batch 3 P5). */
+  /** Master mute, saved across visits. */
   muted: boolean;
 }
 

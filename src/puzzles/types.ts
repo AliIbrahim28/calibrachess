@@ -42,7 +42,7 @@ export interface PuzzleRecord {
   level: PuzzleLevelId;
 }
 
-export interface PuzzleIndexLevelMeta {
+interface PuzzleIndexLevelMeta {
   id: PuzzleLevelId;
   label: string;
   minRating: number;

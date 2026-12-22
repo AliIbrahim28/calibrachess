@@ -1,4 +1,5 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { PIECE_VALUES } from '../chess/pieces';
 
 /**
  * What captures are really worth once both sides have finished taking.
@@ -6,9 +7,8 @@ import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
  * called a hanging piece in one place and a trade in another.
  */
 export type Values = Record<PieceSymbol, number>;
-export const VALUE: Values = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 /** The same without pawns, to tell a gift from a trade that costs a pawn. */
-export const PIECES_ONLY: Values = { ...VALUE, p: 0 };
+const PIECES_ONLY: Values = { ...PIECE_VALUES, p: 0 };
 
 /** Losing a piece leaves you a pawn or more down... */
 const MIN_GIVEN = 1;
@@ -49,20 +49,20 @@ function takersOf(chess: Chess, square: Square): Square[] {
 }
 
 /** Kings take last. */
-const rankOf = (chess: Chess, square: Square) => VALUE[chess.get(square)!.type] || 10;
+const rankOf = (chess: Chess, square: Square) => PIECE_VALUES[chess.get(square)!.type] || 10;
 
 /** Squares of the pieces the side to move could try to take, most valuable first. */
 export function targets(chess: Chess, least: number): Square[] {
   return chess
     .board()
     .flat()
-    .filter((p) => p && p.color !== chess.turn() && VALUE[p.type] >= least)
-    .sort((a, b) => VALUE[b!.type] - VALUE[a!.type])
+    .filter((p) => p && p.color !== chess.turn() && PIECE_VALUES[p.type] >= least)
+    .sort((a, b) => PIECE_VALUES[b!.type] - PIECE_VALUES[a!.type])
     .map((p) => p!.square);
 }
 
 /** What the side to move wins by taking on `square`, if both sides keep taking there. */
-export function exchangeOn(chess: Chess, square: Square, values: Values = VALUE): number {
+export function exchangeOn(chess: Chess, square: Square, values: Values = PIECE_VALUES): number {
   for (const from of takersOf(chess, square)) {
     const net = netOf(chess, from, square, values);
     if (net !== null) return Math.max(0, net);
@@ -75,7 +75,7 @@ export function netOf(
   chess: Chess,
   from: Square,
   to: Square,
-  values: Values = VALUE,
+  values: Values = PIECE_VALUES,
 ): number | null {
   const gain = gainOf(chess, from, to, values);
   return afterCapture(chess, from, to, () => gain - exchangeOn(chess, to, values)) ?? null;
@@ -84,7 +84,7 @@ export function netOf(
 /** True when the side to move can win back `least` or more at once. */
 function canWinBack(chess: Chess, least: number, values: Values): boolean {
   if (least <= 0) return true;
-  return targets(chess, VALUE.p).some((square) =>
+  return targets(chess, PIECE_VALUES.p).some((square) =>
     takersOf(chess, square).some(
       (from) =>
         gainOf(chess, from, square, values) >= least &&
@@ -130,7 +130,7 @@ export function canTakeForGood(
 ): boolean {
   return takersOf(chess, square).some(
     (from) =>
-      staysLost(chess, from, square, taken, VALUE, MIN_GIVEN) &&
+      staysLost(chess, from, square, taken, PIECE_VALUES, MIN_GIVEN) &&
       staysLost(chess, from, square, taken, PIECES_ONLY, minPieces),
   );
 }

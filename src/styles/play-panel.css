@@ -1,4 +1,4 @@
-/* ---------- Play: coach panel (Batch 3 P2) ----------
+/* ---------- Play: coach panel ----------
    Fixed header, ONE scrolling pane, fixed footer. Rows are a scoresheet;
    only real moments get room. Nothing in here changes the board column. */
 
@@ -559,7 +559,7 @@
   }
 }
 
-/* The moment holds the warning buttons at every size (Batch 3 P5); the board
+/* The moment holds the warning buttons at every size; the board
    overlay only carries lesson steps, and only on phones. */
 @media (min-width: 900px) {
   .board-dock--phone-only {

@@ -19,7 +19,7 @@ import type { Engine, UciStrengthCapabilities } from './Engine';
 export const BOT_RATING_MIN = 800;
 export const BOT_RATING_MAX = 3000;
 
-export type BotStrengthId =
+type BotStrengthId =
   | 'beginner'
   | 'casual'
   | 'club'

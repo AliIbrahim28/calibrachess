@@ -64,7 +64,7 @@ export function resolveMovingPieceForGhost(
  * - Opponent move: "Opponent played Nxc6"
  * - Watch / Imported "Neither" study games: "White played e3" / "Black played Nxc6"
  */
-export function formatPlayedMoveLabel(params: {
+function formatPlayedMoveLabel(params: {
   san: string;
   moveColor: Color;
   playerColor: Color;

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Chess Coach — Flat Editorial Workspace (Warm Charcoal / Cream / Brass)
-   All colors, spacing, radii, and typography come strictly from tokens.css.
-   Zero gradients, zero glows, zero hard-coded colors.
+   The oldest stylesheet: shared parts and the screens that have no file of
+   their own yet. Don't add to it; new parts get their own file.
+   Colours, sizes and type come from tokens.css; the look is scoresheet.css.
    ========================================================================== */
 
 .app-shell {
@@ -294,7 +294,7 @@
   pointer-events: none;
 }
 
-/* ---------- Eval bar (Batch 4) ----------
+/* ---------- Eval bar ----------
    A 12px rounded track of its own, kept 12px clear of the board case on
    every screen. The score itself is in the LCD and the bar's title. */
 .board-row--with-eval {
@@ -1987,7 +1987,7 @@
   display: block;
 }
 
-/* ---------- Move Badges, Animated Arrows & Speech Bubble ---------- */
+/* ---------- Move badges and arrows ---------- */
 .move-badge {
   position: absolute;
   z-index: 20;
@@ -2451,7 +2451,7 @@ dialog.modal-dialog::backdrop {
   }
 }
 
-/* ---------- Stage 7: History, Stats, Practice, Data, Dialogs & Polish ---------- */
+/* ---------- History, Stats, Practice, Data and dialogs ---------- */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -3840,7 +3840,7 @@ dialog.modal-dialog::backdrop {
   }
 }
 
-/* ---------- Watch Part B: Draw Rules, Scoreboard, Commentary & Match Report ---------- */
+/* ---------- Watch: draw rules, scoreboard, commentary, match report ---------- */
 .draw-rules-section {
   display: flex;
   flex-direction: column;

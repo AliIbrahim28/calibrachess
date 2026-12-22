@@ -32,7 +32,7 @@ interface PlayPanelProps {
   hint: { enabled: boolean; onClick: () => void };
   bestMove: { enabled: boolean; onClick: () => void };
   menuItems: GameMenuItem[];
-  /** Lesson step controls, shown above the footer on wide screens (Batch 4). */
+  /** Lesson step controls, shown above the footer on wide screens. */
   dock?: ReactNode;
 }
 

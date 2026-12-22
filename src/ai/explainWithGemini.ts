@@ -36,7 +36,7 @@ export interface GeminiExplainOutcome<T> {
   fromCache: boolean;
 }
 
-export interface GeminiDeps {
+interface GeminiDeps {
   client?: GeminiClient;
   cache?: GeminiExplanationCache;
   signal?: AbortSignal;

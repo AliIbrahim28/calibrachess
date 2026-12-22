@@ -6,7 +6,7 @@ import {
 } from './sounds';
 
 /**
- * Saved sound settings, version 2 (Batch 3 P5).
+ * Saved sound settings, version 2.
  *
  * v1 had no version field, no volume and no mute (mute lived in memory only).
  * v2 adds `volume` (0..1, default 0.6) and a saved `muted` flag. Rank chimes
@@ -86,7 +86,7 @@ export function serializeSoundSettings(settings: SoundSettings): string {
   return JSON.stringify({ version: SOUND_SETTINGS_VERSION, ...settings });
 }
 
-/** Puzzles kept its own mute switch under this key until Batch 3 P8. */
+/** Puzzles used to keep its own mute switch under this key. */
 export const LEGACY_PUZZLE_MUTE_KEY = 'chess-coach-sound-muted-v1';
 
 /**

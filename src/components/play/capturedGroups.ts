@@ -18,7 +18,7 @@ const NAMES: Record<PieceSymbol, [string, string]> = {
 
 /**
  * Captured pieces grouped by type, most valuable first, so a strip shows one
- * icon per type with "×N" instead of a row of identical pawns (Batch 4).
+ * icon per type with "×N" instead of a row of identical pawns.
  */
 export function groupCaptured(pieces: readonly PieceSymbol[]): CapturedGroup[] {
   return ORDER.map((piece) => ({

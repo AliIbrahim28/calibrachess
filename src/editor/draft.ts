@@ -1,6 +1,6 @@
 import { parseFenStrict } from './fen';
 
-export const EDITOR_DRAFT_STORAGE_KEY = 'chess-coach-editor-draft-v1';
+const EDITOR_DRAFT_STORAGE_KEY = 'chess-coach-editor-draft-v1';
 
 export interface EditorDraft {
   fen: string;

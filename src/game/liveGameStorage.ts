@@ -3,7 +3,7 @@ import { readStoredRecords, type MoveRecord as ClassifiedMoveRecord } from '../a
 import { clampBotRating } from '../engine/strength';
 
 /** The game being played, saved after every move so a refresh can't lose it. */
-export const LIVE_GAME_STORAGE_KEY = 'chess-coach-live-game-v1';
+const LIVE_GAME_STORAGE_KEY = 'chess-coach-live-game-v1';
 
 export interface StoredLiveGame {
   version: 1;

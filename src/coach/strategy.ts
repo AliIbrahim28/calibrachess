@@ -1,10 +1,6 @@
 import { Chess, type Color, type Square } from 'chess.js';
-import {
-  findLoosePieces,
-  oppositeColor,
-  PIECE_NAMES,
-  PIECE_VALUES,
-} from './patterns';
+import { oppositeColor, PIECE_NAMES, PIECE_VALUES } from '../chess/pieces';
+import { findLoosePieces } from './patterns';
 import type { GamePhase, StrategyPlan, StrategyTip } from './types';
 
 const FILES = 'abcdefgh';

@@ -7,9 +7,9 @@ import {
   type PuzzleSelectableLevel,
 } from './types';
 
-export const RECENT_REPEAT_WINDOW = 30;
-export const AUTO_RATING_BAND = 100;
-export const WEAK_THEME_PREFERENCE_RATE = 0.4;
+const RECENT_REPEAT_WINDOW = 30;
+const AUTO_RATING_BAND = 100;
+const WEAK_THEME_PREFERENCE_RATE = 0.4;
 
 export interface PickNextPuzzleInput {
   pool: PuzzleRecord[];
@@ -85,7 +85,7 @@ export function getLevelsNeededForSelection(
   return [...needed];
 }
 
-export function getWeakThemesForPicker(progress: PuzzleProgress): string[] {
+function getWeakThemesForPicker(progress: PuzzleProgress): string[] {
   return Object.entries(progress.themeStats)
     .filter(([t, st]) => st.attempts >= 2 && !SECONDARY_META_THEMES.has(t))
     .map(([theme, st]) => ({

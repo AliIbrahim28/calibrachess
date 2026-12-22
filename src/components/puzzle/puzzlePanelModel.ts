@@ -1,4 +1,4 @@
-/** Small display helpers for the Puzzles panel header (Batch 3 P8). */
+/** Small display helpers for the Puzzles panel header. */
 
 export type PuzzlePhaseForTitle =
   | 'loading'

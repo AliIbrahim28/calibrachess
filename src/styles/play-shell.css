@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Play shell (Batch 3 P5): mode rail, page grid, phone top bar and action
+   Play shell: mode rail, page grid, phone top bar and action
    bar, game menu.
    The board size comes from useStillBoardSize (window size only) and is
    passed in as --board-px; nothing here sizes the board from its content.

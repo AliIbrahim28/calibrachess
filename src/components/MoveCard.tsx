@@ -266,7 +266,7 @@ export function MoveCard({
         aria-label="Move details"
       >
         {/* The open moment row above already shows the move and its class,
-            so the card starts with what the row does not say (Batch 4). */}
+            so the card starts with what the row does not say. */}
         <div className="review-move-card__head">
           <div className="review-move-card__badges">
             {isTurningPoint && (

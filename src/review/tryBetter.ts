@@ -1,16 +1,17 @@
 import { Chess, type Square } from 'chess.js';
 import { classifyMove } from '../analysis/classify';
 import { isGoodOrBetter, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { PIECE_NAMES } from '../chess/pieces';
 import {
   buildBestMoveAdvice,
   buildWarningExplanation,
 } from '../coach/explain';
 import type { LessonArrow, LessonHighlight } from '../coach/lessons';
-import { detectPrimaryPattern, PIECE_NAMES } from '../coach/patterns';
+import { detectPrimaryPattern } from '../coach/patterns';
 import type { ExplanationStyle } from '../coach/types';
 import type { AnalysisLine } from '../engine/types';
 
-export type TryBetterOutcomeKind =
+type TryBetterOutcomeKind =
   | 'better'
   | 'same-mistake'
   | 'worse'

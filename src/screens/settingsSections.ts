@@ -1,4 +1,4 @@
-/** The Settings screen's sections, in order (Batch 3 P6). Ids match the
+/** The Settings screen's sections, in order. Ids match the
  *  anchors CoachSettings renders (settings-sec-<id>). */
 export const SETTINGS_SECTIONS: { id: string; label: string }[] = [
   { id: 'appearance', label: 'Appearance' },

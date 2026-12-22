@@ -1,4 +1,4 @@
-/** Words and small decisions for Home (Batch 3 P11). Pure, so it is tested. */
+/** Words and small decisions for Home. Pure, so it is tested. */
 
 export interface ReviewEntryGame {
   title: string;

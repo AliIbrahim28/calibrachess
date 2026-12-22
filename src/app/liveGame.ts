@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { replayLiveGame, type StoredLiveGame } from '../game/liveGameStorage';
 
 /**
- * What Home needs to offer "Continue game" (Batch 3 P11). Play keeps its game
+ * What Home needs to offer "Continue game". Play keeps its game
  * alive while the person visits Home, and reports this summary while a game
  * is still being played.
  */
@@ -112,7 +112,7 @@ export interface PlayGameLike {
   startingFen: string;
 }
 
-export function liveGameInputFrom(game: PlayGameLike): LiveGameInput {
+function liveGameInputFrom(game: PlayGameLike): LiveGameInput {
   return {
     history: game.history,
     isGameOver: game.gameStatus.isGameOver,

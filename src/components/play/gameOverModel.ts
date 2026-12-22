@@ -2,7 +2,7 @@ import type { Color } from 'chess.js';
 import { formatApproxRating } from '../../engine/strength';
 import type { GameStatus } from '../../game/types';
 
-export type GameOverTone = 'win' | 'loss' | 'draw';
+type GameOverTone = 'win' | 'loss' | 'draw';
 
 export interface GameOverText {
   tone: GameOverTone;

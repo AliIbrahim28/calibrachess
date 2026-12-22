@@ -20,6 +20,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { SidePanel, type SideTabDefinition } from '../components/SidePanel';
 import { markFor } from '../analysis/types';
 import { WatchCoachTab } from '../components/WatchCoachTab';
+import { TabLoading } from '../components/ui/TabLoading';
 import { bookPliesOf } from '../history/openings';
 import { BOT_RATING_MAX, formatApproxRating } from '../engine/strength';
 import {
@@ -69,15 +70,6 @@ type PendingWatchLeave =
   | { kind: 'play-new' }
   | { kind: 'play-from-here'; fen: string }
   | { kind: 'practice'; positions: PracticePosition[] };
-
-function TabLoadingFallback({ label }: { label: string }) {
-  return (
-    <div className="tab-loading-state" role="status">
-      <span className="spinner" aria-hidden="true" />
-      <span>Loading {label}…</span>
-    </div>
-  );
-}
 
 export interface WatchScreenProps {
   initialConfig: WatchMatchConfig;
@@ -765,7 +757,7 @@ export function WatchScreen({
         icon: 'history',
         badge: gameHistory.games.length > 0 ? gameHistory.games.length : null,
         render: () => (
-          <Suspense fallback={<TabLoadingFallback label="History" />}>
+          <Suspense fallback={<TabLoading label="History" />}>
             <LazyHistoryTab
               games={gameHistory.games}
               activeReviewGameId={savedWatchGame?.id ?? null}
@@ -803,7 +795,7 @@ export function WatchScreen({
         label: 'Stats',
         icon: 'barChart',
         render: () => (
-          <Suspense fallback={<TabLoadingFallback label="Stats" />}>
+          <Suspense fallback={<TabLoading label="Stats" />}>
             <LazyStatsTab
               games={gameHistory.games}
               solvedPractice={gameHistory.solvedPractice}
@@ -827,7 +819,7 @@ export function WatchScreen({
         label: 'Settings',
         icon: 'settings',
         render: () => (
-          <Suspense fallback={<TabLoadingFallback label="Settings" />}>
+          <Suspense fallback={<TabLoading label="Settings" />}>
             <LazyCoachSettings
               settings={coachSettings}
               speechSupported={lesson.speechSupported}

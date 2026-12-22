@@ -2,7 +2,7 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 import { buttonClassName, type ButtonSize, type ButtonVariant } from './buttonClass';
 
-export type { ButtonSize, ButtonVariant };
+;
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** primary = the --ivory key, secondary = plain key, link = text link, icon = square key. */

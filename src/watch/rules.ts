@@ -2,8 +2,8 @@ import type { Chess, Color } from 'chess.js';
 import type { GameStatus } from '../game/types';
 import { getDrawReasonMeta, type WatchDrawReason } from './drawRules';
 
-export const AUTO_STOP_PAWNS_THRESHOLD = 10;
-export const AUTO_STOP_CP_THRESHOLD = AUTO_STOP_PAWNS_THRESHOLD * 100;
+const AUTO_STOP_PAWNS_THRESHOLD = 10;
+const AUTO_STOP_CP_THRESHOLD = AUTO_STOP_PAWNS_THRESHOLD * 100;
 export const AUTO_STOP_CONSECUTIVE_MOVES = 8;
 
 export interface WhitePerspectiveEval {
@@ -21,7 +21,7 @@ export interface AutoStopEvaluation {
  * Returns which side is decisively ahead (> +10 pawns, or forced mate),
  * or null if neither side exceeds the threshold.
  */
-export function getDecisiveLeader(evalWhite: WhitePerspectiveEval): Color | null {
+function getDecisiveLeader(evalWhite: WhitePerspectiveEval): Color | null {
   if (evalWhite.mate !== null) {
     if (evalWhite.mate > 0) return 'w';
     if (evalWhite.mate < 0) return 'b';

@@ -20,9 +20,9 @@ import {
 } from '../analysis/fenCache';
 import { endedByRepetition } from '../analysis/repetition';
 import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { findCheckedKing, PIECE_NAMES } from '../chess/pieces';
 import { buildBestMoveAdvice } from '../coach/explain';
 import type { LessonArrow, LessonStep } from '../coach/lessons';
-import { PIECE_NAMES } from '../coach/patterns';
 import { buildNullMoveFen } from '../coach/threats';
 import { loadCoachSettings } from '../coach/types';
 import type { LinePreviewState } from '../coach/useCoach';
@@ -187,19 +187,6 @@ function describeIdeaLine(
   } catch {
     return null;
   }
-}
-
-function getCheckedKingSquare(chess: Chess): Square | null {
-  if (!chess.inCheck()) return null;
-  const turn = chess.turn();
-  const board = chess.board();
-  for (let r = 0; r < 8; r += 1) {
-    for (let c = 0; c < 8; c += 1) {
-      const p = board[r][c];
-      if (p && p.type === 'k' && p.color === turn) return p.square;
-    }
-  }
-  return null;
 }
 
 function getLegalTargets(chess: Chess, square: Square): LegalTarget[] {
@@ -1011,7 +998,7 @@ export default function SandboxScreen({
                 isInteractive={boardInteractive}
                 lastMove={linePreview ? null : lastMove}
                 checkedKingSquare={
-                  linePreview ? null : getCheckedKingSquare(chess)
+                  linePreview ? null : findCheckedKing(chess)
                 }
                 selectedSquare={selectedSquare}
                 legalTargets={legalTargets}

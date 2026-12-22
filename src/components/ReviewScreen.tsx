@@ -14,6 +14,7 @@ import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
+import { PIECE_VALUES } from '../chess/pieces';
 import { endedByRepetition } from '../analysis/repetition';
 import { markFor, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import { bookPliesOf } from '../history/openings';
@@ -123,15 +124,6 @@ const ANALYSIS_DEPTH = 14;
 const ANALYSIS_TIMEOUT_MS = 5000;
 const EVAL_CAP_CP = 600;
 
-const PIECE_MAT_VAL: Record<PieceSymbol, number> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 0,
-};
-
 function computeCapturedUpToPly(moves: GameMove[], ply: number) {
   const byWhite: PieceSymbol[] = [];
   const byBlack: PieceSymbol[] = [];
@@ -143,10 +135,10 @@ function computeCapturedUpToPly(moves: GameMove[], ply: number) {
     if (!mv.captured) continue;
     if (mv.color === 'w') {
       byWhite.push(mv.captured);
-      whiteSum += PIECE_MAT_VAL[mv.captured] ?? 0;
+      whiteSum += PIECE_VALUES[mv.captured];
     } else {
       byBlack.push(mv.captured);
-      blackSum += PIECE_MAT_VAL[mv.captured] ?? 0;
+      blackSum += PIECE_VALUES[mv.captured];
     }
   }
 

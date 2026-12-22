@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { isStandout, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { PIECE_NAMES } from '../chess/pieces';
 import { captureOutcome } from '../coach/moveFacts';
-import { PIECE_NAMES } from '../coach/patterns';
 import type { MoveRecord as GameMove } from '../game/types';
 import { cleanCommentary } from '../voice/cleanCommentary';
 import { resolveCommentaryActorName, type SayNamesMode } from './names';

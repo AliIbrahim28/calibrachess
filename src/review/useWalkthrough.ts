@@ -19,9 +19,9 @@ import {
   type WalkthroughStatus,
 } from './walkthroughState';
 
-export type { WalkthroughPlayback, WalkthroughStatus };
+;
 export type WalkthroughSpeedMultiplier = 0.5 | 1 | 1.5 | 2;
-export type ReviewVoiceStatus = 'ready' | 'muted' | 'blocked' | 'unavailable';
+type ReviewVoiceStatus = 'ready' | 'muted' | 'blocked' | 'unavailable';
 
 const POST_SPEECH_GAP_MS = 200;
 const SILENT_MS_PER_WORD = 250;

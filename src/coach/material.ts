@@ -1,5 +1,5 @@
 import { Chess, type Color, type PieceSymbol } from 'chess.js';
-import { PIECE_NAMES, PIECE_VALUES } from './patterns';
+import { PIECE_NAMES, PIECE_VALUES } from '../chess/pieces';
 
 /** Pieces each side took in a line, most valuable first once settled. */
 export interface MaterialSwing {

@@ -19,7 +19,7 @@ export type MistakeCategoryId =
   | 'pin'
   | 'back-rank';
 
-export const MISTAKE_CATEGORY_LABELS: Record<MistakeCategoryId, string> = {
+const MISTAKE_CATEGORY_LABELS: Record<MistakeCategoryId, string> = {
   'hung-piece': 'Hung piece',
   'missed-tactic': 'Missed tactic',
   'missed-mate': 'Missed mate',
@@ -48,7 +48,7 @@ export interface MistakesPerGamePoint {
   inaccuracies: number;
 }
 
-export interface PhaseStat {
+interface PhaseStat {
   phase: GamePhase;
   label: string;
   moveCount: number;
@@ -64,7 +64,7 @@ export interface MistakeTypeStat {
   percent: number;
 }
 
-export interface ColorSplitStat {
+interface ColorSplitStat {
   games: number;
   averageAccuracy: number | null;
 }

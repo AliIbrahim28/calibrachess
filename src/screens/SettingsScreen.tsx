@@ -29,7 +29,7 @@ interface SettingsScreenProps {
 }
 
 /**
- * The one Settings screen (Batch 3 P6). Every setting in the app lives in
+ * The one Settings screen. Every setting in the app lives in
  * these sections; Play's game menu only keeps the few quick toggles.
  */
 export function SettingsScreen({

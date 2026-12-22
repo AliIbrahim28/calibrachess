@@ -1,8 +1,9 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { scoreToCp, uciPvToSan, winPct } from '../analysis/classify';
 import type { MoveClass, MoveRecord } from '../analysis/types';
+import { oppositeColor, PIECE_NAMES } from '../chess/pieces';
 import type { AnalysisLine } from '../engine/types';
-import { oppositeColor, PATTERN_LABELS, PIECE_NAMES } from './patterns';
+import { PATTERN_LABELS } from './patterns';
 import { isHanging } from '../analysis/exchange';
 import { describeSwing, swingOfLine } from './material';
 import { fileFor, headsForCenter, isDeveloping } from './moveFacts';
@@ -136,7 +137,7 @@ export interface BuildBestMoveAdviceInput {
 }
 
 /**
- * Pure rule-based generator for the Best Move card (swappable with Gemini in Stage 6).
+ * Pure rule-based generator for the Best Move card (Gemini may reword it).
  */
 export function buildBestMoveAdvice(
   input: BuildBestMoveAdviceInput,
@@ -362,7 +363,7 @@ function describeSlip(record: MoveRecord): string {
 }
 
 /**
- * Pure rule-based explanation for post-move warnings (swappable with Gemini in Stage 6).
+ * Pure rule-based explanation for post-move warnings (Gemini may reword it).
  */
 export function buildWarningExplanation(
   input: WarningExplanationInput,

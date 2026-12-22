@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Puzzles (Batch 3 P8): Puzzles home on one desktop screen (level row,
+   Puzzles: Puzzles home on one desktop screen (level row,
    theme families, daily puzzle beside the setup) and the solving screen in
    the same shell as Play.
    ========================================================================== */
@@ -320,7 +320,7 @@
 }
 
 /* ==========================================================================
-   Puzzle solving (Batch 3 P8): the Play shell without its own rail (the app
+   Puzzle solving: the Play shell without its own rail (the app
    frame draws the rail), the Puzzles panel header and its LCD clock, and the
    coach feed. The board size comes from useStillBoardSize, as on Play.
    ========================================================================== */

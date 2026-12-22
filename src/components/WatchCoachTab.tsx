@@ -210,7 +210,7 @@ export function WatchCoachTab({
         />
       )}
 
-      {/* Score first, then the live commentary (Batch 3 P10) */}
+      {/* Score first, then the live commentary */}
       {/* Scoreboard Card */}
       <Scoreboard
         whiteBotName={whiteBotName}

@@ -25,7 +25,7 @@ import {
 } from '../puzzles/themes';
 import { Icon } from './Icons';
 
-export interface StatsTabProps {
+interface StatsTabProps {
   games: SavedGame[];
   solvedPractice: SolvedPracticeMap;
   geminiEnabled: boolean;
@@ -58,7 +58,7 @@ function loadIncludeCustomPref(): boolean {
   }
 }
 
-export function StatsTab({
+function StatsTab({
   games,
   solvedPractice,
   geminiEnabled,

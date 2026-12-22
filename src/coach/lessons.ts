@@ -1,12 +1,13 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import type { GeminiExplanationFields } from '../ai/prompts';
 import type { MoveClass } from '../analysis/types';
+import { PIECE_NAMES } from '../chess/pieces';
 import {
   buildBestMoveAdvice,
   buildWarningExplanation,
   getPraiseMessage,
 } from './explain';
-import { PATTERN_WARNINGS, PIECE_NAMES } from './patterns';
+import { PATTERN_WARNINGS } from './patterns';
 import {
   SPOKEN_LINE_PREVIEW_PLIES,
   summarizeSpokenLine,
@@ -82,7 +83,7 @@ export interface LessonStep {
   duration?: number;
 }
 
-function classToLessonColor(moveClass: MoveClass): LessonColor {
+export function classToLessonColor(moveClass: MoveClass): LessonColor {
   if (moveClass === 'blunder') return 'red';
   if (moveClass === 'mistake') return 'orange';
   if (moveClass === 'inaccuracy') return 'yellow';

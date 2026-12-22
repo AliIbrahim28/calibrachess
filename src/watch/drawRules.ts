@@ -20,12 +20,12 @@ export const DRAW_SENSITIVITY_MOVES: Record<DrawSensitivity, number> = {
 export const WATCH_DRAW_RULES_STORAGE_KEY = 'chess-coach-watch-draw-rules-v1';
 export const MIN_MAX_GAME_LENGTH_MOVES = 50;
 export const MAX_MAX_GAME_LENGTH_MOVES = 300;
-export const DEFAULT_MAX_GAME_LENGTH_MOVES = 150;
+const DEFAULT_MAX_GAME_LENGTH_MOVES = 150;
 
-export const GOING_NOWHERE_MIN_MOVE = 30;
-export const GOING_NOWHERE_QUIET_PLIES = 20;
-export const GOING_NOWHERE_LEVEL_CP = 25;
-export const GOING_NOWHERE_RESET_CP = 50;
+const GOING_NOWHERE_MIN_MOVE = 30;
+const GOING_NOWHERE_QUIET_PLIES = 20;
+const GOING_NOWHERE_LEVEL_CP = 25;
+const GOING_NOWHERE_RESET_CP = 50;
 
 export interface WatchDrawRulesSettings {
   /** Stalemate is always a draw and cannot be turned off. */
@@ -251,13 +251,13 @@ export function hasInsufficientMaterial(chess: Chess): boolean {
   return false;
 }
 
-export function getHalfmoveClockFromFen(fen: string): number {
+function getHalfmoveClockFromFen(fen: string): number {
   const parts = fen.trim().split(/\s+/);
   const parsed = Number.parseInt(parts[4] ?? '0', 10);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
-export function getFullMoveNumberFromFen(fen: string): number {
+function getFullMoveNumberFromFen(fen: string): number {
   const parts = fen.trim().split(/\s+/);
   const parsed = Number.parseInt(parts[5] ?? '1', 10);
   return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
@@ -321,7 +321,7 @@ export function checkMaxLengthDraw(
  * Falls back to the FEN halfmove clock when fewer than 20 plies have been played
  * from a Custom FEN starting position.
  */
-export function countQuietPlies(
+function countQuietPlies(
   history: readonly Pick<GameMove, 'piece' | 'captured'>[],
   currentFen: string,
 ): number {

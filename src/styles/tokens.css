@@ -290,7 +290,6 @@
   --radius-lg: 3px;
 
   /* Shadows are a hard offset (a pad on a desk) or nothing. */
-  --shadow-soft: 3px 3px 0 var(--shadow-color);
   --overlay-shadow: 4px 4px 0 var(--key-edge);
   --key-depth: 2px;
 

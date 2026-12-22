@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 
 /**
- * Fixed space around the board on Play (Batch 3 P5, H1 mockup).
+ * Fixed space around the board on Play.
  * Wide windows: 76px mode rail, page padding 24/32, 32px gap, panel 420px
  * (340px up to 1200px wide), 48px player strips, 8px gaps, 10px eval bar
  * plus 8px gap. Phones: 44px strips, a 60px action bar and room for at

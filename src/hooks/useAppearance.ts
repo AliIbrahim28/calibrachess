@@ -6,7 +6,7 @@ import {
   type AppearanceSettings,
 } from './appearanceModel';
 
-export type { AppearanceSettings, PieceSet, UiTheme } from './appearanceModel';
+export type { AppearanceSettings,  UiTheme } from './appearanceModel';
 
 const STORAGE_KEY = 'chess-coach-appearance-v1';
 

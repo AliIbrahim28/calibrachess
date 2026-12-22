@@ -1,25 +1,8 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { bestCapture } from '../analysis/exchange';
 import type { MoveRecord } from '../analysis/types';
+import { oppositeColor, PIECE_VALUES } from '../chess/pieces';
 import type { TacticalPattern } from './types';
-
-export const PIECE_NAMES: Record<PieceSymbol, string> = {
-  p: 'pawn',
-  n: 'knight',
-  b: 'bishop',
-  r: 'rook',
-  q: 'queen',
-  k: 'king',
-};
-
-export const PIECE_VALUES: Record<PieceSymbol, number> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 0,
-};
 
 export const PATTERN_LABELS: Record<TacticalPattern, string> = {
   fork: 'Fork',
@@ -57,10 +40,6 @@ function coordsToSquare(file: number, rank: number): Square | null {
 
 function squareToCoords(sq: Square): [number, number] {
   return [sq.charCodeAt(0) - 97, Number(sq[1]) - 1];
-}
-
-export function oppositeColor(color: Color): Color {
-  return color === 'w' ? 'b' : 'w';
 }
 
 /**
@@ -269,7 +248,7 @@ export function findPinsAndSkewers(fen: string, attackerColor: Color): PinOrSkew
  * The pin or skewer a move is about: one made by the piece that just moved to
  * `movedTo`, or one it adds pressure to by attacking the pinned piece.
  */
-export function pinOrSkewerFromMove(
+function pinOrSkewerFromMove(
   fenAfterMove: string,
   movedTo: Square,
   moverColor: Color,
@@ -327,7 +306,7 @@ export function detectBackRankWeakness(
  * Detects whether any single defending piece is the sole defender of 2+
  * attacked pieces of `defenderColor`.
  */
-export function detectOverloadedPiece(
+function detectOverloadedPiece(
   fen: string,
   defenderColor: Color,
 ): Square | null {

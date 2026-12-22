@@ -73,7 +73,7 @@ interface CoachSettingsProps {
   hideOpponentStrength?: boolean;
 }
 
-export function CoachSettings({
+function CoachSettings({
   settings,
   speechSupported,
   voices,

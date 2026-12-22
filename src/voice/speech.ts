@@ -4,7 +4,7 @@ import type { VoiceChannel } from './voiceStore';
 export const VOICE_RATE_MIN = 0.8;
 export const VOICE_RATE_MAX = 1.8;
 export const VOICE_RATE_DEFAULT = 1.15;
-export const VOICE_CHUNK_MAX_CHARS = 180;
+const VOICE_CHUNK_MAX_CHARS = 180;
 
 export interface SpeakCallbacks {
   /** Which independent voice channel this speech belongs to. */

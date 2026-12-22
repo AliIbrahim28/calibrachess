@@ -13,8 +13,8 @@ import {
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
 import type { MoveClass } from '../analysis/types';
+import { findCheckedKing, PIECE_NAMES } from '../chess/pieces';
 import type { LessonArrow, LessonStep } from '../coach/lessons';
-import { PIECE_NAMES } from '../coach/patterns';
 import { loadCoachSettings } from '../coach/types';
 import type { LinePreviewState } from '../coach/useCoach';
 import { Board } from '../components/Board';
@@ -152,21 +152,6 @@ function formatEvalScore(evaluation: {
   }
   const pawns = (evaluation.cp ?? 0) / 100;
   return `${pawns >= 0 ? '+' : ''}${pawns.toFixed(1)}`;
-}
-
-function getCheckedKingSquare(chess: Chess): Square | null {
-  if (!chess.inCheck()) return null;
-  const turn = chess.turn();
-  const board = chess.board();
-  for (let r = 0; r < 8; r += 1) {
-    for (let c = 0; c < 8; c += 1) {
-      const piece = board[r][c];
-      if (piece && piece.type === 'k' && piece.color === turn) {
-        return piece.square;
-      }
-    }
-  }
-  return null;
 }
 
 function getLegalTargetsForSquare(chess: Chess, square: Square): LegalTarget[] {
@@ -409,7 +394,6 @@ export default function PuzzleScreen({
     },
     [getLazyEngine],
   );
-
 
   // Cleanup engine, speech, abort controllers, and timers on unmount
   useEffect(() => {
@@ -2065,7 +2049,7 @@ export default function PuzzleScreen({
   ]);
 
   const checkedKingSquare = useMemo(
-    () => getCheckedKingSquare(activeChess),
+    () => findCheckedKing(activeChess),
     [activeChess],
   );
 

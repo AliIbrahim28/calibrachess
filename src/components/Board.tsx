@@ -50,7 +50,7 @@ interface BoardProps {
 }
 
 /** Piece slide duration for every move on the board (player, bot, step-through). */
-export const PIECE_ANIMATION_MS = 180;
+const PIECE_ANIMATION_MS = 180;
 
 function mapArrowColorToToken(raw: string): string {
   const lower = raw.toLowerCase();

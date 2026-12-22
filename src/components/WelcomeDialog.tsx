@@ -10,7 +10,7 @@ interface WelcomeStep {
   points: string[];
 }
 
-/** First run (Batch 3 P11): two short steps, then Home. */
+/** First run: two short steps, then Home. */
 const STEPS: WelcomeStep[] = [
   {
     kicker: 'Welcome',

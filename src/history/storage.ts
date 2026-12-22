@@ -17,8 +17,8 @@ import { clearSaveFailure, reportSaveFailure } from './saveFailure';
 export const HISTORY_STORAGE_KEY = 'chess-coach-history-v1';
 export const HISTORY_SCHEMA_VERSION = 5;
 export const MAX_SAVED_GAMES = 200;
-export const APPROX_LOCALSTORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // ~5 MB standard browser quota
-export const STORAGE_WARNING_RATIO = 0.8;
+const APPROX_LOCALSTORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // ~5 MB standard browser quota
+const STORAGE_WARNING_RATIO = 0.8;
 
 export type SavedGameResult = 'win' | 'loss' | 'draw';
 export type SavedGameMode =
@@ -50,7 +50,7 @@ export interface SavedImportMetadata {
   analyzedDepth?: number;
 }
 
-export interface SavedWatchMetadata {
+interface SavedWatchMetadata {
   whiteName?: string;
   blackName?: string;
   whiteRating: number;

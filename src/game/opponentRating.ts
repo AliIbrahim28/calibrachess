@@ -11,9 +11,9 @@ import { createSettingStore } from '../utils/settingStore';
  * How strong the coach bot plays, as an approximate rating (~800 to ~3000+):
  * the same scale Watch mode uses. Kept between games.
  */
-export const OPPONENT_RATING_STORAGE_KEY = 'chess-coach-opponent-rating-v1';
+const OPPONENT_RATING_STORAGE_KEY = 'chess-coach-opponent-rating-v1';
 /** The 0-20 engine level this replaced; read once, then removed. */
-export const LEGACY_OPPONENT_LEVEL_KEY = 'chess-coach-opponent-level-v1';
+const LEGACY_OPPONENT_LEVEL_KEY = 'chess-coach-opponent-level-v1';
 export const DEFAULT_OPPONENT_RATING = BOT_RATING_MIN;
 export const OPPONENT_RATING_STEP = 50;
 

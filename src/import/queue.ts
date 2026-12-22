@@ -20,12 +20,12 @@ import { parseSavedGameMoves } from '../review/walkthrough';
 
 const ANALYSIS_TIMEOUT_MS = 5000;
 
-export type ImportQueueStatus =
+type ImportQueueStatus =
   | 'idle'
   | 'waiting-for-game'
   | 'analyzing';
 
-export interface ImportQueueJob {
+interface ImportQueueJob {
   game: SavedGame;
   depth: number;
   forceReanalyze: boolean;

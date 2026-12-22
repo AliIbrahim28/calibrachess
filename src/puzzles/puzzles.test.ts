@@ -444,7 +444,7 @@ describe('Puzzles — spaced review queue ("My mistakes")', () => {
     expect(queue[0].cleanSolves).toBe(1);
     expect(queue[0].dueAtPuzzleCount).toBe(13 + SPACED_STAGE_1_PUZZLES);
 
-    // Stage 2 time-based check (3 days)
+    // Second stage: due again after 3 days
     const stage2Entry = {
       ...queue[0],
       stage: 2 as const,

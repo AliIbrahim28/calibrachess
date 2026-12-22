@@ -19,7 +19,7 @@ import { ImportProgress } from './ImportProgress';
 import { MiniBoardPreview } from './PiecePalette';
 import { Select } from './ui/Select';
 
-export interface HistoryTabProps {
+interface HistoryTabProps {
   games: SavedGame[];
   activeReviewGameId: string | null;
   trimmedNotice: string | null;
@@ -51,7 +51,7 @@ function formatDateShort(dateIso: string): string {
   }
 }
 
-export function HistoryTab({
+function HistoryTab({
   games,
   activeReviewGameId,
   trimmedNotice,

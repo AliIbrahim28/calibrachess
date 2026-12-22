@@ -9,7 +9,7 @@ export type ImportSideChoice = 'w' | 'b' | 'neither';
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_UPLOAD_GAMES = 200;
 export const MAX_BATCH_IMPORT = 20;
-export const MIN_IMPORT_PLIES = 4;
+const MIN_IMPORT_PLIES = 4;
 
 export interface ParsedImportGame {
   tempId: string;
@@ -59,7 +59,7 @@ export interface PgnBatchParseResult {
  * Strips control characters, collapses whitespace, and caps length for any
  * external string (usernames, event names, openings, comments).
  */
-export function sanitizeExternalText(
+function sanitizeExternalText(
   raw: unknown,
   maxLength: number = 80,
 ): string {
@@ -78,7 +78,7 @@ export function sanitizeExternalText(
   return `${collapsed.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…`;
 }
 
-export function sanitizeExternalUrl(raw: unknown): string | null {
+function sanitizeExternalUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -153,7 +153,7 @@ export function splitPgnGames(rawInput: string): string[] {
   return games;
 }
 
-export function parsePgnHeaders(rawGame: string): {
+function parsePgnHeaders(rawGame: string): {
   headers: Record<string, string>;
   movetext: string;
 } {
@@ -187,7 +187,7 @@ export function parsePgnHeaders(rawGame: string): {
 /**
  * Parses a PGN clock string like "0:09:58.4", "1:02:05", or "05:30" into seconds.
  */
-export function parseClockTokenToSeconds(raw: string): number | null {
+function parseClockTokenToSeconds(raw: string): number | null {
   const cleaned = raw.trim();
   const parts = cleaned.split(':').map((p) => Number.parseFloat(p));
   if (parts.some((n) => Number.isNaN(n) || n < 0)) return null;
@@ -241,7 +241,7 @@ function stripVariationsPreservingComments(movetext: string): string {
 /**
  * Extracts mainline SAN tokens and optional {[%clk ...]} remaining seconds per ply.
  */
-export function extractMainlineTokensAndClocks(movetext: string): {
+function extractMainlineTokensAndClocks(movetext: string): {
   sanTokens: string[];
   clockSecondsByPly: Record<number, number>;
 } {
@@ -299,7 +299,7 @@ export function extractMainlineTokensAndClocks(movetext: string): {
   return { sanTokens, clockSecondsByPly };
 }
 
-export function detectUnsupportedVariant(
+function detectUnsupportedVariant(
   headers: Record<string, string>,
   rulesField?: string,
 ): string | null {
@@ -341,7 +341,7 @@ export function detectUnsupportedVariant(
   return null;
 }
 
-export function parseTimeClassFromControl(
+function parseTimeClassFromControl(
   timeControl?: string | null,
   explicitClass?: string | null,
 ): ImportTimeClass {

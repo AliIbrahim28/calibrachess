@@ -8,9 +8,9 @@ import {
   type MoveMark,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../../analysis/types';
+import { PIECE_NAMES } from '../../chess/pieces';
 import { formatEvalNumber } from '../../coach/explain';
 import { onlyMoveOutcome } from '../../coach/moveFacts';
-import { PIECE_NAMES } from '../../coach/patterns';
 import { matchOpeningBook } from '../../history/openings';
 import {
   findLessonMoveId,
@@ -24,7 +24,7 @@ import {
 } from '../coachFeed/feedModel';
 
 /**
- * Pure model for the Play screen scoresheet feed (Batch 3, P2).
+ * Pure model for the Play screen scoresheet feed.
  *
  * Every move is one quiet line on a scoresheet (move no. | White | Black |
  * remark | eval). Only real moments get more room: the player's inaccuracy or
@@ -54,7 +54,7 @@ export interface PlanNote {
 }
 
 export type RemarkStatus = 'thinking' | 'ready' | 'unclassified';
-export type RemarkTone = MoveMark;
+type RemarkTone = MoveMark;
 
 export interface SheetRemark {
   status: RemarkStatus;
@@ -109,7 +109,7 @@ export interface SheetMomentItem {
   better: string | null;
 }
 
-export interface SheetTipItem {
+interface SheetTipItem {
   kind: 'tip';
   id: string;
   lines: FeedLessonLine[];
@@ -120,16 +120,16 @@ export type SheetItem = SheetRowItem | SheetBookItem | SheetMomentItem | SheetTi
 /** Eval drop (pawns x100) that earns the "by less" remark on a Good-or-better move. */
 const WINNING_BY_LESS_CP = 150;
 /** Swing (pawns x100) in the player's favour that makes an opponent move a moment. */
-export const OPPONENT_SLIP_CP = 150;
+const OPPONENT_SLIP_CP = 150;
 /** Above this the player is already winning big; an extra swing is not news. */
-export const OPPONENT_SLIP_MAX_BEFORE_CP = 300;
+const OPPONENT_SLIP_MAX_BEFORE_CP = 300;
 const EVAL_CLAMP_CP = 1500;
 /** From here a side is winning (pawns x100). */
 const WINNING_CP = 300;
 /** An opponent's slip is no chance while you are still this far behind. */
 const STILL_LOST_CP = -300;
 
-export function classWord(tone: RemarkTone): string {
+function classWord(tone: RemarkTone): string {
   return MOVE_MARK_META[tone].label;
 }
 
@@ -330,7 +330,7 @@ export interface BuildScoresheetParams {
 }
 
 /** Leading plies that are shown inside the collapsed book group (whole moves only). */
-export function bookCutPly(
+function bookCutPly(
   moves: SheetMoveInput[],
   playerColor: Color,
   recordsByPly: Record<number, ClassifiedMoveRecord>,

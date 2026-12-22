@@ -284,7 +284,7 @@ describe('Independent voice channels store and Speaker per-channel mute', () => 
   });
 });
 
-describe('background channels (Batch 4 bug 11)', () => {
+describe('background channels', () => {
   it('silences a channel kept behind another screen without changing its setting', () => {
     resetVoiceStoreForTests();
     expect(isVoiceChannelAudible('play')).toBe(true);

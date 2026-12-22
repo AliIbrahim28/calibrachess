@@ -27,13 +27,13 @@ export interface ShortOpening {
   moves: string[];
 }
 
-export const WATCH_SETUP_STORAGE_KEY = 'chess-coach-watch-setup-v1';
-export const WATCH_ANALYSIS_DEPTH_KEY = 'chess-coach-watch-depth-v1';
+const WATCH_SETUP_STORAGE_KEY = 'chess-coach-watch-setup-v1';
+const WATCH_ANALYSIS_DEPTH_KEY = 'chess-coach-watch-depth-v1';
 export const DEFAULT_WATCH_ANALYSIS_DEPTH = 12;
 export const MIN_WATCH_ANALYSIS_DEPTH = 8;
 export const MAX_WATCH_ANALYSIS_DEPTH = 18;
 
-export const DEFAULT_WATCH_CONFIG: WatchMatchConfig = {
+const DEFAULT_WATCH_CONFIG: WatchMatchConfig = {
   whiteName: DEFAULT_WHITE_BOT_NAME,
   blackName: DEFAULT_BLACK_BOT_NAME,
   whiteRating: 1600,
@@ -121,12 +121,12 @@ export function validateCustomFen(rawFen: string): FenValidationResult {
   }
 }
 
-export function clampThinkTimeSec(val: number): number {
+function clampThinkTimeSec(val: number): number {
   if (!Number.isFinite(val)) return DEFAULT_WATCH_CONFIG.thinkTimeSec;
   return Math.round(Math.max(0.2, Math.min(2.0, val)) * 10) / 10;
 }
 
-export function clampMovePaceSec(val: number): number {
+function clampMovePaceSec(val: number): number {
   if (!Number.isFinite(val)) return DEFAULT_WATCH_CONFIG.movePaceSec;
   return Math.round(Math.max(0.5, Math.min(5.0, val)) * 10) / 10;
 }

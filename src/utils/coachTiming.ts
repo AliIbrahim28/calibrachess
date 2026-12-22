@@ -7,7 +7,7 @@
  * statically false there, so the bodies are tree-shaken).
  */
 
-export interface CoachTimingSample {
+interface CoachTimingSample {
   moveId: string;
   /** ms from input to the "thinking" message being painted */
   firstFeedbackMs: number | null;

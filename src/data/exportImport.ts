@@ -50,7 +50,7 @@ const COACH_SETTINGS_KEY = 'chess-coach-settings-v1';
 const APPEARANCE_STORAGE_KEY = 'chess-coach-appearance-v1';
 const SOUND_SETTINGS_KEY = 'chess-coach-sound-settings-v1';
 
-export interface ExportedSettings {
+interface ExportedSettings {
   coach?: Record<string, unknown>;
   appearance?: Record<string, unknown>;
   sound?: Record<string, unknown>;
@@ -188,14 +188,14 @@ export function buildBackupPayload(
   };
 }
 
-export function buildBackupFilename(now: Date = new Date()): string {
+function buildBackupFilename(now: Date = new Date()): string {
   const yyyy = now.getFullYear();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const dd = String(now.getDate()).padStart(2, '0');
   return `chess-coach-backup-${yyyy}-${mm}-${dd}.json`;
 }
 
-export function buildHistoryPgnFilename(now: Date = new Date()): string {
+function buildHistoryPgnFilename(now: Date = new Date()): string {
   const yyyy = now.getFullYear();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const dd = String(now.getDate()).padStart(2, '0');

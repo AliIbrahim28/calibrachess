@@ -5,6 +5,7 @@ import {
   type MoveClass,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
+import { PIECE_NAMES, PIECE_VALUES } from '../chess/pieces';
 import {
   computeAverageAccuracy,
   formatEvalNumber,
@@ -15,12 +16,7 @@ import {
   type LessonStep,
 } from '../coach/lessons';
 import { summarizeSpokenLine } from '../coach/lineExtend';
-import {
-  detectPrimaryPattern,
-  PATTERN_LABELS,
-  PIECE_NAMES,
-  PIECE_VALUES,
-} from '../coach/patterns';
+import { detectPrimaryPattern, PATTERN_LABELS } from '../coach/patterns';
 import {
   captureOutcome,
   isDeveloping,
@@ -53,7 +49,7 @@ import {
   formatPlayedSentence,
 } from './arrowDescriptors';
 
-export type WalkthroughStepKind =
+type WalkthroughStepKind =
   | 'intro'
   | 'player-move'
   | 'opponent-move'
@@ -288,7 +284,7 @@ function getPerspectiveCpForRecord(
 /**
  * Finds the single ply with the biggest win% swing across the game.
  */
-export function findTurningPointPly(
+function findTurningPointPly(
   history: GameMove[],
   recordsByPly: Record<number, ClassifiedMoveRecord>,
 ): { ply: number | null; swingWinPct: number } {

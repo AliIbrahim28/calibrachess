@@ -9,9 +9,9 @@ import {
   type MoveClass,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
+import { PIECE_VALUES } from '../chess/pieces';
 import { computeAverageAccuracy, formatEvalNumber } from '../coach/explain';
 import type { LessonStep } from '../coach/lessons';
-import { PIECE_VALUES } from '../coach/patterns';
 import { detectGamePhase } from '../coach/strategy';
 import type { ExplanationStyle, GamePhase } from '../coach/types';
 import type { GameStatus, MoveRecord as GameMove } from '../game/types';
@@ -25,7 +25,7 @@ import {
 } from './names';
 import { detectPunishment } from './punish';
 
-export interface BotBiggestMistake {
+interface BotBiggestMistake {
   ply: number;
   moveNumber: number;
   san: string;
@@ -35,7 +35,7 @@ export interface BotBiggestMistake {
   bestMoveSan: string;
 }
 
-export interface BotBestFind {
+interface BotBestFind {
   ply: number;
   moveNumber: number;
   san: string;
@@ -641,7 +641,7 @@ export function buildAnnotatedWatchPgn(params: {
 
 /**
  * Optional Gemini rewrite for the Match Report verdict paragraph.
- * Validated with Stage 6 rules; returns null on failure so template stays.
+ * Checked by the same rules as every AI text; returns null on failure so template stays.
  */
 export async function requestWatchGeminiVerdict(params: {
   report: WatchMatchReport;
