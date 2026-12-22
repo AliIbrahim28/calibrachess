@@ -275,7 +275,7 @@ export async function generateTrainingPlanWithGemini(
     return {
       ok: false,
       plan: null,
-      message: 'Could not validate the generated plan — use the focus tips above.',
+      message: 'Could not validate the generated plan. Use the focus tips above.',
     };
   }
 

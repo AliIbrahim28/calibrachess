@@ -1,5 +1,6 @@
 import type { Color, PieceSymbol } from 'chess.js';
-import { defaultPieces } from 'react-chessboard';
+import { usePieceRenderers } from '../pieces/pieceSet';
+import { capturedLabel, groupCaptured } from './play/capturedGroups';
 
 interface CapturedPiecesProps {
   side: Color;
@@ -11,15 +12,6 @@ interface CapturedPiecesProps {
   isThinking?: boolean;
 }
 
-const PIECE_NAMES: Record<PieceSymbol, string> = {
-  q: 'Queen',
-  r: 'Rook',
-  b: 'Bishop',
-  n: 'Knight',
-  p: 'Pawn',
-  k: 'King',
-};
-
 export function CapturedPieces({
   side,
   displayName,
@@ -29,6 +21,7 @@ export function CapturedPieces({
   isActiveTurn,
   isThinking = false,
 }: CapturedPiecesProps) {
+  const pieces = usePieceRenderers();
   const capturedColor: Color = side === 'w' ? 'b' : 'w';
   const sideLabel = displayName || (side === 'w' ? 'White' : 'Black');
 
@@ -55,19 +48,16 @@ export function CapturedPieces({
 
       <div
         className="captured-tray"
-        aria-label={`Pieces captured by ${sideLabel}`}
+        role="img"
+        aria-label={`${sideLabel}. ${capturedLabel(groupCaptured(capturedPieces))}`}
       >
-        {capturedPieces.length > 0 ? (
-          <ul className="captured-tray__list">
-            {capturedPieces.map((piece, index) => {
-              const key = `${capturedColor}${piece.toUpperCase()}`;
-              const PieceRenderer = defaultPieces[key];
-              return (
-                <li
-                  key={`${key}-${index}`}
-                  className={`captured-tray__item captured-tray__item--${capturedColor}`}
-                  title={PIECE_NAMES[piece]}
-                >
+        <ul className="captured-tray__list" aria-hidden="true">
+          {groupCaptured(capturedPieces).map(({ piece, count }) => {
+            const key = `${capturedColor}${piece.toUpperCase()}`;
+            const PieceRenderer = pieces[key];
+            return (
+              <li key={key} className="captured-tray__item">
+                <span className="captured-tray__icon">
                   {PieceRenderer ? (
                     <PieceRenderer
                       svgStyle={{ width: '100%', height: '100%', display: 'block' }}
@@ -75,13 +65,12 @@ export function CapturedPieces({
                   ) : (
                     piece.toUpperCase()
                   )}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <span className="captured-tray__empty">—</span>
-        )}
+                </span>
+                {count > 1 && <span className="captured-tray__count">×{count}</span>}
+              </li>
+            );
+          })}
+        </ul>
 
         {materialAdvantage > 0 && (
           <span className="captured-tray__advantage">+{materialAdvantage}</span>

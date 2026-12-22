@@ -1,3 +1,5 @@
+import { DEFAULT_POSITION } from 'chess.js';
+
 /**
  * Compact built-in opening name detector from SAN move lists (no external data needed).
  */
@@ -82,4 +84,47 @@ export function detectOpeningName(sans: string[]): string {
   }
 
   return 'Irregular Opening';
+}
+
+export interface OpeningBookMatch {
+  /** Leading plies that follow a line in the built-in book. */
+  plies: number;
+  /** Name of the longest book line fully played, or null if none was completed. */
+  name: string | null;
+}
+
+/**
+ * How many leading plies of a game follow the built-in opening book.
+ * Display-only helper (Play feed groups these moves as "all book").
+ */
+export function matchOpeningBook(sans: string[]): OpeningBookMatch {
+  const normalized = sans.slice(0, 8).map(stripAnnotations);
+  let plies = 0;
+  let name: string | null = null;
+  let nameLength = 0;
+  for (const entry of OPENING_BOOK) {
+    let common = 0;
+    while (
+      common < entry.moves.length &&
+      common < normalized.length &&
+      normalized[common] === entry.moves[common]
+    ) {
+      common += 1;
+    }
+    if (common > plies) plies = common;
+    if (common === entry.moves.length && common > nameLength) {
+      name = entry.name;
+      nameLength = common;
+    }
+  }
+  return { plies, name };
+}
+
+/**
+ * How many leading moves of a game are known opening moves, or 0 when it
+ * started from a position of its own.
+ */
+export function bookPliesOf(moves: { san: string; fenBefore: string }[]): number {
+  if (!moves[0] || moves[0].fenBefore !== DEFAULT_POSITION) return 0;
+  return matchOpeningBook(moves.map((move) => move.san)).plies;
 }

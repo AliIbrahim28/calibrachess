@@ -1,0 +1,620 @@
+/* ---------- Play: coach panel ----------
+   Fixed header, ONE scrolling pane, fixed footer. Rows are a scoresheet;
+   only real moments get room. Nothing in here changes the board column. */
+
+.side-column--panel {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ppanel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.ppanel__head {
+  display: grid;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ppanel__title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.ppanel__title-text {
+  min-width: 0;
+}
+
+.ppanel__title h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: 30px;
+  line-height: 0.95;
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ppanel__title-text > span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ppanel__status {
+  min-width: 96px;
+  min-height: 20px;
+  text-align: right;
+  font-size: 12.5px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ppanel__status-text b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ppanel__seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--shadow-color) 36%, transparent);
+}
+
+.ppanel__seg button {
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ppanel__seg button:hover {
+  color: var(--text);
+}
+
+.ppanel__seg button[aria-selected='true'] {
+  background: var(--key);
+  color: var(--key-ink);
+  box-shadow: 0 2px 0 var(--key-edge);
+}
+
+.ppanel__body {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.ppanel__pane {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  outline: none;
+}
+
+.ppanel__pane[hidden] {
+  display: none;
+}
+
+/* Only the pane scrolls: content inside it never gets its own scroll box. */
+.ppanel__pane .coach-body,
+.ppanel__pane .move-panel,
+.ppanel__pane .move-panel__scroll,
+.ppanel__pane .side-tabs-panel__body,
+.ppanel__pane .settings-panel {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  flex: none;
+}
+
+.ppanel__pane .move-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ppanel__pane--coach > .coach-body,
+.ppanel__pane--stats > *,
+.ppanel__pane--history > *,
+.ppanel__pane--settings > * {
+  padding: 12px;
+}
+
+.ppanel__foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 58px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+}
+
+.ppanel__nav {
+  display: flex;
+  gap: 2px;
+}
+
+.ppanel__acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Tool buttons (move arrows, more) and panel keys */
+.tool {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.tool svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tool:focus-visible,
+.ppanel__seg button:focus-visible,
+.sheet__group:focus-visible,
+.sheet__mv:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* ---------- Scoresheet ---------- */
+.sheet {
+  display: grid;
+  grid-template-columns: 34px 62px 62px minmax(0, 1fr) 48px;
+  align-content: start;
+  padding: 4px 12px 16px;
+}
+
+.sheet__empty {
+  grid-column: 1 / -1;
+  margin: 16px 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.sheet__row {
+  display: contents;
+}
+
+.sheet__row > * {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  min-width: 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+}
+
+.sheet__no {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet__mv {
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet__mv--opp {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.sheet__mv--viewed {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--text);
+}
+
+.sheet__mv:hover {
+  color: var(--text);
+}
+
+.sheet__why {
+  gap: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.sheet__why--thinking .typing-dots {
+  transform: scale(0.8);
+  transform-origin: left center;
+}
+
+.sheet__reason {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet__ev {
+  justify-content: flex-end;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.sheet__tag::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* A rated move shows its own mark; the plain dot is for everything else. */
+.sheet__tag:has(.move-class-glyph)::before {
+  display: none;
+}
+
+.sheet__tag[data-tone='brilliant'] { color: var(--class-brilliant); }
+.sheet__tag[data-tone='great'] { color: var(--class-great); }
+.sheet__tag[data-tone='best'] { color: var(--class-best); }
+.sheet__tag[data-tone='excellent'] { color: var(--class-excellent); }
+.sheet__tag[data-tone='good'] { color: var(--class-good); }
+.sheet__tag[data-tone='book'] { color: var(--class-book); }
+.sheet__tag[data-tone='inaccuracy'] { color: var(--class-inaccuracy); }
+.sheet__tag[data-tone='mistake'] { color: var(--class-mistake); }
+.sheet__tag[data-tone='blunder'] { color: var(--class-blunder); }
+.sheet__tag[data-tone='opponent'] { color: var(--text-2); }
+.sheet__tag[data-tone='none'] { color: var(--muted); }
+.sheet__tag[data-tone='none']::before { background: transparent; border: 1px solid currentColor; }
+
+.sheet__group {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet__group b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sheet__chev {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  transition: transform 140ms ease;
+}
+
+.sheet__group[aria-expanded='true'] .sheet__chev {
+  transform: rotate(90deg);
+}
+
+.sheet__note {
+  grid-column: 1 / -1;
+  position: relative;
+  padding: 11px 14px 11px 24px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+  animation: sheet-arrive 220ms ease-out both;
+}
+
+.sheet__note::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.sheet__note p {
+  margin: 0;
+}
+
+.sheet__note p + p {
+  margin-top: 4px;
+}
+
+.sheet__moment {
+  grid-column: 1 / -1;
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--rule);
+  animation: sheet-arrive 220ms ease-out both;
+}
+
+.sheet__moment-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.sheet__moment-mv {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.lcd {
+  margin-left: auto;
+  padding: 6px 8px 5px;
+  border-radius: 3px;
+  background: var(--lcd-bg);
+  color: var(--lcd-ink);
+  font: 700 13px/1 var(--font-lcd);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sheet__verdict {
+  margin: 16px 0 0;
+  font-family: var(--font-verdict, var(--font-display));
+  font-weight: var(--verdict-weight, var(--display-weight));
+  font-size: 46px;
+  line-height: 0.92;
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.sheet__body,
+.sheet__better,
+.sheet__hint {
+  margin: 10px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.sheet__body mark {
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.sheet__better b {
+  color: var(--text);
+}
+
+.sheet__hint {
+  color: var(--text);
+}
+
+.sheet__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* The decision stays in reach while the card behind it scrolls. */
+.sheet__moment[data-active-moment] .sheet__acts {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 12px;
+  background: var(--moment-bg, var(--surface));
+}
+
+.sheet__moment[data-active-moment] {
+  padding-bottom: 0;
+}
+
+.ppanel__pane--coach .coach-body--summary {
+  grid-column: 1 / -1;
+  padding: 12px 0 0;
+}
+
+.settings-notice {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--line);
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+@keyframes sheet-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet__note,
+  .sheet__moment {
+    animation: none;
+  }
+    .tool,
+  .ppanel__seg button,
+  .sheet__chev {
+    transition: none;
+  }
+}
+
+/* Lesson steps on wide screens: a fixed band above the panel footer. It takes
+   room from the scrolling body only, so the board never moves. */
+.ppanel__dock {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.ppanel__dock .lesson-controls {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+@media (max-width: 899px) {
+  .ppanel__dock {
+    display: none;
+  }
+}
+
+/* The moment holds the warning buttons at every size; the board
+   overlay only carries lesson steps, and only on phones. */
+@media (min-width: 900px) {
+  .board-dock--phone-only {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .side-column--panel {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 1200px) {
+  .ppanel__acts .btn__kbd {
+    display: none;
+  }
+  .sheet {
+    grid-template-columns: 28px 56px 56px minmax(0, 1fr) 44px;
+  }
+  .sheet__verdict {
+    font-size: 40px;
+  }
+}
+
+@media (max-width: 599px) {
+  .ppanel__head {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .ppanel__title {
+    display: none;
+  }
+  .ppanel__foot {
+    height: 48px;
+  }
+  .sheet__verdict {
+    font-size: 34px;
+  }
+  .sheet {
+    grid-template-columns: 26px 54px 54px minmax(0, 1fr) 42px;
+  }
+  /* One row of buttons, so the coach's headline keeps the space above it. */
+  .sheet__moment[data-active-moment] .sheet__acts {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 6px 0 8px;
+  }
+  .sheet__moment[data-active-moment] .sheet__acts .btn {
+    padding-inline: 10px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .sheet__acts .btn__kbd {
+    display: none;
+  }
+}

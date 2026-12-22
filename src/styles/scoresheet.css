@@ -1,0 +1,416 @@
+/* =====================================================================
+   The scoresheet look: how each shared part is drawn. Paper things are
+   nearly square (2px), keys own a 3px shape and a hard offset shadow, the
+   board is a printed diagram in a thin frame. Colours come from tokens.css.
+   Loaded last, so it wins over the plain rules in the other files.
+   ===================================================================== */
+
+/* ---------- Keys: square-ish, hard offset, press into the paper ---------- */
+:root .btn {
+  border-width: 1.5px;
+  border-radius: 3px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  box-shadow: var(--btn-depth) var(--btn-depth) 0 var(--key-edge);
+}
+
+:root .btn:active:not(:disabled),
+:root .btn--active,
+:root .btn--active:hover:not(:disabled) {
+  transform: translate(var(--btn-depth), var(--btn-depth));
+  box-shadow: 0 0 0 var(--key-edge);
+}
+
+:root .btn--primary,
+:root .btn--accent {
+  border-color: var(--ivory);
+  box-shadow: var(--btn-depth) var(--btn-depth) 0 var(--ivory-edge);
+}
+
+:root .btn--ghost,
+:root .btn--link {
+  box-shadow: none;
+}
+
+:root .segmented,
+:root .segmented__btn {
+  border-radius: 2px;
+}
+
+/* ---------- Mode rail: the pad's printed margin ---------- */
+:root .mrail {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  box-shadow: inset -4px 0 0 var(--bg), inset -5px 0 0 var(--rule);
+}
+
+:root .mrail__mark {
+  border-radius: 2px;
+  border: 1.5px solid var(--text);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 2px 2px 0 var(--key-edge);
+  font: 700 24px/1 var(--font-hand);
+  padding-top: 3px;
+}
+
+:root .mrail__mark--btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--key-edge);
+}
+
+:root .mrail__item {
+  border-radius: 2px;
+  font-weight: 500;
+}
+
+:root .mrail__item svg,
+:root .hmode__icon svg {
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+:root .mrail__item[aria-current='page'] {
+  background: transparent;
+  font-weight: 700;
+}
+
+:root .mrail__item[aria-current='page']::before {
+  left: -6px;
+  width: 3px;
+  border-radius: 0;
+  background: var(--text);
+}
+
+:root .mrail__item[aria-current='page'] svg {
+  stroke-width: 2;
+}
+
+/* ---------- Player strips: the form's name fields ---------- */
+:root .pstrip__avatar {
+  border-radius: 2px;
+  border: 1.5px solid var(--text);
+  font: 700 15px/1 var(--font-hand);
+  padding-top: 2px;
+}
+
+:root .pstrip__who b {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:root .pstrip__turn {
+  border-radius: 3px;
+  box-shadow: none;
+  border: 1.5px dashed var(--line);
+  background: transparent;
+  transform: none;
+}
+
+:root .pstrip__turn--on,
+:root .pstrip__turn--thinking {
+  border: 1.5px solid var(--text);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 2px 2px 0 var(--key-edge);
+}
+
+:root .pstrip__turn--on::before,
+:root .pstrip__turn--thinking::before {
+  border-radius: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--text);
+}
+
+:root .pstrip__cap-count {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* ---------- Eval bar: a ruled column ---------- */
+:root .eval-bar {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--text);
+}
+
+/* ---------- Coach panel: one sheet of the pad ---------- */
+:root .ppanel {
+  border-radius: 2px;
+  border-color: var(--line);
+  border-top: 4px solid var(--inlay);
+  box-shadow: 3px 3px 0 var(--rule);
+}
+
+:root .ppanel__head {
+  border-bottom: 1px solid var(--text);
+}
+
+:root .ppanel__title h1 {
+  font-size: 28px;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+/* Tabs are printed form tabs: an underline, not a pill. */
+:root .ppanel__seg {
+  padding: 0;
+  gap: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--rule);
+}
+
+:root .ppanel__seg button {
+  border-radius: 0;
+  font-weight: 500;
+}
+
+:root .ppanel__seg button[aria-selected='true'] {
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--text);
+}
+
+/* The scoresheet grid: move number, White, Black in ruled boxes, and the
+   moves themselves in the player's handwriting. */
+:root .sheet__row > * {
+  border-bottom-color: var(--rule);
+}
+
+:root .sheet__no,
+:root .sheet__mv {
+  border-right: 1px solid var(--rule);
+}
+
+:root .sheet__no {
+  justify-content: flex-end;
+  padding-right: 6px;
+  font-size: 11.5px;
+}
+
+:root .sheet__mv {
+  padding-left: 8px;
+  padding-top: 4px;
+  font-family: var(--font-hand);
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+:root .sheet__mv--opp {
+  color: var(--text-2);
+}
+
+:root .sheet__why {
+  padding-left: 10px;
+}
+
+/* The coach's marks: the word in pen, with a hand-drawn ring. */
+:root .sheet__tag {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+/* On phones the count sits on the icon's corner, so it must stay tiny. */
+@media (max-width: 899px) {
+  :root .pstrip__cap-count {
+    font: 700 9px/1.1 var(--font-sans);
+  }
+}
+
+:root .sheet__tag::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1.5px solid currentColor;
+}
+
+:root .sheet__reason {
+  font-family: var(--font-hand);
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+
+:root .sheet__group b {
+  font-weight: 700;
+}
+
+:root .sheet__note {
+  font-family: var(--font-hand);
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+:root .sheet__note::before {
+  border-radius: 0;
+  background: var(--ink-blue);
+}
+
+/* A moment is written in the margin: red pen for a
+   mistake, its own colour for a move worth celebrating, navy for the rest. */
+:root .sheet__moment {
+  --moment-bg: var(--surface-2);
+  position: relative;
+  padding-left: 16px;
+  background: var(--moment-bg);
+  border-bottom: 1px solid var(--line);
+}
+
+:root .sheet__moment::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--text);
+}
+
+:root .sheet__moment[data-tone='blunder']::before,
+:root .sheet__moment[data-tone='mistake']::before,
+:root .sheet__moment[data-tone='inaccuracy']::before {
+  background: var(--ink-red);
+}
+
+:root .sheet__moment[data-tone='brilliant'] {
+  --moment-ink: var(--class-brilliant);
+}
+
+:root .sheet__moment[data-tone='great'] {
+  --moment-ink: var(--class-great);
+}
+
+:root .sheet__moment[data-tone='brilliant']::before,
+:root .sheet__moment[data-tone='great']::before {
+  background: var(--moment-ink);
+}
+
+:root .sheet__moment[data-tone='brilliant'] .sheet__verdict,
+:root .sheet__moment[data-tone='great'] .sheet__verdict {
+  color: var(--moment-ink);
+}
+
+:root .sheet__moment-mv {
+  font-family: var(--font-hand);
+  font-size: 17px;
+}
+
+:root .lcd {
+  padding: 4px 7px 3px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  font: 600 13px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+:root .sheet__verdict {
+  margin-top: 12px;
+  font-size: 40px;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+
+:root .sheet__moment[data-tone='blunder'] .sheet__verdict,
+:root .sheet__moment[data-tone='mistake'] .sheet__verdict {
+  color: var(--ink-red-text);
+}
+
+:root .sheet__body mark {
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 1200px) {
+  :root .sheet__verdict {
+    font-size: 34px;
+  }
+}
+
+@media (max-width: 599px) {
+  :root .sheet__verdict {
+    font-size: 30px;
+  }
+}
+
+/* Short phones: a card and its buttons share about 200px. */
+@media (max-width: 599px) and (max-height: 720px) {
+  :root .sheet__moment[data-active-moment] {
+    padding-top: 10px;
+  }
+  :root .sheet__moment[data-active-moment] .sheet__verdict {
+    margin-top: 6px;
+    font-size: 23px;
+  }
+}
+
+/* Puzzle feed uses the same pen. */
+:root .pfeed__verdict {
+  font-size: 36px;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Home: forms on the desk ---------- */
+:root .hcard {
+  border-radius: 2px;
+  border-color: var(--line);
+  border-top: 4px solid var(--inlay);
+  box-shadow: 3px 3px 0 var(--rule);
+}
+
+:root .hcard--live {
+  border-top-color: var(--ink-blue);
+}
+
+:root .hcard__lamp {
+  border-radius: 0;
+}
+
+:root .hcard__title {
+  font-size: 32px;
+}
+
+:root .hmode {
+  border-radius: 2px;
+  border-color: var(--rule);
+  transition: transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key), border-color 140ms ease;
+}
+
+:root .hmode:hover {
+  background: var(--surface);
+  border-color: var(--text);
+  box-shadow: 3px 3px 0 var(--key-edge);
+  transform: translate(-1px, -1px);
+}
+
+:root .hmode__icon {
+  border-radius: 2px;
+  background: transparent;
+  border: 1.5px solid var(--text);
+  box-shadow: none;
+}
+
+:root .hmode__title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:root .hmode__tag {
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .hmode:hover {
+    transform: none;
+  }
+}

@@ -4,7 +4,6 @@ import {
   BOT_STRENGTH_LEVELS,
   clampBotRating,
   formatApproxRating,
-  formatBotName,
   parseUciStrengthCapabilities,
   resolveBotEnginePlan,
 } from './strength';
@@ -112,8 +111,6 @@ describe('bot naming and rating formatting', () => {
     expect(clampBotRating(3500)).toBe(3000);
     expect(formatApproxRating(1600)).toBe('~1600');
     expect(formatApproxRating(3000)).toBe('~3000+');
-    expect(formatBotName(1600)).toBe('Stockfish ~1600');
-    expect(formatBotName(3000)).toBe('Stockfish ~3000+');
   });
 });
 

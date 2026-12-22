@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '../components/Icons';
-import { LevelCards } from '../components/LevelCards';
+import { LevelRow } from '../components/puzzle/LevelRow';
+import { ThemeFamilies } from '../components/puzzle/ThemeFamilies';
 import { PuzzleStats } from '../components/PuzzleStats';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { ThemeChips } from '../components/ThemeChips';
 import type { UiTheme } from '../hooks/useAppearance';
 import { getLocalDateKey } from '../puzzles/daily';
 import { loadPuzzleIndex } from '../puzzles/loader';
@@ -340,81 +340,6 @@ export default function PuzzleHomeScreen({
             </div>
           </section>
 
-          {/* Quick-launch cards: Daily puzzle + My mistakes */}
-          <section
-            className="puzzle-quick-row"
-            aria-label="Daily puzzle and mistake review"
-          >
-            <button
-              id="puzzle-daily-btn"
-              type="button"
-              className={`puzzle-quick-card ${
-                dailyDoneToday ? 'puzzle-quick-card--done' : ''
-              }`}
-              disabled={loadingIndex || Boolean(indexError)}
-              onClick={handleStartDaily}
-            >
-              <div className="puzzle-quick-card__icon" aria-hidden="true">
-                <Icon name={dailyDoneToday ? 'check' : 'star'} size={18} />
-              </div>
-              <div className="puzzle-quick-card__body">
-                <div className="puzzle-quick-card__top">
-                  <span className="puzzle-quick-card__title">Daily puzzle</span>
-                  {dailyDoneToday ? (
-                    <span className="puzzle-quick-card__badge puzzle-quick-card__badge--done">
-                      Done today
-                    </span>
-                  ) : (
-                    <span className="puzzle-quick-card__badge">{todayKey}</span>
-                  )}
-                </div>
-                <p className="puzzle-quick-card__desc">
-                  One curated puzzle per day, available offline.
-                </p>
-              </div>
-              <Icon name="chevronRight" size={16} />
-            </button>
-
-            <button
-              id="puzzle-mistakes-btn"
-              type="button"
-              className="puzzle-quick-card"
-              disabled={
-                loadingIndex ||
-                Boolean(indexError) ||
-                totalMistakesCount === 0
-              }
-              onClick={handleStartMistakes}
-            >
-              <div className="puzzle-quick-card__icon" aria-hidden="true">
-                <Icon name="replay" size={18} />
-              </div>
-              <div className="puzzle-quick-card__body">
-                <div className="puzzle-quick-card__top">
-                  <span className="puzzle-quick-card__title">My mistakes</span>
-                  <span
-                    id="puzzle-mistakes-due-badge"
-                    className={`puzzle-quick-card__badge ${
-                      dueMistakes.length > 0
-                        ? 'puzzle-quick-card__badge--due'
-                        : ''
-                    }`}
-                  >
-                    {dueMistakes.length > 0
-                      ? `${dueMistakes.length} due`
-                      : totalMistakesCount > 0
-                        ? `${totalMistakesCount} queued`
-                        : 'None yet'}
-                  </span>
-                </div>
-                <p className="puzzle-quick-card__desc">
-                  Spaced repetition for puzzles you missed or solved with help.
-                </p>
-              </div>
-              <Icon name="chevronRight" size={16} />
-            </button>
-          </section>
-
           {/* Compact mobile section switcher */}
           <div className="puzzle-home-mobile-tabs" role="tablist">
             <button
@@ -480,12 +405,12 @@ export default function PuzzleHomeScreen({
               >
                 <div className="puzzle-home-block">
                   <div className="puzzle-home-block__head">
-                    <h2 className="puzzle-home-block__title">Difficulty level</h2>
+                    <h2 className="puzzle-home-block__title">Level</h2>
                     <span className="puzzle-home-block__meta">
                       {index?.totalCount.toLocaleString() ?? 0} puzzles offline
                     </span>
                   </div>
-                  <LevelCards
+                  <LevelRow
                     selectedLevel={config.level}
                     myRating={progress.rating}
                     index={index}
@@ -613,12 +538,9 @@ export default function PuzzleHomeScreen({
 
                 <div className="puzzle-home-block">
                   <div className="puzzle-home-block__head">
-                    <h2 className="puzzle-home-block__title">Theme filter</h2>
-                    <span className="puzzle-home-block__meta">
-                      {!config.theme ? 'All themes' : config.theme}
-                    </span>
+                    <h2 className="puzzle-home-block__title">Theme</h2>
                   </div>
-                  <ThemeChips
+                  <ThemeFamilies
                     selectedTheme={config.theme}
                     themeCounts={index?.themes ?? {}}
                     weakestThemes={weakestThemeIds}
@@ -656,6 +578,80 @@ export default function PuzzleHomeScreen({
                 }`}
                 aria-label="Puzzle statistics"
               >
+              {/* Quick-launch cards: Daily puzzle + My mistakes */}
+              <section
+                className="puzzle-quick-row"
+                aria-label="Daily puzzle and mistake review"
+              >
+                <button
+                  id="puzzle-daily-btn"
+                  type="button"
+                  className={`puzzle-quick-card ${
+                    dailyDoneToday ? 'puzzle-quick-card--done' : ''
+                  }`}
+                  disabled={loadingIndex || Boolean(indexError)}
+                  onClick={handleStartDaily}
+                >
+                  <div className="puzzle-quick-card__icon" aria-hidden="true">
+                    <Icon name={dailyDoneToday ? 'check' : 'star'} size={18} />
+                  </div>
+                  <div className="puzzle-quick-card__body">
+                    <div className="puzzle-quick-card__top">
+                      <span className="puzzle-quick-card__title">Daily puzzle</span>
+                      {dailyDoneToday ? (
+                        <span className="puzzle-quick-card__badge puzzle-quick-card__badge--done">
+                          Done today
+                        </span>
+                      ) : (
+                        <span className="puzzle-quick-card__badge">{todayKey}</span>
+                      )}
+                    </div>
+                    <p className="puzzle-quick-card__desc">
+                      One curated puzzle per day, available offline.
+                    </p>
+                  </div>
+                  <Icon name="chevronRight" size={16} />
+                </button>
+
+                <button
+                  id="puzzle-mistakes-btn"
+                  type="button"
+                  className="puzzle-quick-card"
+                  disabled={
+                    loadingIndex ||
+                    Boolean(indexError) ||
+                    totalMistakesCount === 0
+                  }
+                  onClick={handleStartMistakes}
+                >
+                  <div className="puzzle-quick-card__icon" aria-hidden="true">
+                    <Icon name="replay" size={18} />
+                  </div>
+                  <div className="puzzle-quick-card__body">
+                    <div className="puzzle-quick-card__top">
+                      <span className="puzzle-quick-card__title">My mistakes</span>
+                      <span
+                        id="puzzle-mistakes-due-badge"
+                        className={`puzzle-quick-card__badge ${
+                          dueMistakes.length > 0
+                            ? 'puzzle-quick-card__badge--due'
+                            : ''
+                        }`}
+                      >
+                        {dueMistakes.length > 0
+                          ? `${dueMistakes.length} due`
+                          : totalMistakesCount > 0
+                            ? `${totalMistakesCount} queued`
+                            : 'None yet'}
+                      </span>
+                    </div>
+                    <p className="puzzle-quick-card__desc">
+                      Spaced repetition for puzzles you missed or solved with help.
+                    </p>
+                  </div>
+                  <Icon name="chevronRight" size={16} />
+                </button>
+              </section>
                 <div className="puzzle-home-block__head">
                   <h2 className="puzzle-home-block__title">Your progress</h2>
                 </div>

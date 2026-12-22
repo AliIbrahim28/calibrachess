@@ -1,3 +1,5 @@
+import { BOT_RATING_MAX, BOT_RATING_MIN } from '../engine/strength';
+import { savedBotRating } from '../game/opponentRating';
 import type { Color } from 'chess.js';
 import type { SavedGame, SavedGameMode, SavedGameResult } from './storage';
 
@@ -24,8 +26,8 @@ export const DEFAULT_HISTORY_FILTERS: HistoryFilterState = {
   result: 'all',
   color: 'all',
   mode: 'all',
-  minStrength: 0,
-  maxStrength: 20,
+  minStrength: BOT_RATING_MIN,
+  maxStrength: BOT_RATING_MAX,
   sortBy: 'date-desc',
 };
 
@@ -56,7 +58,7 @@ export function filterAndSortGames(
       game.mode !== 'imported' &&
       game.mode !== 'custom-both' &&
       game.mode !== 'custom-bot' &&
-      (game.skillLevel < minStr || game.skillLevel > maxStr)
+      (savedBotRating(game) < minStr || savedBotRating(game) > maxStr)
     ) {
       return false;
     }

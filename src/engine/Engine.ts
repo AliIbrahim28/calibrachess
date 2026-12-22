@@ -2,6 +2,12 @@ import type { AnalysisLine, AnalyzeOptions, EngineEvaluation } from './types';
 
 const DEFAULT_WORKER_URL = `${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.js`;
 const INIT_TIMEOUT_MS = 20000;
+/** How long past its own time limit a bot move may take before the worker counts as dead. */
+const MOVE_GRACE_MS = 5000;
+/** A healthy worker answers `stop` almost at once; this long without an answer means it is dead. */
+const STOP_GRACE_MS = 4000;
+/** Restarts allowed per minute, so a worker that dies on every start can't loop forever. */
+const MAX_RESTARTS_PER_MINUTE = 3;
 
 export interface UciStrengthCapabilities {
   hasLimitStrength: boolean;
@@ -13,7 +19,12 @@ export interface BestMoveOptions {
   depthCap?: number | null;
 }
 
-interface BestMoveTask {
+interface TaskBase {
+  /** Set once the task has been run again after a crash; a second crash gives up on it. */
+  retried?: boolean;
+}
+
+interface BestMoveTask extends TaskBase {
   kind: 'bestmove';
   fen: string;
   movetimeMs: number;
@@ -21,14 +32,14 @@ interface BestMoveTask {
   resolve: (move: string | null) => void;
 }
 
-interface EvaluateTask {
+interface EvaluateTask extends TaskBase {
   kind: 'evaluate';
   fen: string;
   depth: number;
   resolve: (evaluation: EngineEvaluation | null) => void;
 }
 
-interface AnalyzeTask {
+interface AnalyzeTask extends TaskBase {
   kind: 'analyze';
   fen: string;
   depth: number;
@@ -78,6 +89,11 @@ export class Engine {
   private queuedSearch: SearchTask | null = null;
   private pendingSkillLevel: number | null = null;
   private pendingOptions = new Map<string, string | number | boolean>();
+  /** Everything the engine has been told, so a restarted worker plays the same. */
+  private readonly savedOptions = new Map<string, string | number | boolean>();
+  private savedSkillLevel: number | null = null;
+  private watchdog: number | null = null;
+  private restartTimes: number[] = [];
   private currentMultiPV = 1;
   private uciCapabilities: UciStrengthCapabilities = {
     hasLimitStrength: false,
@@ -157,6 +173,7 @@ export class Engine {
   public setOption(name: string, value: string | number | boolean): void {
     if (this.destroyed) return;
     this.pendingOptions.set(name, value);
+    this.savedOptions.set(name, value);
 
     if (this.worker && this.isReady && !this.activeSearch) {
       this.applyPendingOptions();
@@ -167,6 +184,7 @@ export class Engine {
     if (this.destroyed) return;
     const clamped = Math.max(0, Math.min(20, Math.round(level)));
     this.pendingSkillLevel = clamped;
+    this.savedSkillLevel = clamped;
 
     if (this.worker && this.isReady && !this.activeSearch) {
       this.applyPendingSkillLevel();
@@ -257,10 +275,7 @@ export class Engine {
       this.clearSearchTimeout(this.activeSearch);
       this.activeSearch.cancelled = true;
       this.activeSearch.task.resolve(null);
-      if (!this.activeSearch.stopSent && this.worker) {
-        this.activeSearch.stopSent = true;
-        this.worker.postMessage('stop');
-      }
+      this.sendStop(this.activeSearch);
     }
   }
 
@@ -268,6 +283,7 @@ export class Engine {
     if (this.destroyed) return;
     this.destroyed = true;
     this.clearInitTimer();
+    this.clearWatchdog();
 
     if (this.initReject) {
       const reject = this.initReject;
@@ -319,14 +335,36 @@ export class Engine {
         this.activeSearch.cancelled = true;
         this.activeSearch.task.resolve(null);
       }
-      if (!this.activeSearch.stopSent) {
-        this.activeSearch.stopSent = true;
-        this.worker.postMessage('stop');
-      }
+      this.sendStop(this.activeSearch);
       return;
     }
 
     this.startSearch(task);
+  }
+
+  private sendStop(search: ActiveSearch): void {
+    if (search.stopSent || !this.worker) return;
+    search.stopSent = true;
+    this.worker.postMessage('stop');
+    this.armWatchdog(search, STOP_GRACE_MS);
+  }
+
+  /** Treats the worker as crashed when `search` is still running after `ms`. */
+  private armWatchdog(search: ActiveSearch, ms: number): void {
+    this.clearWatchdog();
+    this.watchdog = window.setTimeout(() => {
+      this.watchdog = null;
+      if (this.activeSearch === search && !this.destroyed) {
+        this.handleFatalError(new Error('The Stockfish engine stopped answering.'));
+      }
+    }, ms);
+  }
+
+  private clearWatchdog(): void {
+    if (this.watchdog !== null) {
+      window.clearTimeout(this.watchdog);
+      this.watchdog = null;
+    }
   }
 
   private startSearch(task: SearchTask): void {
@@ -358,10 +396,7 @@ export class Engine {
         if (this.activeSearch === search && !search.cancelled) {
           search.cancelled = true;
           search.task.resolve(null);
-          if (!search.stopSent && this.worker) {
-            search.stopSent = true;
-            this.worker.postMessage('stop');
-          }
+          this.sendStop(search);
         }
       }, task.timeoutMs);
     }
@@ -370,6 +405,7 @@ export class Engine {
 
     this.worker.postMessage(`position fen ${task.fen}`);
     if (task.kind === 'bestmove') {
+      this.armWatchdog(search, task.movetimeMs + MOVE_GRACE_MS);
       if (task.depthCap !== null) {
         this.worker.postMessage(
           `go depth ${task.depthCap} movetime ${task.movetimeMs}`,
@@ -425,6 +461,8 @@ export class Engine {
       this.initStage = 'none';
       this.isReady = true;
       this.clearInitTimer();
+      for (const [name, value] of this.savedOptions) this.pendingOptions.set(name, value);
+      if (this.savedSkillLevel !== null) this.pendingSkillLevel = this.savedSkillLevel;
       this.applyPendingOptions();
       this.applyPendingSkillLevel();
       const resolve = this.initResolve;
@@ -453,6 +491,7 @@ export class Engine {
     if (bestmoveMatch) {
       const finished = this.activeSearch;
       this.clearSearchTimeout(finished);
+      this.clearWatchdog();
       this.activeSearch = null;
 
       // Reset MultiPV back to 1 after an analyze() call so evaluate() works cleanly.
@@ -558,10 +597,41 @@ export class Engine {
     });
   }
 
+  /**
+   * The worker failed. While starting up, that rejects `init()`. Later on, the
+   * worker is replaced and the searches it was doing are run again, so a crash
+   * in the middle of a game costs a moment, not the game.
+   */
   private handleFatalError(error: Error): void {
+    const wasReady = this.isReady;
     this.clearInitTimer();
+    this.clearWatchdog();
     this.isReady = false;
     this.initPromise = null;
+    this.initStage = 'none';
+    this.currentMultiPV = 1;
+
+    if (this.worker) {
+      this.worker.onmessage = null;
+      this.worker.onerror = null;
+      this.worker.onmessageerror = null;
+      this.worker.terminate();
+      this.worker = null;
+    }
+
+    const unfinished: SearchTask[] = [];
+    if (this.activeSearch) {
+      this.clearSearchTimeout(this.activeSearch);
+      if (!this.activeSearch.cancelled) {
+        this.activeSearch.cancelled = true;
+        unfinished.push(this.activeSearch.task);
+      }
+      this.activeSearch = null;
+    }
+    if (this.queuedSearch) {
+      unfinished.push(this.queuedSearch);
+      this.queuedSearch = null;
+    }
 
     if (this.initReject) {
       const reject = this.initReject;
@@ -570,19 +640,27 @@ export class Engine {
       reject(error);
     }
 
-    if (this.queuedSearch) {
-      this.queuedSearch.resolve(null);
-      this.queuedSearch = null;
+    // Only the newest search still matters: a new one always replaces the last.
+    const retry = unfinished.pop();
+    for (const task of unfinished) task.resolve(null);
+    if (!retry) return;
+    if (!wasReady || this.destroyed || retry.retried || !this.mayRestart()) {
+      retry.resolve(null);
+      return;
     }
+    retry.retried = true;
+    this.init().then(
+      () => this.enqueueSearch(retry),
+      () => retry.resolve(null),
+    );
+  }
 
-    if (this.activeSearch) {
-      this.clearSearchTimeout(this.activeSearch);
-      if (!this.activeSearch.cancelled) {
-        this.activeSearch.cancelled = true;
-        this.activeSearch.task.resolve(null);
-      }
-      this.activeSearch = null;
-    }
+  private mayRestart(): boolean {
+    const now = Date.now();
+    this.restartTimes = this.restartTimes.filter((at) => now - at < 60_000);
+    if (this.restartTimes.length >= MAX_RESTARTS_PER_MINUTE) return false;
+    this.restartTimes.push(now);
+    return true;
   }
 
   private clearInitTimer(): void {

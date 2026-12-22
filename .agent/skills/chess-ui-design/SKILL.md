@@ -1,27 +1,111 @@
 ---
 name: chess-ui-design
-description: Layout, visual design tokens, and chess-specific UI conventions for Chess Coach.
+description: Visual system, colour schemes, layout, motion and chess-specific UI rules for calibrachess (one design, Scoresheet, in two schemes: Scoresheet and Night). Read before touching any screen, CSS or board visuals.
 ---
 
 # Chess UI Design
 
-## Visual System
-- Warm charcoal and cream palette with burnished brass accent (`src/styles/tokens.css`).
-- Serif headings, sans UI controls, monospace SAN moves and evaluations.
-- Flat surfaces separated by 1px hairline borders; no neon glows, no gradients, no emoji.
-- Dark theme default with a persisted Light theme toggle and three board themes (`wood`, `green`, `slate`).
+One design: a club scoresheet. Printed blue rules, navy ink for what the player writes, a red pen for what the coach marks. It comes in two colour schemes that share every shape, size and position:
+
+| `data-theme` | Name | Idea |
+|---|---|---|
+| `light` (default) | Scoresheet | The paper pad. |
+| `dark` | Night | The same sheet with the lights down: blue-black page, chalk-blue lines, a calmer board. |
+
+Never copy another chess site's logo, pieces, icons, colours or wording.
+
+## Files
+- `src/styles/tokens.css` defines every colour (both schemes, board included), font, size, radius, shadow and duration. Every other CSS file uses `var(--…)` only.
+- `src/styles/scoresheet.css` is how each shared part is drawn (keys, rail, panel, moments, home cards). It loads last.
+- `src/styles/tokens.test.ts` fails if a name is used but never defined, or if a colour exists in one scheme and not the other.
+- `src/hooks/appearanceModel.ts` lists the schemes and piece sets and migrates old saves. `LookPickers.tsx` is Settings > Appearance.
+- New UI goes in new components and new CSS files. Do not grow `app.css` or the giant files (`PlayScreen`, `ReviewScreen`, `PuzzleScreen`, `useCoach`, `useMatch`).
+
+## Design rules
+1. The board is the one crafted object; everything else is quieter.
+2. **Red belongs to the coach.** Mistakes, blunders, lost points and dangerous buttons are red. Focus rings, switches, live markers, eval bars and selected things are not: use navy ink (`--text`, `--ivory`) or blue ink (`--ink-blue`).
+3. Paper is nearly square (2px); keys own 3px. Always `--radius-*`, never a number.
+4. Shadows are a hard offset or nothing. Never a soft grey card shadow.
+5. Separate by space and rules before boxes.
+6. Big type tight (-0.02 to -0.04em), small type plain, sentence case. No all-caps labels.
+7. One orchestrated motion per screen; reduced motion turns it off.
+8. Words are designed too: plain, short, the same name for the same action.
+9. A piece shown outside the board sits on a board square (`--board-light` / `--board-dark`), so black pieces can be seen at night.
+Avoid: graphite + amber, purple gradients, glassmorphism, emoji icons, the same weight everywhere, warm cream + terracotta.
+
+## Schemes and tokens
+- `data-theme` on `<html>` is `'light' | 'dark'`. An inline script in `index.html` sets it before the app loads, so Night never flashes white. Keep it in step with `appearanceModel`.
+- `data-scheme="light" | "dark"` on any element gives it that scheme's colours (Settings uses it to draw each card in its own scheme).
+- A new colour goes in both blocks of `tokens.css`. Text needs 4.5:1 on `--bg`, `--surface` and `--surface-2` in both.
+- Core: `--bg`, `--surface`, `--surface-2`, `--line`, `--rule`, `--text`, `--text-2`, `--muted`.
+- Keys: `--key`, `--key-edge`, `--key-ink`, `--key-hover`, `--key-depth`; primary key `--ivory`, `--ivory-edge`, `--ivory-ink`, `--ivory-hover` (an old name: it is navy on paper and near-white at night).
+- Board: `--board-light`, `--board-dark`, `--board-coord-light`, `--board-coord-dark`, `--board-case` (box-shadow rings), `--case-reach`, `--sq-*` highlights, `--arrow-*`.
+- Ratings: `--brilliant`, `--great`, `--best`, `--excellent`, `--good`, `--book`, `--inaccuracy`, `--mistake`, `--blunder`, plus `--class-*`, `--class-*-bg` and `--class-*-tint`. Components build those three names at runtime, so a text search won't find every use. `--ink-blue` is the second pen (focus, live markers, hints), never a rating.
+- Older names (`--bg-surface`, `--text-primary`, `--accent`, …) are aliases; use the new names in new code.
+
+## Fonts
+- Self-hosted, latin subset, in `src/assets/fonts/`, OFL only, licences in `src/assets/fonts/licenses/`. No font CDNs.
+- Libre Franklin is the printed form (all UI). Kalam is the handwriting (moves, coach words, verdicts), through `--font-hand` and `--font-verdict`.
+- Numbers that line up (eval, move numbers): `font-variant-numeric: tabular-nums`.
+
+## Keys (buttons)
+- One button system: `src/components/ui/Button.tsx` (variants primary, secondary, link, icon, ghost, danger; sizes md, sm, xs; optional `kbd` hint). It renders `.btn` classes styled in `buttons.css`.
+- A key has a hard offset edge of `--key-depth`. Pressing moves the key onto it (`--dur-key`, `--ease-key`); a held or active key stays down.
+- Primary = the `--ivory` key. One primary per area at most (Review's walkthrough key is plain while "Analyze now" is offered).
+- Keyboard hint chips (`kbd`) show the shortcut next to the label: H hint, B best move, Backspace take back, F flip, arrows step, ? shortcuts.
+
+## Plungers (turn indicators)
+- Each player strip (`PlayerStrip`) ends in a plunger showing whose turn it is: "Your move" / "To move" (raised, ink dot) or "Waiting" (pushed down, flat). It says "Check" when the side to move is in check.
+- The plunger has a fixed size so changing state never moves anything. Its motion uses `--dur-plunger` (120ms).
+
+## Eval windows (`.lcd`)
+- `.lcd`: small fixed-size readout drawn as a ruled box, tabular numbers.
+- Used for: eval in the Play scoresheet moment and the phone top bar (`+0.3`, `-0.9`, `M3`), eval change in a moment (`+0.3 → -0.9`), Review header eval (from White's side), Puzzle rush clock (`m:ss`, red under 20s) and streak count.
+- An LCD keeps a fixed size for its content so updating it never shifts layout.
 
 ## Layout
-- Desktop (`>= 900px`): locked `100dvh` app shell with zero page scroll.
-- Narrow (`< 900px`): board pinned at top (`<= 60dvh`) with independently scrolling panels below; phones (`< 600px`) include a bottom tab bar.
-- Move list scrolls strictly inside its own container (`scrollTop`), never scrolling the page.
+- Desktop (≥900px): every screen except Play sits in `.app-frame` = 76px `ModeRail` + the screen. Play draws its own rail. The rail's "c" mark is the Home button.
+- Play, Review and Puzzle solving share the Play shell: player strip on top, board, player strip below; panel on the right (420px, 340px at ≤1200px). Board size comes from the viewport only, so nothing inside the panel can resize it. The page never scrolls; only the feed pane scrolls.
+- Phone (<900px): board full width at the top, panel tabs below, a 60px action bar (Hint / Take back / Best move / More) on Play. Home lists every mode.
+- Home: headline, "Continue game" card while a game is live (Play stays mounted but hidden), today's puzzle card, six mode entries (Play, Puzzles, Review last game, Watch, Editor, Import), links to History, Stats and Settings.
 
 ## Chess-specific styling
-- **Eval bar**: Flat green/red bar from the player's perspective with a thin 50% center line (or classic White/Black mode in Settings).
-- **Board & badges**: Flat legal move dots/rings, crisp class badges aligned to square corners across resizes and flips.
-- **Played vs. Coach suggestion arrows (two visual languages by shape, not color alone)**:
-  - **Played moves (game history)**: solid arrow with flat dark ink fill (`--played`) and a 2px light outline (`--played-outline`) for contrast on both light and dark squares in both themes, a thin 2px ring on the from-square, destination class highlight + badge, and a small `--bg-surface-2` label chip (`"You played …"` / `"Opponent played …"` / `"White played …"` / `"Black played …"`) with a solid-arrow SVG icon.
-  - **Coach suggestions (best move, alternatives, lines, hints)**: dashed blue arrow (`--class-best`, `stroke-dasharray: 6 4`) at the same width as played arrows, a ~55% opacity ghost piece at the destination square inside a dashed blue outline ring, and a label chip (`"Coach suggests …"`) with a lightbulb SVG icon and blue top border. During line previews, the board frame uses a dashed blue border with a flat `"Coach's idea, not the real game"` banner and `"Exit preview"` button.
-  - **Threats & refutations**: dashed red arrow (`--class-blunder`) with a `"Threat: …"` or `"Punishment: …"` label chip.
-  - **Overlap & reduced motion**: if a played arrow and a suggestion arrow share the same squares, draw them side by side with a small perpendicular offset so both stay visible. Under `prefers-reduced-motion`, disable arrow animations while keeping solid vs. dashed styles distinct.
-- **Speech bubble**: Translucent, cloud-shaped speech/thought bubble styled with `color-mix()` against the active theme surface tokens (keeping board squares and pieces underneath clearly visible in both dark and light themes), a small `"Coach"` header chip with an inline SVG icon, subtle trailing thought-cloud dots pointing toward the target square, high-contrast text with a subtle 1px halo, `pointer-events: none`, clamped within board bounds across flips and resizes, and controlled by a persisted **"Board speech bubble"** toggle switch (ON by default) in Coach settings and the header quick-settings popover.
+- Piece sets: **Calibra** (our own, `src/pieces/calibra/`, rules in its README) and Classic (react-chessboard). Any new set must be our own or permissively licensed (no NC, no SA/GPL) and credited in About > Credits. Ghost (coach idea) pieces use the active set.
+- Piece rules: never copy another site's pieces; every piece must read at 40px and as a 20px captured piece; White and Black share one shape and differ by fill; the foot stays clear of the board letters.
+- Board case: `--board-case` box-shadow rings (a printed frame). Box-shadow only, so the board box never changes.
+- Eval bar: white and black by default (green and red is a choice in Settings). 12px track beside the board (`STILL_BOARD_LAYOUT.evalBarPx` 34 includes the gap), no label on desktop; phone shows the LCD chip.
+- Captured pieces are grouped by type with a count; at night they get a thin light edge so black pieces stay visible.
+- Arrows: played moves are solid dark ink with a light outline and a "You played …" chip; coach suggestions are dashed blue with a ghost piece and a "Coach suggests …" chip; threats are dashed red. Shape, not colour alone, tells them apart. Overlapping arrows are offset side by side.
+- Nine ratings, best first: Brilliant `!!`, Great `!`, Best (star), Excellent (double tick), Good (tick), Book (open book), Inaccuracy `?!`, Mistake `?`, Blunder `??`. Names, order and one-line meanings live in `MOVE_MARK_META` (`src/analysis/types.ts`), the drawings in `MoveClassGlyph`. Always show the icon, with the word where there is room, never colour alone.
+- Brilliant means a real sacrifice that works (`src/analysis/sacrifice.ts`), so it stays rare. Great skips easy recaptures and mate in one. Book is only a label: the rating underneath is kept, and a book move that goes wrong shows its rating.
+- Ratings go by the win chance a move cost, nothing else. Walking into a mate in a lost game, an even trade or the engine's own move is never a Blunder. In the first six moves Inaccuracy and Mistake are one step softer, except in Practice and "Try a better move". A game drawn by repetition counts as a draw.
+- The coach only says what the board shows. "Won", "hanging", "defends", "developing" and the like come from the checks in `src/analysis/exchange.ts` and `src/coach/moveFacts.ts`; add a check there before adding a claim, and a test in `src/coach/truthful.test.ts`.
+
+## Coach text never goes on the board
+- No coach text, speech bubbles or explanations over the board. The board only carries arrows, square highlights, ghost pieces, short arrow chips and the class badge.
+- All coach text goes to the feed in the panel.
+
+## Feed rules (Play scoresheet, Puzzle feed, Review moments)
+- Play: a scoresheet of full-move rows (move number, White, Black, rating icon + word, eval). Book moves are grouped into one row with the opening name. The latest notable move opens as a big moment: kicker (`10. d4 · Mistake` + LCD eval change), a display-font verdict, a plain why, "Better was …", and keys (Take back, Show the line, Keep playing).
+- A new move's remark appears at once as "thinking" (typing dots) and is updated in place when classified (same key): no flicker, no duplicate, no layout jump. A taken-back move's row disappears with it.
+- One plan tip per game phase; an opponent slip is shown after the player's next move.
+- Puzzle feed: progress notes replace each other, identical consecutive rows are dropped, hints are "Hint n/3", the newest wrong/solved/failed shows as a big moment, max 20 rows, reset per puzzle.
+- Review: the Moments tab lists key moments (my inaccuracies, mistakes and blunders, opponent blunders, great moves, the turning point); the move on the board opens in place.
+- Feeds auto-scroll only their own pane, never the page.
+
+## Motion
+- CSS only, no animation libraries. Animate `transform` and `opacity` only.
+- Durations from tokens: `--dur-key` 60ms (key press), `--dur-hover` 140ms, pieces 180ms (`PIECE_ANIMATION_MS` in `Board.tsx`), `--dur-plunger` 120ms, `--dur-arrive` 220ms (new feed row or moment), `--dur-sheet` 240ms (sheets, dialogs), `--dur-eval` 400ms (eval bar).
+- The class badge on the destination square pops in (scale + fade) when a move is classified.
+
+## Reduced motion
+- Under `prefers-reduced-motion: reduce`: piece animation off (`showAnimations: false`), no badge pop, no row or moment slide, no moving typing dots, keys don't move down (colour change only), feed scrolling is instant. Solid vs dashed arrows stay distinct.
+
+## Accessibility
+- Text contrast ≥4.5:1 in both schemes, board coordinates included.
+- `:focus-visible` ring uses `--focus-ring` on every interactive element.
+- Full keyboard: every action has a button; shortcuts are listed in the "?" dialog. A hidden screen must not take keys.
+- Dialogs use `role="dialog"`, `aria-modal` and `aria-labelledby`.
+
+## Settings storage
+- Any renamed, removed or added setting gets a safe migration with a version flag and tests (see `appearanceModel`, sound settings v2, `opponentRating`, `retiredSettings`).

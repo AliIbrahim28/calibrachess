@@ -19,7 +19,7 @@ import type { Engine, UciStrengthCapabilities } from './Engine';
 export const BOT_RATING_MIN = 800;
 export const BOT_RATING_MAX = 3000;
 
-export type BotStrengthId =
+type BotStrengthId =
   | 'beginner'
   | 'casual'
   | 'club'
@@ -128,10 +128,6 @@ export function formatApproxRating(rating: number): string {
   const clamped = clampBotRating(rating);
   if (clamped >= 2950) return '~3000+';
   return `~${clamped}`;
-}
-
-export function formatBotName(rating: number): string {
-  return `Stockfish ${formatApproxRating(rating)}`;
 }
 
 /**

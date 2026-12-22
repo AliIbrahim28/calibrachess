@@ -1,8 +1,5 @@
 import type { Color } from 'chess.js';
-import {
-  MOVE_CLASS_META,
-  type MoveRecord as ClassifiedMoveRecord,
-} from '../analysis/types';
+import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import { formatEvalNumber } from '../coach/explain';
 import type { LinePreviewState } from '../coach/useCoach';
 import type { MoveRecord as GameMove } from '../game/types';
@@ -11,7 +8,6 @@ import { isReviewMistakeClass } from '../review/walkthrough';
 import type { ReviewBoardViewFilter } from '../review/walkthroughState';
 import { Icon } from './Icons';
 import { LinePreview } from './LinePreview';
-import { MoveClassGlyph } from './MoveBadge';
 import { SpeakButton } from './SpeakButton';
 
 function SolidArrowRowIcon() {
@@ -186,10 +182,6 @@ export function MoveCard({
     typeof clockSecondsLeft === 'number' && clockSecondsLeft >= 0
       ? `${Math.floor(clockSecondsLeft / 60)}:${String(Math.floor(clockSecondsLeft % 60)).padStart(2, '0')}`
       : null;
-  const meta = record ? MOVE_CLASS_META[record.class] : null;
-  const moveLabel = move
-    ? `${move.moveNumber}.${move.color === 'b' ? '..' : ''} ${move.san}`
-    : 'Starting position';
 
   const isBestHereActive = bestMoveResult?.mode === 'current';
   const isBestInsteadActive = bestMoveResult?.mode === 'instead';
@@ -206,10 +198,8 @@ export function MoveCard({
         : "Opponent's move";
 
   const playedRowMeta =
-    record && meta
-      ? record.winPctLoss >= 1
-        ? `(${meta.label}, ${Math.round(record.winPctLoss)}% lost)`
-        : `(${meta.label})`
+    record && record.winPctLoss >= 1
+      ? `(${Math.round(record.winPctLoss)}% lost)`
       : null;
 
   // Row 2: Coach suggests (prefer active BestMoveResult if loaded, else MoveRecord bestMove)
@@ -275,28 +265,9 @@ export function MoveCard({
         className="review-move-card"
         aria-label="Move details"
       >
+        {/* The open moment row above already shows the move and its class,
+            so the card starts with what the row does not say. */}
         <div className="review-move-card__head">
-          <div className="review-move-card__title-group">
-            <span className="review-move-card__san">{moveLabel}</span>
-            {record && meta ? (
-              <span
-                className="analysis-chip"
-                style={{
-                  color: `var(--class-${record.class})`,
-                  borderColor: `var(--class-${record.class})`,
-                  backgroundColor: `var(--class-${record.class}-tint)`,
-                }}
-              >
-                <MoveClassGlyph moveClass={record.class} size={11} />
-                <span>{meta.label}</span>
-              </span>
-            ) : (
-              <span className="review-move-card__neutral-tag">
-                {move ? 'Played' : 'Start'}
-              </span>
-            )}
-          </div>
-
           <div className="review-move-card__badges">
             {isTurningPoint && (
               <span id="review-turning-point-badge" className="review-tp-tag">
@@ -364,7 +335,7 @@ export function MoveCard({
             <DashedArrowRowIcon />
             <span className="move-compare-row__label">Coach suggests:</span>
             <span className="move-compare-row__san">
-              {coachSuggestedSan ?? '—'}
+              {coachSuggestedSan ?? '–'}
             </span>
             {coachSuggestedEval && (
               <span className="move-compare-row__meta">
@@ -380,21 +351,21 @@ export function MoveCard({
             <span className="watch-metric__value">
               {record
                 ? `${formatEvalNumber(record.evalBeforeCp, record.mateBefore)} → ${formatEvalNumber(record.evalAfterCp, record.mateAfter)}`
-                : '—'}
+                : '–'}
             </span>
           </div>
 
           <div className="watch-metric">
             <span className="watch-metric__label">Win% lost</span>
             <span className="watch-metric__value">
-              {record ? `${Math.round(Math.max(0, record.winPctLoss))}%` : '—'}
+              {record ? `${Math.round(Math.max(0, record.winPctLoss))}%` : '–'}
             </span>
           </div>
 
           <div className="watch-metric">
             <span className="watch-metric__label">Best move</span>
             <span className="watch-metric__value">
-              {record ? record.bestMoveSan : '—'}
+              {record ? record.bestMoveSan : '–'}
             </span>
           </div>
         </div>

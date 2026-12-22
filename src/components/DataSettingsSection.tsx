@@ -3,12 +3,14 @@ import {
   applyBackupImport,
   exportAllDataToFile,
   exportGamesAsPgnFile,
+  gamesLostByMerging,
   resetAllUserSettings,
   validateBackupText,
   type ChessCoachBackup,
 } from '../data/exportImport';
 import {
   formatBytes,
+  MAX_SAVED_GAMES,
   type SavedGame,
   type StorageUsageInfo,
 } from '../history/storage';
@@ -101,7 +103,11 @@ export function DataSettingsSection({
     } else if (mode === 'merge') {
       setImportMessage({
         tone: 'ok',
-        text: `Imported ${summary.importedGames} ${summary.importedGames === 1 ? 'game' : 'games'}, skipped ${summary.skippedDuplicates} ${summary.skippedDuplicates === 1 ? 'duplicate' : 'duplicates'}.`,
+        text:
+          `Imported ${summary.importedGames} ${summary.importedGames === 1 ? 'game' : 'games'}, skipped ${summary.skippedDuplicates} ${summary.skippedDuplicates === 1 ? 'duplicate' : 'duplicates'}.` +
+          (summary.trimmedOldest > 0
+            ? ` The ${summary.trimmedOldest} oldest went over the limit and were removed.`
+            : ''),
       });
     } else {
       setImportMessage({
@@ -117,6 +123,8 @@ export function DataSettingsSection({
     setConfirmResetOpen(false);
     onAfterResetSettings();
   };
+
+  const lostByMerging = pendingBackup ? gamesLostByMerging(pendingBackup, games) : 0;
 
   return (
     <div className="settings-section" aria-label="Data export and import">
@@ -199,7 +207,7 @@ export function DataSettingsSection({
         type="file"
         accept="application/json,.json"
         className="sr-only"
-        aria-label="Select Chess Coach backup JSON file"
+        aria-label="Select calibrachess backup JSON file"
         onChange={(e) => void handleFileSelected(e.target.files?.[0] ?? null)}
       />
 
@@ -211,6 +219,13 @@ export function DataSettingsSection({
             {pendingBackup.games.length === 1 ? 'game' : 'games'}. Choose how to
             import:
           </p>
+          {lostByMerging > 0 && (
+            <p className="data-import-prompt__text">
+              History holds {MAX_SAVED_GAMES} games. Merging removes the{' '}
+              <strong>{lostByMerging}</strong> oldest, so export your data first if you want to
+              keep them.
+            </p>
+          )}
 
           {!confirmReplace ? (
             <div className="gemini-actions-row">

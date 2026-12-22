@@ -24,7 +24,6 @@ interface PuzzleResultCardProps {
   onSelectPreviewStep: (step: number) => void;
   onExitPreview: () => void;
   onSpeakExplanation: () => void;
-  onNextPuzzle: () => void;
   onRetryPuzzle: () => void;
   onAnalyzePosition: () => void;
   onEditPosition?: () => void;
@@ -57,7 +56,6 @@ export function PuzzleResultCard({
   onSelectPreviewStep,
   onExitPreview,
   onSpeakExplanation,
-  onNextPuzzle,
   onRetryPuzzle,
   onAnalyzePosition,
   onEditPosition,
@@ -104,15 +102,6 @@ export function PuzzleResultCard({
           </h3>
         </div>
 
-        <button
-          id="puzzle-next-primary-btn"
-          type="button"
-          className="btn btn--accent btn--sm"
-          onClick={onNextPuzzle}
-        >
-          <span>Next puzzle</span>
-          <Icon name="chevronRight" size={14} />
-        </button>
       </div>
 
       {/* Metrics */}

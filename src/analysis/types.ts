@@ -1,9 +1,12 @@
-import type { Color } from 'chess.js';
+import type { Color, PieceSymbol } from 'chess.js';
 import type { AnalysisLine } from '../engine/types';
 
+/** How good a move was, best first. */
 export type MoveClass =
+  | 'brilliant'
   | 'great'
   | 'best'
+  | 'excellent'
   | 'good'
   | 'inaccuracy'
   | 'mistake'
@@ -44,64 +47,126 @@ export interface MoveRecord {
   opponentReplyUci: string | null;
   mateBefore: number | null;
   mateAfter: number | null;
+  /** The piece a brilliant move gave up. */
+  sacrificed?: PieceSymbol;
 }
 
-export interface MoveClassMeta {
-  label: string;
-  badge: string;
-  color: string;
-  squareGlow: string;
-  rowTint: string;
-  description: string;
-}
+/** What a move is shown as. "Book" is a label for known opening moves only. */
+export type MoveMark = MoveClass | 'book';
 
-export const MOVE_CLASS_META: Record<MoveClass, MoveClassMeta> = {
-  great: {
-    label: 'Great',
-    badge: '★',
-    color: '#4aa3ff',
-    squareGlow: 'rgba(74, 163, 255, 0.42)',
-    rowTint: 'rgba(74, 163, 255, 0.16)',
-    description: 'Only strong move or decisive sacrifice',
+/** Every mark, best first: the order lists and legends use. */
+export const MOVE_MARKS: readonly MoveMark[] = [
+  'brilliant',
+  'great',
+  'best',
+  'excellent',
+  'good',
+  'book',
+  'inaccuracy',
+  'mistake',
+  'blunder',
+];
+
+/** The ratings a move can earn (no "Book"), best first. */
+export const MOVE_CLASSES = MOVE_MARKS.filter((mark): mark is MoveClass => mark !== 'book');
+
+export const MOVE_MARK_META: Record<MoveMark, { label: string; description: string }> = {
+  brilliant: {
+    label: 'Brilliant',
+    description: 'You gave up a piece on purpose, and it works',
   },
-  best: {
-    label: 'Best',
-    badge: '✓',
-    color: '#4aa3ff',
-    squareGlow: 'rgba(74, 163, 255, 0.38)',
-    rowTint: 'rgba(74, 163, 255, 0.14)',
-    description: 'Engine top choice or under 2% win loss',
-  },
-  good: {
-    label: 'Good',
-    badge: '✓',
-    color: '#5cc46a',
-    squareGlow: 'rgba(92, 196, 106, 0.38)',
-    rowTint: 'rgba(92, 196, 106, 0.14)',
-    description: 'Solid move (under 5% win loss)',
-  },
-  inaccuracy: {
-    label: 'Inaccuracy',
-    badge: '?!',
-    color: '#f2c94c',
-    squareGlow: 'rgba(242, 201, 76, 0.42)',
-    rowTint: 'rgba(242, 201, 76, 0.15)',
-    description: 'Slightly imprecise (5–10% win loss)',
-  },
-  mistake: {
-    label: 'Mistake',
-    badge: '?',
-    color: '#f2994a',
-    squareGlow: 'rgba(242, 153, 74, 0.45)',
-    rowTint: 'rgba(242, 153, 74, 0.16)',
-    description: 'Significant error (10–20% win loss)',
-  },
-  blunder: {
-    label: 'Blunder',
-    badge: '??',
-    color: '#eb5757',
-    squareGlow: 'rgba(235, 87, 87, 0.50)',
-    rowTint: 'rgba(235, 87, 87, 0.18)',
-    description: 'Major error, hung piece, or mate swing',
-  },
+  great: { label: 'Great', description: 'The only strong move here' },
+  best: { label: 'Best', description: "The engine's top pick" },
+  excellent: { label: 'Excellent', description: 'Practically as good as the top pick' },
+  good: { label: 'Good', description: 'Solid, costs very little' },
+  book: { label: 'Book', description: 'A known opening move' },
+  inaccuracy: { label: 'Inaccuracy', description: 'A small slip' },
+  mistake: { label: 'Mistake', description: 'A real slip that gives something away' },
+  blunder: { label: 'Blunder', description: 'Throws away a big chunk of your winning chances' },
 };
+
+const GOOD_OR_BETTER: ReadonlySet<MoveMark> = new Set<MoveMark>([
+  'brilliant',
+  'great',
+  'best',
+  'excellent',
+  'good',
+]);
+
+/** Anything from Good up: the move did no harm. */
+export function isGoodOrBetter(mark: MoveMark): boolean {
+  return GOOD_OR_BETTER.has(mark);
+}
+
+/** Brilliant and Great: moves worth stopping for. */
+export function isStandout(mark: MoveMark): boolean {
+  return mark === 'brilliant' || mark === 'great';
+}
+
+/**
+ * What to show for a rated move. A known opening move reads "Book" instead of
+ * a rating, unless it went wrong.
+ */
+export function markFor(record: Pick<MoveRecord, 'ply' | 'class'>, bookPlies: number): MoveMark {
+  return record.ply <= bookPlies && isGoodOrBetter(record.class) ? 'book' : record.class;
+}
+
+const NO_FLAGS: MoveFlags = {
+  hungPiece: false,
+  missedMate: false,
+  allowedMate: false,
+  missedOpportunity: false,
+};
+
+/**
+ * The move ratings in stored data that can be used, brought up to date. One
+ * that is missing what every screen reads is left out: its move then shows as
+ * not analyzed yet, instead of taking the page down.
+ */
+export function readStoredRecords(raw: unknown): MoveRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item: Partial<MoveRecord> | null): item is MoveRecord => {
+      if (!item || typeof item !== 'object') return false;
+      const texts = [item.san, item.uci, item.fenBefore, item.fenAfter];
+      const numbers = [item.ply, item.evalBeforeCp, item.evalAfterCp, item.winPctLoss];
+      return (
+        texts.every((value) => typeof value === 'string') &&
+        numbers.every((value) => Number.isFinite(value)) &&
+        MOVE_CLASSES.includes(item.class as MoveClass)
+      );
+    })
+    .map((item) =>
+      withCurrentRating({
+        ...item,
+        flags: { ...NO_FLAGS, ...item.flags },
+        bestLineSan: item.bestLineSan ?? [],
+        topLines: item.topLines ?? [],
+        mateBefore: item.mateBefore ?? null,
+        mateAfter: item.mateAfter ?? null,
+      }),
+    );
+}
+
+/** Where Good, Inaccuracy, Mistake and Blunder start, by win chance lost. */
+export function classForLoss(winPctLoss: number): MoveClass {
+  if (winPctLoss >= 20) return 'blunder';
+  if (winPctLoss >= 10) return 'mistake';
+  if (winPctLoss >= 5) return 'inaccuracy';
+  return 'good';
+}
+
+/**
+ * Brings a stored move up to the current rules. Best used to cover every
+ * near-top move, and walking into a mate used to be a Blunder even in a game
+ * that was already lost.
+ */
+export function withCurrentRating(record: MoveRecord): MoveRecord {
+  const isTopMove =
+    record.uci?.toLowerCase() === record.bestMoveUci?.toLowerCase() || record.san.endsWith('#');
+  if (record.class === 'best' && !isTopMove) return { ...record, class: 'excellent' };
+  const wasMateRule =
+    record.class === 'blunder' && record.flags.allowedMate && !record.flags.hungPiece;
+  if (!wasMateRule || !(record.winPctLoss < 20)) return record;
+  return { ...record, class: isTopMove ? 'best' : classForLoss(record.winPctLoss) };
+}

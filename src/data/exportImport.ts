@@ -9,6 +9,7 @@ import {
   persistSavedGames,
   type SavedGame,
 } from '../history/storage';
+import { clearSaveFailure } from '../history/saveFailure';
 import { TRAINING_PLAN_STORAGE_KEY } from '../stats/focusAreas';
 import {
   loadSolvedPracticeMap,
@@ -49,7 +50,7 @@ const COACH_SETTINGS_KEY = 'chess-coach-settings-v1';
 const APPEARANCE_STORAGE_KEY = 'chess-coach-appearance-v1';
 const SOUND_SETTINGS_KEY = 'chess-coach-sound-settings-v1';
 
-export interface ExportedSettings {
+interface ExportedSettings {
   coach?: Record<string, unknown>;
   appearance?: Record<string, unknown>;
   sound?: Record<string, unknown>;
@@ -102,13 +103,33 @@ function readJsonObject(key: string): Record<string, unknown> | undefined {
   }
 }
 
-function writeJsonSafe(key: string, value: unknown): void {
-  if (typeof window === 'undefined') return;
+function writeJsonSafe(key: string, value: unknown): boolean {
+  if (typeof window === 'undefined') return true;
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Ignore storage quota / private mode failures
+    return false;
   }
+}
+
+/** Remembers what these keys hold now; calling the result puts it all back. */
+function snapshotStorage(keys: string[]): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const { localStorage } = window;
+  let before: [string, string | null][];
+  try {
+    before = keys.map((key) => [key, localStorage.getItem(key)]);
+  } catch {
+    return () => {};
+  }
+  return () => {
+    // Clear first: it all fitted before, so it fits again.
+    before.forEach(([key]) => localStorage.removeItem(key));
+    before.forEach(([key, value]) => {
+      if (value !== null) localStorage.setItem(key, value);
+    });
+  };
 }
 
 /**
@@ -167,14 +188,14 @@ export function buildBackupPayload(
   };
 }
 
-export function buildBackupFilename(now: Date = new Date()): string {
+function buildBackupFilename(now: Date = new Date()): string {
   const yyyy = now.getFullYear();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const dd = String(now.getDate()).padStart(2, '0');
   return `chess-coach-backup-${yyyy}-${mm}-${dd}.json`;
 }
 
-export function buildHistoryPgnFilename(now: Date = new Date()): string {
+function buildHistoryPgnFilename(now: Date = new Date()): string {
   const yyyy = now.getFullYear();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const dd = String(now.getDate()).padStart(2, '0');
@@ -250,7 +271,7 @@ export function validateBackupText(
   } catch {
     return {
       ok: false,
-      error: 'Invalid JSON file. Choose a Chess Coach backup file.',
+      error: 'Invalid JSON file. Choose a calibrachess backup file.',
     };
   }
 
@@ -436,12 +457,32 @@ export function validateBackupText(
   };
 }
 
+/** How many games a merge would push out over the limit on saved games. */
+export function gamesLostByMerging(backup: ChessCoachBackup, existing: SavedGame[]): number {
+  const ids = new Set([...existing, ...backup.games].map((game) => game.id));
+  return Math.max(0, ids.size - MAX_SAVED_GAMES);
+}
+
+/** Imports a backup. When any part can't be stored, everything stays as it was. */
 export function applyBackupImport(
   backup: ChessCoachBackup,
   mode: 'merge' | 'replace',
   historyStorageKey: string = HISTORY_STORAGE_KEY,
   practiceStorageKey: string = PRACTICE_SOLVED_STORAGE_KEY,
 ): ImportSummary {
+  const undoImport = snapshotStorage([
+    historyStorageKey,
+    practiceStorageKey,
+    PUZZLE_PROGRESS_STORAGE_KEY,
+    MY_POSITIONS_STORAGE_KEY,
+    PUZZLE_SETTINGS_STORAGE_KEY,
+    COACH_SETTINGS_KEY,
+    APPEARANCE_STORAGE_KEY,
+    SOUND_SETTINGS_KEY,
+    WATCH_DRAW_RULES_STORAGE_KEY,
+    WATCH_COMMENTARY_SETTINGS_KEY,
+    GEMINI_CONFIG_STORAGE_KEY,
+  ]);
   const existingGames = loadSavedGames(historyStorageKey);
   let nextGames: SavedGame[];
   let importedGames = 0;
@@ -466,22 +507,23 @@ export function applyBackupImport(
   }
 
   const saveResult = persistSavedGames(nextGames, historyStorageKey);
+  let allSaved = saveResult.saved;
 
   // Merge or replace solved practice positions
   if (mode === 'replace') {
-    saveSolvedPracticeMap(backup.solvedPractice, practiceStorageKey);
+    allSaved = saveSolvedPracticeMap(backup.solvedPractice, practiceStorageKey) && allSaved;
   } else {
     const existingSolved = loadSolvedPracticeMap(practiceStorageKey);
-    saveSolvedPracticeMap(
-      { ...existingSolved, ...backup.solvedPractice },
-      practiceStorageKey,
-    );
+    allSaved =
+      saveSolvedPracticeMap({ ...existingSolved, ...backup.solvedPractice }, practiceStorageKey) &&
+      allSaved;
   }
 
   // Apply puzzle progress (merge or replace) without touching game history
   if (backup.puzzleProgress) {
     if (mode === 'replace') {
-      savePuzzleProgress(backup.puzzleProgress, PUZZLE_PROGRESS_STORAGE_KEY);
+      allSaved =
+        savePuzzleProgress(backup.puzzleProgress, PUZZLE_PROGRESS_STORAGE_KEY) && allSaved;
     } else {
       const existingPuzzle = loadPuzzleProgress(PUZZLE_PROGRESS_STORAGE_KEY);
       const mergedSolved = {
@@ -494,7 +536,7 @@ export function applyBackupImport(
       const addedHistory = backup.puzzleProgress.history.filter(
         (h) => !existingHistoryKeys.has(`${h.puzzleId}|${h.dateIso}`),
       );
-      savePuzzleProgress(
+      const saved = savePuzzleProgress(
         {
           ...existingPuzzle,
           rating:
@@ -532,61 +574,58 @@ export function applyBackupImport(
         },
         PUZZLE_PROGRESS_STORAGE_KEY,
       );
+      allSaved = saved && allSaved;
     }
   }
 
   // Apply saved board-editor positions ("My positions")
   if (backup.savedPositions) {
     if (mode === 'replace') {
-      saveSavedPositions(backup.savedPositions, MY_POSITIONS_STORAGE_KEY);
+      const { saved } = saveSavedPositions(backup.savedPositions, MY_POSITIONS_STORAGE_KEY);
+      allSaved = saved && allSaved;
     } else {
       const existingPos = loadSavedPositions(MY_POSITIONS_STORAGE_KEY);
       const { merged } = mergeSavedPositions(
         existingPos,
         backup.savedPositions,
       );
-      saveSavedPositions(merged, MY_POSITIONS_STORAGE_KEY);
+      const { saved } = saveSavedPositions(merged, MY_POSITIONS_STORAGE_KEY);
+      allSaved = saved && allSaved;
     }
   }
 
   // Apply settings on replace (preserving local Gemini API key)
   if (mode === 'replace') {
-    if (backup.settings.puzzles) {
-      writeJsonSafe(PUZZLE_SETTINGS_STORAGE_KEY, backup.settings.puzzles);
+    const { settings } = backup;
+    const writes: [string, unknown][] = [
+      [PUZZLE_SETTINGS_STORAGE_KEY, settings.puzzles],
+      [COACH_SETTINGS_KEY, settings.coach],
+      [APPEARANCE_STORAGE_KEY, settings.appearance],
+      [SOUND_SETTINGS_KEY, settings.sound],
+      [WATCH_DRAW_RULES_STORAGE_KEY, settings.watchDrawRules],
+      [WATCH_COMMENTARY_SETTINGS_KEY, settings.watchCommentary],
+      [
+        GEMINI_CONFIG_STORAGE_KEY,
+        settings.gemini && { ...readJsonObject(GEMINI_CONFIG_STORAGE_KEY), ...settings.gemini },
+      ],
+    ];
+    for (const [key, value] of writes) {
+      if (value) allSaved = writeJsonSafe(key, value) && allSaved;
     }
-    if (backup.settings.coach) {
-      writeJsonSafe(COACH_SETTINGS_KEY, backup.settings.coach);
-    }
-    if (backup.settings.appearance) {
-      writeJsonSafe(APPEARANCE_STORAGE_KEY, backup.settings.appearance);
-    }
-    if (backup.settings.sound) {
-      writeJsonSafe(SOUND_SETTINGS_KEY, backup.settings.sound);
-    }
-    if (backup.settings.watchDrawRules) {
-      writeJsonSafe(
-        WATCH_DRAW_RULES_STORAGE_KEY,
-        backup.settings.watchDrawRules,
-      );
-    }
-    if (backup.settings.watchCommentary) {
-      writeJsonSafe(
-        WATCH_COMMENTARY_SETTINGS_KEY,
-        backup.settings.watchCommentary,
-      );
-    }
-    if (backup.settings.gemini) {
-      const currentGemini = readJsonObject(GEMINI_CONFIG_STORAGE_KEY) ?? {};
-      writeJsonSafe(GEMINI_CONFIG_STORAGE_KEY, {
-        ...currentGemini,
-        ...(backup.settings.gemini.enabled !== undefined
-          ? { enabled: backup.settings.gemini.enabled }
-          : {}),
-        ...(backup.settings.gemini.model
-          ? { model: backup.settings.gemini.model }
-          : {}),
-      });
-    }
+  }
+
+  if (!allSaved) {
+    undoImport();
+    // Whoever asked for the import shows this in place.
+    clearSaveFailure();
+    return {
+      importedGames: 0,
+      skippedDuplicates,
+      totalGames: existingGames.length,
+      trimmedOldest: 0,
+      quotaError:
+        'This backup does not fit in browser storage, so nothing was changed. Delete some games in History and try again.',
+    };
   }
 
   // Clear cached training plan so stats recompute cleanly
@@ -603,7 +642,7 @@ export function applyBackupImport(
     skippedDuplicates,
     totalGames: Math.min(nextGames.length, MAX_SAVED_GAMES),
     trimmedOldest: saveResult.trimmedCount,
-    quotaError: saveResult.errorMessage,
+    quotaError: null,
   };
 }
 

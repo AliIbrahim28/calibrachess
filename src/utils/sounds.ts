@@ -1,17 +1,10 @@
 import type { MoveClass } from '../analysis/types';
 
-export type BoardSoundEvent = 'move' | 'capture';
-export type GameEventSound = 'check' | 'win' | 'loss' | 'draw';
+type BoardSoundEvent = 'move' | 'capture' | 'castle';
+type GameEventSound = 'check' | 'win' | 'loss' | 'draw';
 export type AnySoundEvent = BoardSoundEvent | GameEventSound | MoveClass;
 
-export interface RankSoundSettings {
-  great: boolean;
-  best: boolean;
-  good: boolean;
-  inaccuracy: boolean;
-  mistake: boolean;
-  blunder: boolean;
-}
+export type RankSoundSettings = Record<MoveClass, boolean>;
 
 export interface SoundSettings {
   moveAndCapture: boolean;
@@ -19,6 +12,10 @@ export interface SoundSettings {
   gameOver: boolean;
   moveRanks: boolean;
   ranks: RankSoundSettings;
+  /** Master volume, 0..1. */
+  volume: number;
+  /** Master mute, saved across visits. */
+  muted: boolean;
 }
 
 export const DEFAULT_SOUND_SETTINGS: SoundSettings = {
@@ -26,15 +23,39 @@ export const DEFAULT_SOUND_SETTINGS: SoundSettings = {
   check: true,
   gameOver: true,
   moveRanks: true,
+  // Chimes only for coach moments: brilliant, great, mistake, blunder.
   ranks: {
+    brilliant: true,
     great: true,
-    best: true,
-    good: true,
-    inaccuracy: true,
+    best: false,
+    excellent: false,
+    good: false,
+    inaccuracy: false,
     mistake: true,
     blunder: true,
   },
+  volume: 0.6,
+  muted: false,
 };
+
+let masterGain: GainNode | null = null;
+let masterGainCtx: AudioContext | null = null;
+let currentVolume = DEFAULT_SOUND_SETTINGS.volume;
+
+/** All sounds go through one gain node so the saved volume applies to every sound. */
+function output(ctx: AudioContext): AudioNode {
+  try {
+    if (!masterGain || masterGainCtx !== ctx) {
+      masterGain = ctx.createGain();
+      masterGain.connect(ctx.destination);
+      masterGainCtx = ctx;
+    }
+    masterGain.gain.setValueAtTime(currentVolume, ctx.currentTime);
+    return masterGain;
+  } catch {
+    return ctx.destination;
+  }
+}
 
 export const RANK_SOUND_DELAY_MS = 120;
 
@@ -104,11 +125,11 @@ export function isSoundEnabledForEvent(
   settings: SoundSettings,
   masterMuted: boolean,
 ): boolean {
-  if (masterMuted) {
+  if (masterMuted || settings.muted) {
     return false;
   }
 
-  if (event === 'move' || event === 'capture') {
+  if (event === 'move' || event === 'capture' || event === 'castle') {
     return settings.moveAndCapture;
   }
 
@@ -161,7 +182,7 @@ function playWoodClick(
   oscGain.gain.exponentialRampToValueAtTime(0.001, startAt + options.duration);
 
   osc.connect(oscGain);
-  oscGain.connect(ctx.destination);
+  oscGain.connect(output(ctx));
   osc.start(startAt);
   osc.stop(startAt + options.duration + 0.01);
 
@@ -181,7 +202,7 @@ function playWoodClick(
 
   noise.connect(filter);
   filter.connect(noiseGain);
-  noiseGain.connect(ctx.destination);
+  noiseGain.connect(output(ctx));
   noise.start(startAt);
   noise.stop(startAt + options.duration * 0.75);
 }
@@ -231,7 +252,7 @@ function playTone(
     osc.connect(gainNode);
   }
 
-  gainNode.connect(ctx.destination);
+  gainNode.connect(output(ctx));
   osc.start(options.startAt);
   osc.stop(options.startAt + options.duration + 0.02);
 }
@@ -251,19 +272,38 @@ function synthesizeEvent(ctx: AudioContext, event: AnySoundEvent): void {
       return;
 
     case 'capture':
+      // Lower and heavier than a move: two thuds close together.
       playWoodClick(ctx, now, {
-        baseFreq: 250,
-        endFreq: 95,
-        filterFreq: 1650,
-        gain: 0.24,
-        duration: 0.085,
+        baseFreq: 130,
+        endFreq: 58,
+        filterFreq: 720,
+        gain: 0.26,
+        duration: 0.09,
       });
-      playWoodClick(ctx, now + 0.024, {
-        baseFreq: 150,
-        endFreq: 68,
-        filterFreq: 1100,
+      playWoodClick(ctx, now + 0.026, {
+        baseFreq: 96,
+        endFreq: 48,
+        filterFreq: 560,
+        gain: 0.18,
+        duration: 0.08,
+      });
+      return;
+
+    case 'castle':
+      // King then rook: two light clicks a beat apart.
+      playWoodClick(ctx, now, {
+        baseFreq: 185,
+        endFreq: 85,
+        filterFreq: 950,
+        gain: 0.18,
+        duration: 0.06,
+      });
+      playWoodClick(ctx, now + 0.09, {
+        baseFreq: 165,
+        endFreq: 78,
+        filterFreq: 880,
         gain: 0.16,
-        duration: 0.075,
+        duration: 0.06,
       });
       return;
 
@@ -381,6 +421,20 @@ function synthesizeEvent(ctx: AudioContext, event: AnySoundEvent): void {
       });
       return;
 
+    case 'brilliant':
+      // The great chime, taken up to a held high note
+      [783.99, 987.77, 1174.66, 1567.98].forEach((freq, i) => {
+        playTone(ctx, {
+          type: i === 3 ? 'triangle' : 'sine',
+          freq,
+          startAt: now + i * 0.07,
+          duration: i === 3 ? 0.42 : 0.14,
+          gain: 0.1,
+          attack: 0.006,
+        });
+      });
+      return;
+
     case 'great':
       // Bright sparkling three-note ascending chime
       playTone(ctx, {
@@ -410,6 +464,7 @@ function synthesizeEvent(ctx: AudioContext, event: AnySoundEvent): void {
       return;
 
     case 'best':
+    case 'excellent':
       // Bright, crisp two-note ascending chime
       playTone(ctx, {
         type: 'sine',
@@ -531,6 +586,7 @@ export function playSound(
     return false;
   }
 
+  currentVolume = Math.min(1, Math.max(0, settings.volume ?? DEFAULT_SOUND_SETTINGS.volume));
   try {
     synthesizeEvent(ctx, event);
     return true;

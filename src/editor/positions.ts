@@ -1,8 +1,8 @@
 import { parseFenStrict } from './fen';
 
 export const MY_POSITIONS_STORAGE_KEY = 'chess-coach-my-positions-v1';
-export const MY_POSITIONS_SCHEMA_VERSION = 1;
-export const MAX_SAVED_POSITIONS = 100;
+const MY_POSITIONS_SCHEMA_VERSION = 1;
+const MAX_SAVED_POSITIONS = 100;
 
 export interface SavedPosition {
   id: string;
@@ -12,12 +12,12 @@ export interface SavedPosition {
   note: string;
 }
 
-export interface MyPositionsSchema {
+interface MyPositionsSchema {
   version: number;
   positions: SavedPosition[];
 }
 
-export function createSavedPositionId(): string {
+function createSavedPositionId(): string {
   return `pos_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 

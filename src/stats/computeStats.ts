@@ -1,4 +1,5 @@
 import { computeMoveAccuracy } from '../coach/explain';
+import { savedBotRating } from '../game/opponentRating';
 import { detectPrimaryPattern } from '../coach/patterns';
 import { detectGamePhase } from '../coach/strategy';
 import type { GamePhase } from '../coach/types';
@@ -18,7 +19,7 @@ export type MistakeCategoryId =
   | 'pin'
   | 'back-rank';
 
-export const MISTAKE_CATEGORY_LABELS: Record<MistakeCategoryId, string> = {
+const MISTAKE_CATEGORY_LABELS: Record<MistakeCategoryId, string> = {
   'hung-piece': 'Hung piece',
   'missed-tactic': 'Missed tactic',
   'missed-mate': 'Missed mate',
@@ -47,7 +48,7 @@ export interface MistakesPerGamePoint {
   inaccuracies: number;
 }
 
-export interface PhaseStat {
+interface PhaseStat {
   phase: GamePhase;
   label: string;
   moveCount: number;
@@ -63,7 +64,7 @@ export interface MistakeTypeStat {
   percent: number;
 }
 
-export interface ColorSplitStat {
+interface ColorSplitStat {
   games: number;
   averageAccuracy: number | null;
 }
@@ -97,7 +98,7 @@ export interface AggregatedStats {
     black: ColorSplitStat;
   };
   /** Average Stockfish level for local games only (never mixed with real ratings). */
-  avgLocalEngineLevel: number | null;
+  avgLocalBotRating: number | null;
   /** Average real opponent rating for imported games only (never mixed with engine levels). */
   avgImportedOpponentRating: number | null;
   importedGamesCount: number;
@@ -288,13 +289,7 @@ export function computePlayerStats(
         if (phase === 'opening' && isError) mistakeCounts['opening-mistake'] += 1;
         if (phase === 'endgame' && isError) mistakeCounts['endgame-mistake'] += 1;
 
-        const pattern = detectPrimaryPattern({
-          fenAfter: rec.fenAfter,
-          playerColor: game.playerColor,
-          opponentReplyUci: rec.opponentReplyUci,
-          isMateFlag: rec.flags.allowedMate || rec.flags.missedMate,
-          isHungPiece: rec.flags.hungPiece,
-        });
+        const pattern = detectPrimaryPattern(rec);
 
         if (pattern === 'loose-piece') mistakeCounts['loose-piece'] += 1;
         else if (pattern === 'fork') mistakeCounts.fork += 1;
@@ -422,7 +417,7 @@ export function computePlayerStats(
       .join(','),
   ].join('|');
 
-  let localLevelSum = 0;
+  let localRatingSum = 0;
   let localGamesCount = 0;
   let importedOppRatingSum = 0;
   let importedOppRatingCount = 0;
@@ -440,12 +435,12 @@ export function computePlayerStats(
       }
     } else {
       localGamesCount += 1;
-      localLevelSum += g.skillLevel;
+      localRatingSum += savedBotRating(g);
     }
   }
 
-  const avgLocalEngineLevel =
-    localGamesCount > 0 ? localLevelSum / localGamesCount : null;
+  const avgLocalBotRating =
+    localGamesCount > 0 ? Math.round(localRatingSum / localGamesCount) : null;
   const avgImportedOpponentRating =
     importedOppRatingCount > 0
       ? Math.round(importedOppRatingSum / importedOppRatingCount)
@@ -477,7 +472,7 @@ export function computePlayerStats(
         averageAccuracy: blackAccCount > 0 ? blackAccSum / blackAccCount : null,
       },
     },
-    avgLocalEngineLevel,
+    avgLocalBotRating,
     avgImportedOpponentRating,
     importedGamesCount,
     localGamesCount,

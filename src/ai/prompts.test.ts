@@ -119,7 +119,9 @@ describe('prompts.ts — structured engine prompts', () => {
       accuracy: 64.2,
       totalPlayerMoves: 12,
       counts: {
+        brilliant: 0,
         great: 1,
+        excellent: 0,
         best: 4,
         good: 3,
         inaccuracies: 2,

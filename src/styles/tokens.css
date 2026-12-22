@@ -1,222 +1,331 @@
+/* =====================================================================
+   Tokens: the single source for colour, type, spacing, radii, shadows
+   and motion. Every colour in the app comes from this file.
+
+   One look, two schemes. The look is a club scoresheet: printed blue
+   rules, navy ink for what the player writes, a red pen for what the
+   coach marks. data-theme on <html> picks the scheme:
+     light = Scoresheet, the paper pad (default)
+     dark  = Night, the same pad under a lamp
+   ===================================================================== */
+
+/* ---------- Fonts (self-hosted, latin subset) ----------
+   Libre Franklin is the printed form, Kalam is the handwriting. */
+@font-face {
+  font-family: 'Libre Franklin';
+  src: url('../assets/fonts/librefranklin-latin-wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kalam';
+  src: url('../assets/fonts/kalam-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kalam';
+  src: url('../assets/fonts/kalam-latin-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- Scoresheet (light, default) ----------
+   data-scheme draws one card in a scheme of its own (Settings). */
 :root,
-:root[data-theme='dark'] {
-  /* Palette: Warm Charcoal & Cream with Burnished Brass Accent */
-  --bg-app: #181614;
-  --bg-surface: #211e1b;
-  --bg-surface-2: #2a2622;
-  --bg-hover: #332e29;
-  --bg-active: #3c3630;
+[data-scheme='light'] {
+  --bg: #e9eef5;
+  --surface: #fbfcfe;
+  --surface-2: #eef2f8;
+  --line: #b4c3da;
+  --rule: #d6dfec;
+  --text: #14213d;
+  --text-2: #33425f;
+  --muted: #586683;
+  --accent-ink: #14213d;
+  --on-accent: #fbfcfe;
+  --key: #fbfcfe;
+  --key-edge: #14213d;
+  --key-ink: #14213d;
+  --key-hover: #ffffff;
+  --ivory: #14213d;
+  --ivory-edge: #8ea3c6;
+  --ivory-ink: #fbfcfe;
+  --ivory-hover: #22335a;
+  --case: #fbfcfe;
+  --case-dark: #14213d;
+  --inlay: #14213d;
+  --ink-red: #c8243a;
+  --ink-red-text: #b81f34;
+  --threat: #c8243a;
+  --eval-bg: #14213d;
+  --eval-fill: #fbfcfe;
+  --lcd-bg: transparent;
+  --lcd-ink: #14213d;
+  --shadow-color: rgba(20, 33, 61, 0.18);
 
-  --border-subtle: #312c27;
-  --border-strong: #474038;
+  --best: #1d6b4c;
+  --good: #55701a;
+  --book: #586683;
+  --inaccuracy: #8a5a00;
+  --mistake: #b4480f;
+  --blunder: #b81f34;
+  --brilliant: #6b3fc4;
+  --great: #1f4fb8;
+  --excellent: #0b6b80;
+  /* The second pen: focus, live markers, hints. Never a rating. */
+  --ink-blue: #1f4fb8;
 
-  --text-primary: #efe9de;
-  --text-secondary: #b7ac9c;
-  --text-muted: #847a6c;
+  --arrow-blue: rgba(31, 79, 184, 0.82);
+  --arrow-red: rgba(200, 36, 58, 0.85);
+  --arrow-green: rgba(29, 107, 76, 0.85);
+  --arrow-yellow: rgba(196, 150, 20, 0.88);
+  --arrow-orange: rgba(180, 72, 15, 0.85);
+  /* Highlighter on paper, not a glow. */
+  --sq-last-move: rgba(255, 221, 102, 0.55);
+  --sq-selected: rgba(31, 79, 184, 0.26);
+  --sq-check: rgba(200, 36, 58, 0.5);
+  --sq-hint: rgba(31, 79, 184, 0.28);
+  --sq-hint-ring: #1f4fb8;
+  --sq-target-dot: rgba(20, 33, 61, 0.3);
+  --sq-drop-ring: rgba(20, 33, 61, 0.8);
+  --piece-white-dot: #fbfcfe;
+  --piece-white-dot-border: #586683;
+  --piece-black-dot: #14213d;
+  --piece-black-dot-border: #586683;
+  --played: #14213d;
+  --played-outline: #fbfcfe;
 
-  --accent: #c8a25a;
-  --accent-fg: #181614;
-  --accent-subtle: rgba(200, 162, 90, 0.14);
-  --accent-border: rgba(200, 162, 90, 0.45);
-  --focus-ring: #d6b26a;
+  --backdrop: rgba(20, 33, 61, 0.42);
+  --overlay-scrim: rgba(20, 33, 61, 0.28);
 
-  /* Move Classification Colors */
-  --class-great: #4a95dc;
-  --class-best: #4a95dc;
-  --class-good: #57a665;
-  --class-inaccuracy: #d4ae3b;
-  --class-mistake: #d8833e;
-  --class-blunder: #cf5252;
+  color-scheme: light;
 
-  --class-great-bg: rgba(74, 149, 220, 0.34);
-  --class-best-bg: rgba(74, 149, 220, 0.3);
-  --class-good-bg: rgba(87, 166, 101, 0.3);
-  --class-inaccuracy-bg: rgba(212, 174, 59, 0.34);
-  --class-mistake-bg: rgba(216, 131, 62, 0.36);
-  --class-blunder-bg: rgba(207, 82, 82, 0.4);
+  /* The board is a printed diagram: paper and a pale ink wash. */
+  --board-light: #f4f7fb;
+  --board-dark: #a9b9d4;
+  --board-coord-light: #1f3157;
+  --board-coord-dark: #14213d;
+}
 
-  --class-great-tint: rgba(74, 149, 220, 0.13);
-  --class-best-tint: rgba(74, 149, 220, 0.13);
-  --class-good-tint: rgba(87, 166, 101, 0.13);
-  --class-inaccuracy-tint: rgba(212, 174, 59, 0.14);
-  --class-mistake-tint: rgba(216, 131, 62, 0.15);
-  --class-blunder-tint: rgba(207, 82, 82, 0.15);
+/* ---------- Night (dark) ---------- */
+:root[data-theme='dark'],
+[data-scheme='dark'] {
+  --bg: #0c1220;
+  --surface: #131b2d;
+  --surface-2: #1a2439;
+  --line: #36456a;
+  --rule: #222d46;
+  --text: #e8edf7;
+  --text-2: #bcc7dc;
+  --muted: #8f9cb8;
+  --accent-ink: #e8edf7;
+  --on-accent: #0c1220;
+  --key: #1a2439;
+  /* Navy lines on paper become chalk-blue lines at night: the hard offset
+     shadow has to be lighter than the page to be seen at all. */
+  --key-edge: #56699a;
+  --key-ink: #e8edf7;
+  --key-hover: #232f4b;
+  --ivory: #e8edf7;
+  --ivory-edge: #56699a;
+  --ivory-ink: #0c1220;
+  --ivory-hover: #ffffff;
+  --case: #131b2d;
+  --case-dark: #56699a;
+  --inlay: #56699a;
+  --ink-red: #ff6b80;
+  --ink-red-text: #ff7a8d;
+  --threat: #ff6b80;
+  --eval-bg: #05080f;
+  --eval-fill: #e8edf7;
+  --lcd-bg: transparent;
+  --lcd-ink: #e8edf7;
+  --shadow-color: rgba(2, 4, 10, 0.6);
 
-  /* Eval Bar (Flat) */
-  --eval-ahead: #57a665;
-  --eval-behind: #b54b4b;
-  --eval-ahead-fg: #121813;
-  --eval-behind-fg: #f8efef;
-  --eval-white: #ebe3d5;
-  --eval-black: #2b2723;
-  --eval-white-fg: #1b1815;
-  --eval-black-fg: #efe9de;
-  --eval-center-line: rgba(24, 22, 20, 0.55);
+  --best: #8fd9b0;
+  --good: #c5d886;
+  --book: #8f9cb8;
+  --inaccuracy: #f0c873;
+  --mistake: #ffa877;
+  --blunder: #ff7a8d;
+  --brilliant: #cbaeff;
+  --great: #8fb4ff;
+  --excellent: #74d0df;
+  --ink-blue: #a5c0ff;
 
-  /* Board Highlights & Arrows */
-  --played: #1b1814;
-  --played-outline: #f1ead8;
-  --arrow-blue: rgba(74, 149, 220, 0.88);
-  --arrow-red: rgba(207, 82, 82, 0.88);
-  --arrow-green: rgba(87, 166, 101, 0.88);
-  --arrow-yellow: rgba(212, 174, 59, 0.88);
-  --arrow-orange: rgba(216, 131, 62, 0.88);
+  --arrow-blue: rgba(28, 62, 150, 0.88);
+  --arrow-red: rgba(196, 30, 54, 0.88);
+  --arrow-green: rgba(20, 92, 62, 0.88);
+  --arrow-yellow: rgba(240, 200, 115, 0.9);
+  --arrow-orange: rgba(190, 80, 24, 0.88);
+  --sq-last-move: rgba(255, 214, 92, 0.42);
+  --sq-selected: rgba(38, 84, 190, 0.4);
+  --sq-check: rgba(214, 36, 62, 0.56);
+  --sq-hint: rgba(38, 84, 190, 0.36);
+  --sq-hint-ring: #1c3e96;
+  --sq-target-dot: rgba(10, 16, 32, 0.36);
+  --sq-drop-ring: rgba(10, 16, 32, 0.8);
+  --piece-white-dot: #e8edf7;
+  --piece-white-dot-border: #8f9cb8;
+  --piece-black-dot: #05080f;
+  --piece-black-dot-border: #8f9cb8;
+  --played: #0c1220;
+  --played-outline: #e8edf7;
 
-  --sq-last-move: rgba(200, 162, 90, 0.38);
-  --sq-selected: rgba(87, 166, 101, 0.42);
-  --sq-check: rgba(207, 82, 82, 0.58);
-  --sq-hint: rgba(74, 149, 220, 0.36);
-  --sq-hint-ring: #4a95dc;
-  --sq-target-dot: rgba(24, 22, 20, 0.34);
-  --sq-drop-ring: rgba(200, 162, 90, 0.9);
+  --backdrop: rgba(3, 5, 11, 0.74);
+  --overlay-scrim: rgba(3, 5, 11, 0.55);
 
-  /* Pieces, Dots, Overlays */
-  --piece-white-dot: #f2ece1;
-  --piece-white-dot-border: #6c6358;
-  --piece-black-dot: #23201c;
-  --piece-black-dot-border: #8a7f71;
-  --badge-fg: #161412;
-  --badge-border: #181614;
-  --bubble-bg: color-mix(in srgb, var(--bg-surface-2) 50%, transparent);
-  --bubble-border: color-mix(in srgb, var(--border-strong) 80%, transparent);
-  --bubble-text-halo: rgba(16, 14, 12, 0.9);
-  --backdrop: rgba(16, 14, 12, 0.7);
-  --overlay-scrim: rgba(16, 14, 12, 0.52);
-  --overlay-shadow: 0 8px 24px rgba(10, 8, 6, 0.45);
-  --danger: #cf5252;
-  --danger-tint: rgba(207, 82, 82, 0.14);
-  --danger-border: rgba(207, 82, 82, 0.48);
-  --warn: #d4ae3b;
-  --warn-tint: rgba(212, 174, 59, 0.14);
-  --warn-border: rgba(212, 174, 59, 0.45);
-  --info: #4a95dc;
-  --info-tint: rgba(74, 149, 220, 0.14);
-  --info-border: rgba(74, 149, 220, 0.45);
-  --success: #57a665;
-  --success-tint: rgba(87, 166, 101, 0.14);
-  --success-border: rgba(87, 166, 101, 0.45);
-
-  /* Typography */
-  --font-serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  /* Spacing & Radii */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-
-  --radius-xs: 3px;
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 9px;
-
-  /* Layout Metrics */
-  --header-h: 48px;
-  --bottom-nav-h: 52px;
-
-  /* Motion */
-  --transition-fast: 140ms ease;
-  --transition-base: 180ms ease;
+  /* The same printed squares with the light turned down, so they don't glare
+     against the page and white pieces are the brightest thing on them. */
+  --board-light: #bfc9db;
+  --board-dark: #697ba1;
+  --board-coord-light: #1b2a4a;
+  --board-coord-dark: #0a1020;
 
   color-scheme: dark;
 }
 
-:root[data-theme='light'] {
-  --bg-app: #f3ede2;
-  --bg-surface: #fbf8f2;
-  --bg-surface-2: #ede5d6;
-  --bg-hover: #e4d9c7;
-  --bg-active: #dacdb8;
+/* ---------- Derived tokens (both schemes) ---------- */
+:root {
+  /* Legacy names used across the app, mapped onto the palette */
+  --bg-app: var(--bg);
+  --bg-surface: var(--surface);
+  --bg-surface-2: var(--surface-2);
+  --bg-hover: color-mix(in srgb, var(--surface-2) 88%, var(--text));
+  --bg-active: color-mix(in srgb, var(--surface-2) 80%, var(--text));
+  --bg-canvas: var(--bg);
+  --border-subtle: var(--rule);
+  --border-strong: var(--line);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-2);
+  --text-muted: var(--muted);
 
-  --border-subtle: #ded4c3;
-  --border-strong: #c3b59e;
+  --accent: var(--accent-ink);
+  --accent-fg: var(--on-accent);
+  --accent-hover: color-mix(in srgb, var(--accent-ink) 85%, var(--surface));
+  --accent-subtle: color-mix(in srgb, var(--accent-ink) 10%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent-ink) 40%, transparent);
+  --focus-ring: var(--ink-blue);
 
-  --text-primary: #221e19;
-  --text-secondary: #5c5347;
-  --text-muted: #84796a;
+  --class-brilliant: var(--brilliant);
+  --class-great: var(--great);
+  --class-best: var(--best);
+  --class-excellent: var(--excellent);
+  --class-good: var(--good);
+  --class-book: var(--book);
+  --class-inaccuracy: var(--inaccuracy);
+  --class-mistake: var(--mistake);
+  --class-blunder: var(--blunder);
+  /* Marks on the board and in lists. Good moves are a light wash, so a
+     mistake is what stands out. */
+  --class-brilliant-bg: color-mix(in srgb, var(--brilliant) 28%, transparent);
+  --class-great-bg: color-mix(in srgb, var(--great) 24%, transparent);
+  --class-best-bg: color-mix(in srgb, var(--best) 18%, transparent);
+  --class-excellent-bg: color-mix(in srgb, var(--excellent) 18%, transparent);
+  --class-good-bg: color-mix(in srgb, var(--good) 18%, transparent);
+  --class-book-bg: color-mix(in srgb, var(--book) 18%, transparent);
+  --class-inaccuracy-bg: color-mix(in srgb, var(--inaccuracy) 34%, transparent);
+  --class-mistake-bg: color-mix(in srgb, var(--mistake) 36%, transparent);
+  --class-blunder-bg: color-mix(in srgb, var(--blunder) 40%, transparent);
+  --class-brilliant-tint: color-mix(in srgb, var(--brilliant) 13%, transparent);
+  --class-great-tint: color-mix(in srgb, var(--great) 13%, transparent);
+  --class-best-tint: color-mix(in srgb, var(--best) 13%, transparent);
+  --class-excellent-tint: color-mix(in srgb, var(--excellent) 13%, transparent);
+  --class-good-tint: color-mix(in srgb, var(--good) 13%, transparent);
+  --class-book-tint: color-mix(in srgb, var(--book) 13%, transparent);
+  --class-inaccuracy-tint: color-mix(in srgb, var(--inaccuracy) 14%, transparent);
+  --class-mistake-tint: color-mix(in srgb, var(--mistake) 15%, transparent);
+  --class-blunder-tint: color-mix(in srgb, var(--blunder) 15%, transparent);
 
-  --accent: #9a742e;
-  --accent-fg: #fbf8f2;
-  --accent-subtle: rgba(154, 116, 46, 0.12);
-  --accent-border: rgba(154, 116, 46, 0.42);
-  --focus-ring: #9a742e;
+  --danger: var(--ink-red-text);
+  --danger-tint: color-mix(in srgb, var(--ink-red) 13%, transparent);
+  --danger-border: color-mix(in srgb, var(--ink-red) 48%, transparent);
+  --warn: var(--inaccuracy);
+  --warn-tint: color-mix(in srgb, var(--inaccuracy) 13%, transparent);
+  --warn-border: color-mix(in srgb, var(--inaccuracy) 45%, transparent);
+  --info: var(--ink-blue);
+  --info-tint: color-mix(in srgb, var(--ink-blue) 13%, transparent);
+  --info-border: color-mix(in srgb, var(--ink-blue) 42%, transparent);
+  --success: var(--best);
+  --success-tint: color-mix(in srgb, var(--best) 13%, transparent);
+  --success-border: color-mix(in srgb, var(--best) 42%, transparent);
 
-  --class-great: #2b74be;
-  --class-best: #2b74be;
-  --class-good: #3c8649;
-  --class-inaccuracy: #a98319;
-  --class-mistake: #bd6623;
-  --class-blunder: #ba3b3b;
+  --eval-white: var(--eval-fill);
+  --eval-black: var(--eval-bg);
+  --eval-ahead: var(--best);
+  --eval-behind: var(--blunder);
+  --eval-center-line: color-mix(in srgb, var(--eval-bg) 55%, transparent);
 
-  --class-great-tint: rgba(43, 116, 190, 0.11);
-  --class-best-tint: rgba(43, 116, 190, 0.11);
-  --class-good-tint: rgba(60, 134, 73, 0.11);
-  --class-inaccuracy-tint: rgba(169, 131, 25, 0.13);
-  --class-mistake-tint: rgba(189, 102, 35, 0.13);
-  --class-blunder-tint: rgba(186, 59, 59, 0.13);
+  --badge-fg: var(--bg);
+  --badge-border: var(--bg);
 
-  --eval-ahead: #448d51;
-  --eval-behind: #ba4444;
-  --eval-ahead-fg: #fbf8f2;
-  --eval-behind-fg: #fbf8f2;
-  --eval-white: #f7f2e8;
-  --eval-black: #322d28;
-  --eval-white-fg: #221e19;
-  --eval-black-fg: #f7f2e8;
-  --eval-center-line: rgba(34, 30, 25, 0.4);
+  /* Type */
+  --font-sans: 'Libre Franklin', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-lcd: var(--font-sans);
+  --font-hand: 'Kalam', 'Segoe Print', 'Bradley Hand', cursive;
+  --font-verdict: var(--font-hand);
+  --verdict-weight: 700;
+  --display-stretch: 100%;
+  --display-weight: 700;
+  --display-tracking: -0.035em;
 
-  --played: #1f1b16;
-  --played-outline: #fbf8f2;
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
 
-  --badge-fg: #fbf8f2;
-  --badge-border: #fbf8f2;
-  --bubble-bg: color-mix(in srgb, var(--bg-surface) 55%, transparent);
-  --bubble-border: color-mix(in srgb, var(--border-strong) 78%, transparent);
-  --bubble-text-halo: rgba(251, 248, 242, 0.92);
-  --backdrop: rgba(30, 26, 21, 0.48);
-  --overlay-scrim: rgba(30, 26, 21, 0.34);
-  --overlay-shadow: 0 8px 24px rgba(34, 30, 25, 0.22);
+  /* Paper is nearly square; keys own 3px. */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
 
-  --danger: #ba3b3b;
-  --danger-tint: rgba(186, 59, 59, 0.12);
-  --danger-border: rgba(186, 59, 59, 0.42);
-  --warn: #9c7714;
-  --warn-tint: rgba(156, 119, 20, 0.13);
-  --warn-border: rgba(156, 119, 20, 0.4);
-  --info: #2b74be;
-  --info-tint: rgba(43, 116, 190, 0.11);
-  --info-border: rgba(43, 116, 190, 0.38);
-  --success: #3c8649;
-  --success-tint: rgba(60, 134, 73, 0.11);
-  --success-border: rgba(60, 134, 73, 0.38);
+  /* Shadows are a hard offset (a pad on a desk) or nothing. */
+  --overlay-shadow: 4px 4px 0 var(--key-edge);
+  --key-depth: 2px;
 
-  color-scheme: light;
+  /* Ink goes down quickly; nothing bounces. */
+  --ease-key: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-key: 60ms;
+  --dur-hover: 140ms;
+  --dur-plunger: 120ms;
+  --dur-arrive: 220ms;
+  --dur-sheet: 240ms;
+  --dur-eval: 400ms;
+  --transition-fast: 140ms ease;
+
+  /* Layout metrics */
+  --header-h: 48px;
+  --bottom-nav-h: 52px;
 }
 
-/* Board Themes */
-:root,
-:root[data-board-theme='wood'] {
-  --board-light: #e4d4b7;
-  --board-dark: #9c724d;
-  --board-coord-light: #7c5636;
-  --board-coord-dark: #f0e2c8;
+/* The board sits in a printed frame: a navy line, a paper margin, a rule.
+   Drawn with box-shadow so the board box itself never changes size. */
+:root {
+  --board-radius: 0px;
+  --board-case: 0 0 0 1px var(--inlay), 0 0 0 6px var(--case),
+    0 0 0 7px var(--line);
+  /* How far the frame reaches past the board box; anything beside the board
+     keeps at least 12px clear of it. */
+  --case-reach: 7px;
 }
 
-:root[data-board-theme='green'] {
-  --board-light: #e5e2d3;
-  --board-dark: #6b8569;
-  --board-coord-light: #526a51;
-  --board-coord-dark: #eff0e6;
-}
-
-:root[data-board-theme='slate'] {
-  --board-light: #d7dce0;
-  --board-dark: #6c7a86;
-  --board-coord-light: #52606b;
-  --board-coord-dark: #e6ebef;
+@media (max-width: 899px) {
+  :root {
+    --board-case: 0 0 0 1px var(--inlay), 0 0 0 4px var(--case),
+      0 0 0 5px var(--line);
+    --case-reach: 5px;
+  }
 }
 
 *,
@@ -234,6 +343,7 @@ body,
   background-color: var(--bg-app);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -246,5 +356,5 @@ input {
 
 :focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }

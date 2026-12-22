@@ -14,7 +14,6 @@ export interface CustomBotGameSetup {
   startFen: string;
   playerColor: Color;
   botRating: number;
-  skillLevel: number;
   coachMode: boolean;
   allowTakeBacks: boolean;
   movetimeMs: number;
@@ -54,7 +53,6 @@ export function BotSetupDialog({
       startFen,
       playerColor: resolvedColor,
       botRating,
-      skillLevel: nearestLevel.fallbackSkillLevel,
       coachMode,
       allowTakeBacks,
       movetimeMs: Math.round(thinkSeconds * 1000),

@@ -46,6 +46,12 @@ export type TacticalPattern =
   | 'overloaded-piece'
   | 'mate';
 
+/**
+ * Saved with the settings. Version 2 made the white/black eval bar the default
+ * (red now only ever means the coach), so an older save moves to it once.
+ */
+const COACH_SETTINGS_VERSION = 2;
+
 export interface CoachSettings {
   enabled: boolean;
   style: ExplanationStyle;
@@ -59,7 +65,6 @@ export interface CoachSettings {
   voiceVolume: number;
   autoSpeak: AutoSpeakMode;
   autoAdvanceSilent: boolean;
-  showBoardBubble: boolean;
   /** Number of plies (half-moves) ahead to explain and preview (1..20, default 6). */
   movesAhead: number;
   /** How detailed each mistake lesson sequence is: short, normal, or full. */
@@ -83,14 +88,13 @@ export const DEFAULT_COACH_SETTINGS: CoachSettings = {
   style: 'simple',
   warnFor: 'mistakes',
   revealMode: 'ask',
-  evalBarStyle: 'green-red',
+  evalBarStyle: 'white-black',
   voiceName: null,
   voiceRate: 1.15,
   voiceRateCustomized: false,
   voiceVolume: 1.0,
   autoSpeak: 'warnings',
   autoAdvanceSilent: true,
-  showBoardBubble: true,
   movesAhead: MOVES_AHEAD_DEFAULT,
   lessonLength: 'normal',
   reviewCommentOn: 'mistakes-and-key',
@@ -104,6 +108,8 @@ export const DEFAULT_COACH_SETTINGS: CoachSettings = {
 /**
  * Safely loads and migrates CoachSettings from localStorage (fills new Stage/Review
  * fields with defaults and strips legacy fields without ever throwing).
+ * Legacy fields that are dropped here: `showBoardBubble` (the on-board speech
+ * bubble was removed; coach text now lives in the coach panel feed).
  */
 export function loadCoachSettings(
   storageKey: string = COACH_SETTINGS_STORAGE_KEY,
@@ -114,7 +120,9 @@ export function loadCoachSettings(
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (!raw) return { ...DEFAULT_COACH_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<CoachSettings>;
+    const parsed = JSON.parse(raw) as Partial<CoachSettings> & { version?: unknown };
+    const beforeWhiteBlackBar =
+      typeof parsed.version !== 'number' || parsed.version < COACH_SETTINGS_VERSION;
     return {
       enabled:
         typeof parsed.enabled === 'boolean'
@@ -135,8 +143,8 @@ export function loadCoachSettings(
           ? parsed.revealMode
           : DEFAULT_COACH_SETTINGS.revealMode,
       evalBarStyle:
-        parsed.evalBarStyle === 'green-red' ||
-        parsed.evalBarStyle === 'white-black'
+        !beforeWhiteBlackBar &&
+        (parsed.evalBarStyle === 'green-red' || parsed.evalBarStyle === 'white-black')
           ? parsed.evalBarStyle
           : DEFAULT_COACH_SETTINGS.evalBarStyle,
       voiceName:
@@ -172,10 +180,6 @@ export function loadCoachSettings(
         typeof parsed.autoAdvanceSilent === 'boolean'
           ? parsed.autoAdvanceSilent
           : DEFAULT_COACH_SETTINGS.autoAdvanceSilent,
-      showBoardBubble:
-        typeof parsed.showBoardBubble === 'boolean'
-          ? parsed.showBoardBubble
-          : DEFAULT_COACH_SETTINGS.showBoardBubble,
       movesAhead:
         typeof parsed.movesAhead === 'number'
           ? clampMovesAhead(parsed.movesAhead)
@@ -226,7 +230,10 @@ export function saveCoachSettings(
 ): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(settings));
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({ ...settings, version: COACH_SETTINGS_VERSION }),
+    );
   } catch {
     // Ignore storage quota / private mode failures
   }
@@ -257,7 +264,7 @@ export interface StrategyPlan {
   evalTip: StrategyTip;
 }
 
-export interface AlternativeOption {
+interface AlternativeOption {
   moveSan: string;
   moveUci: string;
   evalCp: number;

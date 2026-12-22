@@ -7,11 +7,13 @@ import {
   type PieceSymbol,
   type Square,
 } from 'chess.js';
-import type {
-  MoveClass,
-  MoveRecord as ClassifiedMoveRecord,
+import {
+  isGoodOrBetter,
+  type MoveClass,
+  type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
 import { useMoveAnalysis } from '../analysis/useMoveAnalysis';
+import { findCheckedKing, sortCaptured, whiteMaterialLead } from '../chess/pieces';
 import { computeAverageAccuracy } from '../coach/explain';
 import { useCoach } from '../coach/useCoach';
 import { isPlayable } from '../editor/validate';
@@ -25,6 +27,8 @@ import {
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useSoundSettings } from '../hooks/useSoundSettings';
 import type { PracticePosition } from '../stats/practiceQueue';
+import { replayLiveGame, saveLiveGame, type StoredLiveGame } from './liveGameStorage';
+import { legacyLevelForRating, opponentRatingStore } from './opponentRating';
 import {
   playSound,
   RANK_SOUND_DELAY_MS,
@@ -42,36 +46,12 @@ import type {
   PromotionPiece,
 } from './types';
 
-const PIECE_VALUES: Record<PieceSymbol, number> = {
-  q: 9,
-  r: 5,
-  b: 3,
-  n: 3,
-  p: 1,
-  k: 0,
-};
-
-const PIECE_SORT_ORDER: Record<PieceSymbol, number> = {
-  q: 0,
-  r: 1,
-  b: 2,
-  n: 3,
-  p: 4,
-  k: 5,
-};
-
 interface ChessSnapshot {
   history: MoveRecord[];
   liveFen: string;
   pgn: string;
   turn: Color;
   boardStatus: GameStatus;
-}
-
-function sortCaptured(pieces: PieceSymbol[]): PieceSymbol[] {
-  return [...pieces].sort(
-    (a, b) => PIECE_SORT_ORDER[a] - PIECE_SORT_ORDER[b],
-  );
 }
 
 function getBoardGameStatus(chess: Chess): GameStatus {
@@ -85,7 +65,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: true,
       outcome: 'checkmate',
       winner,
-      message: `Checkmate — ${winner === 'w' ? 'White' : 'Black'} wins!`,
+      message: `Checkmate. ${winner === 'w' ? 'White' : 'Black'} wins!`,
     };
   }
 
@@ -95,7 +75,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: false,
       outcome: 'stalemate',
       winner: null,
-      message: 'Draw — Stalemate',
+      message: 'Draw by stalemate',
     };
   }
 
@@ -105,7 +85,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: false,
       outcome: 'draw_insufficient',
       winner: null,
-      message: 'Draw — Insufficient material',
+      message: 'Draw by insufficient material',
     };
   }
 
@@ -115,7 +95,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: false,
       outcome: 'draw_threefold',
       winner: null,
-      message: 'Draw — Threefold repetition',
+      message: 'Draw by threefold repetition',
     };
   }
 
@@ -125,7 +105,7 @@ function getBoardGameStatus(chess: Chess): GameStatus {
       isCheck: false,
       outcome: 'draw_fifty_move',
       winner: null,
-      message: 'Draw — 50-move rule',
+      message: 'Draw by the 50-move rule',
     };
   }
 
@@ -194,26 +174,6 @@ function createSnapshot(chess: Chess): ChessSnapshot {
   };
 }
 
-function getBoardMaterialAdvantage(chess: Chess): number {
-  let score = 0;
-  for (const row of chess.board()) {
-    for (const cell of row) {
-      if (!cell) continue;
-      const val = PIECE_VALUES[cell.type];
-      score += cell.color === 'w' ? val : -val;
-    }
-  }
-  return score;
-}
-
-function findCheckedKingSquare(chess: Chess): Square | null {
-  if (!chess.isCheck()) {
-    return null;
-  }
-  const kingSquares = chess.findPiece({ type: 'k', color: chess.turn() });
-  return kingSquares[0] ?? null;
-}
-
 export interface PracticeSessionState {
   positions: PracticePosition[];
   index: number;
@@ -225,10 +185,36 @@ export interface PracticeSessionState {
 
 export interface UseChessGameOptions {
   initialNewGameDialogOpen?: boolean;
+  /** A game saved before a refresh, to carry on with. */
+  initialLiveGame?: StoredLiveGame | null;
+  /** True while the screen is kept mounted behind another: no sounds. */
+  silent?: boolean;
 }
 
 export function useChessGame(options: UseChessGameOptions = {}) {
-  const engine = useEngine(20);
+  const [restored] = useState(() => {
+    const saved = options.initialLiveGame;
+    const chess = saved ? replayLiveGame(saved) : null;
+    return saved && chess ? { saved, chess } : null;
+  });
+  const [initialBotRating] = useState(
+    () => restored?.saved.botRating ?? opponentRatingStore.get(),
+  );
+  const engine = useEngine(initialBotRating);
+  const { botRating, setBotRating } = engine;
+  // A game from the Editor can use its own rating; choosing a bot anywhere
+  // else (New game, the game menu, Settings) changes this game's bot too.
+  useEffect(
+    () => opponentRatingStore.subscribe(() => setBotRating(opponentRatingStore.get())),
+    [setBotRating],
+  );
+  const chooseBotRating = useCallback(
+    (rating: number) => {
+      setBotRating(rating);
+      opponentRatingStore.set(rating);
+    },
+    [setBotRating],
+  );
   const {
     status: engineStatus,
     requestBestMove,
@@ -256,7 +242,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   const gameHistory = useGameHistory();
   const { saveGame, updateGameAnalysis, markPracticeSolved } = gameHistory;
 
-  const chessRef = useRef<Chess | null>(null);
+  const chessRef = useRef<Chess | null>(restored?.chess ?? null);
   const getChess = useCallback(() => {
     if (!chessRef.current) {
       chessRef.current = new Chess();
@@ -265,15 +251,15 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   }, []);
 
   const [snapshot, setSnapshot] = useState<ChessSnapshot>(() =>
-    createSnapshot(new Chess()),
+    createSnapshot(restored?.chess ?? new Chess()),
   );
-  const [playerColor, setPlayerColor] = useState<Color>('w');
+  const [playerColor, setPlayerColor] = useState<Color>(restored?.saved.playerColor ?? 'w');
   const [resignedBy, setResignedBy] = useState<Color | null>(null);
   const [isNewGameDialogOpen, setIsNewGameDialogOpen] = useState(
-    options.initialNewGameDialogOpen ?? true,
+    restored ? false : (options.initialNewGameDialogOpen ?? true),
   );
   const [hasChosenInitialSide, setHasChosenInitialSide] = useState(
-    options.initialNewGameDialogOpen === false,
+    restored !== null || options.initialNewGameDialogOpen === false,
   );
   const [activeSavedGameId, setActiveSavedGameId] = useState<string | null>(
     null,
@@ -281,43 +267,49 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   const [practiceSession, setPracticeSession] =
     useState<PracticeSessionState | null>(null);
 
-  const liveGameIdRef = useRef<string>('');
-  const liveGameStartedAtRef = useRef<string>('');
+  const liveGameIdRef = useRef<string>(restored?.saved.id ?? '');
+  const liveGameStartedAtRef = useRef<string>(restored?.saved.startedAt ?? '');
   const practicePositionPlyRef = useRef<number>(0);
   const holdEngineMovesRef = useRef(false);
   const heldEngineMoveRef = useRef<{ fen: string; uci: string } | null>(null);
-  const [startingFen, setStartingFen] = useState<string>(DEFAULT_POSITION);
-  const [customBotRating, setCustomBotRating] = useState<number | null>(null);
-  const [allowTakeBacks, setAllowTakeBacks] = useState<boolean>(true);
-  const startingFenRef = useRef<string>(DEFAULT_POSITION);
+  const [startingFen, setStartingFen] = useState<string>(
+    restored?.saved.startFen ?? DEFAULT_POSITION,
+  );
+  const [allowTakeBacks, setAllowTakeBacks] = useState<boolean>(
+    restored?.saved.allowTakeBacks ?? true,
+  );
+  const startingFenRef = useRef<string>(startingFen);
   useEffect(() => {
     startingFenRef.current = startingFen;
   }, [startingFen]);
 
-  const [viewIndex, setViewIndex] = useState(0);
+  const [viewIndex, setViewIndex] = useState(restored?.saved.moves.length ?? 0);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] =
     useState<PendingPromotion | null>(null);
   const [boardOrientation, setBoardOrientation] =
-    useState<BoardOrientation>('white');
+    useState<BoardOrientation>(
+      restored?.saved.playerColor === 'b' ? 'black' : 'white',
+    );
   const [showEvalBar, setShowEvalBar] = useState(true);
-  const [showDebug, setShowDebug] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
   const [isGameOverDismissed, setIsGameOverDismissed] = useState(false);
 
   const { soundSettings, updateSoundSettings, toggleRankSound } =
     useSoundSettings();
+  // The master mute is saved with the sound settings.
+  const isMuted = soundSettings.muted;
+  const isSilent = isMuted || Boolean(options.silent);
 
-  const isMutedRef = useRef(isMuted);
+  const isMutedRef = useRef(isSilent);
   const soundSettingsRef = useRef(soundSettings);
   const playerColorRef = useRef(playerColor);
   const lastPlayerMoveTimeRef = useRef(0);
-  const lastSoundedRankPlyRef = useRef(0);
+  const lastSoundedRankPlyRef = useRef(restored?.saved.moves.length ?? 0);
   const rankSoundTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    isMutedRef.current = isMuted;
-  }, [isMuted]);
+    isMutedRef.current = isSilent;
+  }, [isSilent]);
 
   useEffect(() => {
     soundSettingsRef.current = soundSettings;
@@ -347,7 +339,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
         isCheck: false,
         outcome: 'resigned',
         winner,
-        message: `${loserLabel} resigned — ${winnerLabel} wins!`,
+        message: `${loserLabel} resigned. ${winnerLabel} wins!`,
       };
     }
     return boardStatus;
@@ -396,6 +388,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     analyzingPlies: analysis.analyzingPlies,
     unclassifiedPlies: analysis.unclassifiedPlies,
     analyzeFen,
+    initialTakeBacks: restored?.saved.takeBacks,
   });
 
   const {
@@ -469,11 +462,11 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       : null;
 
     return {
-      checkedKingSquare: findCheckedKingSquare(viewedChess),
+      checkedKingSquare: findCheckedKing(viewedChess),
       capturedPieces: {
         byWhite: sortCaptured(byWhite),
         byBlack: sortCaptured(byBlack),
-        materialAdvantage: getBoardMaterialAdvantage(viewedChess),
+        materialAdvantage: whiteMaterialLead(viewedChess),
       },
       displayedCheckmateWinner: checkmateWinner,
       isDisplayedDraw: viewedChess.isDraw(),
@@ -523,30 +516,15 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     return Array.from(seen.values());
   }, [canPlayerMove, liveFen, selectedSquare]);
 
-  // Determine which player move's classification to show on the board and in LastMoveCard.
-  const {
-    boardBadgeSquare,
-    boardBadgeRecord,
-    activeCardMove,
-    activeCardRecord,
-    isActiveCardAnalyzing,
-    isActiveCardUnclassified,
-  } = useMemo<{
+  // Determine which player move's classification badge to show on the board.
+  const { boardBadgeSquare, boardBadgeRecord } = useMemo<{
     boardBadgeSquare: Square | null;
     boardBadgeRecord: ClassifiedMoveRecord | null;
-    activeCardMove: MoveRecord | null;
-    activeCardRecord: ClassifiedMoveRecord | null;
-    isActiveCardAnalyzing: boolean;
-    isActiveCardUnclassified: boolean;
   }>(() => {
     if (clampedViewIndex === 0 || coach.linePreview || lessonPreviewFen) {
       return {
         boardBadgeSquare: null,
         boardBadgeRecord: null,
-        activeCardMove: null,
-        activeCardRecord: null,
-        isActiveCardAnalyzing: false,
-        isActiveCardUnclassified: false,
       };
     }
 
@@ -569,37 +547,13 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       ? (analysis.recordsByPly[badgeTargetMove.ply] ?? null)
       : null;
 
-    const cardMove = isLive
-      ? latestPlayerMoveUpToView
-      : viewedMove?.color === playerColor
-        ? viewedMove
-        : latestPlayerMoveUpToView;
-
-    const cardRecord = cardMove
-      ? (analysis.recordsByPly[cardMove.ply] ?? null)
-      : null;
-
-    const isAnalyzing = cardMove
-      ? analysis.analyzingPlies.includes(cardMove.ply)
-      : false;
-
-    const isUnclassified = cardMove
-      ? analysis.unclassifiedPlies.includes(cardMove.ply)
-      : false;
-
     return {
       boardBadgeSquare:
         badgeRecord && badgeTargetMove ? badgeTargetMove.to : null,
       boardBadgeRecord: badgeRecord,
-      activeCardMove: cardMove,
-      activeCardRecord: cardRecord,
-      isActiveCardAnalyzing: isAnalyzing,
-      isActiveCardUnclassified: isUnclassified,
     };
   }, [
-    analysis.analyzingPlies,
     analysis.recordsByPly,
-    analysis.unclassifiedPlies,
     clampedViewIndex,
     coach.linePreview,
     history,
@@ -642,7 +596,11 @@ export function useChessGame(options: UseChessGameOptions = {}) {
           setIsGameOverDismissed(false);
         } else {
           playSound(
-            executed.isCapture() ? 'capture' : 'move',
+            executed.isCapture()
+              ? 'capture'
+              : executed.isKingsideCastle() || executed.isQueensideCastle()
+                ? 'castle'
+                : 'move',
             soundSettingsRef.current,
             isMutedRef.current,
           );
@@ -681,7 +639,9 @@ export function useChessGame(options: UseChessGameOptions = {}) {
             color: executed.color,
             fenBefore: executed.before,
             fenAfter: executed.after,
-            skipOpeningLeniency: startingFenRef.current !== DEFAULT_POSITION,
+            skipOpeningLeniency:
+              practiceSession !== null || startingFenRef.current !== DEFAULT_POSITION,
+            drewByRepetition: chess.isThreefoldRepetition(),
           });
         }
 
@@ -745,6 +705,63 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     turn,
   ]);
 
+  // A restored game brings its move ratings back, and any that were still
+  // being worked out when the page closed are worked out now.
+  const restoredRatingsRef = useRef(false);
+  useEffect(() => {
+    if (!restored || restoredRatingsRef.current) return;
+    restoredRatingsRef.current = true;
+    const { records, playerColor: color, startFen } = restored.saved;
+    loadStoredRecords(records);
+    const rated = new Set(records.map((record) => record.ply));
+    restored.chess.history({ verbose: true }).forEach((move, index) => {
+      if (move.color !== color || rated.has(index + 1)) return;
+      enqueueMove({
+        ply: index + 1,
+        san: move.san,
+        uci: move.lan,
+        color: move.color,
+        fenBefore: move.before,
+        fenAfter: move.after,
+        skipOpeningLeniency: startFen !== DEFAULT_POSITION,
+      });
+    });
+  }, [enqueueMove, loadStoredRecords, restored]);
+
+  // Save the game in progress after every move, so a refresh can't lose it.
+  const isGameInProgress =
+    !gameStatus.isGameOver &&
+    activeSavedGameId === null &&
+    practiceSession === null &&
+    history.length > 0;
+  useEffect(() => {
+    saveLiveGame(
+      isGameInProgress
+        ? {
+            version: 1,
+            id: (liveGameIdRef.current ||= createSavedGameId()),
+            startedAt: (liveGameStartedAtRef.current ||= new Date().toISOString()),
+            startFen: startingFen,
+            moves: history.map((move) => `${move.from}${move.to}${move.promotion ?? ''}`),
+            playerColor,
+            botRating,
+            allowTakeBacks,
+            takeBacks: coach.stats.takeBacks,
+            records: Object.values(analysis.recordsByPly),
+          }
+        : null,
+    );
+  }, [
+    allowTakeBacks,
+    analysis.recordsByPly,
+    botRating,
+    coach.stats.takeBacks,
+    history,
+    isGameInProgress,
+    playerColor,
+    startingFen,
+  ]);
+
   // Auto-save finished live games to History (and update as final move classifications settle)
   useEffect(() => {
     if (
@@ -793,9 +810,9 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       pgn,
       finalFen: liveFen,
       ...(isCustomStart ? { startFen: startingFen } : {}),
-      ...(customBotRating !== null ? { customBotRating } : {}),
+      customBotRating: botRating,
       playerColor,
-      skillLevel: engine.skillLevel,
+      skillLevel: legacyLevelForRating(botRating),
       mode: isCustomStart
         ? 'custom-bot'
         : coach.settings.enabled
@@ -822,8 +839,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     analysis.recordsByPly,
     coach.settings.enabled,
     coach.stats.takeBacks,
-    customBotRating,
-    engine.skillLevel,
+    botRating,
     gameStatus.isGameOver,
     gameStatus.message,
     gameStatus.outcome,
@@ -864,10 +880,9 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     const currentPos = practiceSession.positions[practiceSession.index];
     if (!currentPos) return;
 
-    const isSolved =
-      record.class === 'great' ||
-      record.class === 'best' ||
-      record.class === 'good';
+    // The engine can rate the same move a little differently the second time.
+    // The move being practised away from never counts as the answer.
+    const isSolved = isGoodOrBetter(record.class) && record.san !== currentPos.playedSan;
 
     if (isSolved) {
       markPracticeSolved(currentPos.fen, record.san);
@@ -1153,7 +1168,6 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       customFen?: string,
       customOpts?: {
         botRating?: number;
-        skillLevel?: number;
         coachMode?: boolean;
         allowTakeBacks?: boolean;
       },
@@ -1202,15 +1216,12 @@ export function useChessGame(options: UseChessGameOptions = {}) {
         setStartingFen(DEFAULT_POSITION);
       }
 
-      if (typeof customOpts?.skillLevel === 'number') {
-        engine.setSkillLevel(customOpts.skillLevel);
+      if (typeof customOpts?.botRating === 'number') {
+        setBotRating(customOpts.botRating);
       }
       if (typeof customOpts?.coachMode === 'boolean') {
         coach.updateSettings({ enabled: customOpts.coachMode });
       }
-      setCustomBotRating(
-        typeof customOpts?.botRating === 'number' ? customOpts.botRating : null,
-      );
       setAllowTakeBacks(customOpts?.allowTakeBacks ?? true);
 
       setSnapshot(createSnapshot(chess));
@@ -1231,7 +1242,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
       activeSavedGameId,
       cancelAll,
       coach,
-      engine,
+      setBotRating,
       getChess,
       history.length,
       practiceSession,
@@ -1304,6 +1315,8 @@ export function useChessGame(options: UseChessGameOptions = {}) {
           color: move.color,
           fenBefore: move.before,
           fenAfter: move.after,
+          skipOpeningLeniency: verbose[0].before !== DEFAULT_POSITION,
+          drewByRepetition: idx === verbose.length - 1 && chess.isThreefoldRepetition(),
         });
       });
     },
@@ -1327,6 +1340,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
         chess.reset();
       }
       const nextSnap = createSnapshot(chess);
+      setStartingFen(chess.fen());
       setSnapshot(nextSnap);
       setPlayerColor(pos.playerColor);
       setBoardOrientation(pos.playerColor === 'w' ? 'white' : 'black');
@@ -1551,10 +1565,6 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     setShowEvalBar((prev) => !prev);
   }, []);
 
-  const toggleDebug = useCallback(() => {
-    setShowDebug((prev) => !prev);
-  }, []);
-
   const goToMove = useCallback(
     (ply: number) => {
       stopLesson();
@@ -1588,14 +1598,13 @@ export function useChessGame(options: UseChessGameOptions = {}) {
   }, [exitLinePreview, history.length, stopLesson]);
 
   const toggleMute = useCallback(() => {
-    setIsMuted((prev) => !prev);
-  }, []);
+    updateSoundSettings({ muted: !soundSettingsRef.current.muted });
+  }, [updateSoundSettings]);
 
   return {
     // Core chess state
     startingFen,
     isCustomStart: startingFen !== DEFAULT_POSITION,
-    customBotRating,
     fen: liveFen,
     displayedFen,
     pgn,
@@ -1644,8 +1653,8 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     engineStatus: engine.status,
     engineError: engine.error,
     isEngineThinking: engine.isThinking,
-    skillLevel: engine.skillLevel,
-    setSkillLevel: engine.setSkillLevel,
+    botRating,
+    setBotRating: chooseBotRating,
     evaluation: engine.evaluation,
     displayedCheckmateWinner,
     showEvalBar,
@@ -1653,14 +1662,9 @@ export function useChessGame(options: UseChessGameOptions = {}) {
 
     // Move classification state
     moveRecordsByPly: analysis.recordsByPly,
+    unclassifiedPlies: analysis.unclassifiedPlies,
     boardBadgeSquare,
     boardBadgeRecord,
-    activeCardMove,
-    activeCardRecord,
-    isActiveCardAnalyzing,
-    isActiveCardUnclassified,
-    showDebug,
-    toggleDebug,
 
     // Coach state & actions
     coach,

@@ -8,6 +8,7 @@ import {
 } from 'chess.js';
 import { classifyMove } from '../analysis/classify';
 import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { findCheckedKing, sortCaptured, whiteMaterialLead } from '../chess/pieces';
 import { computeAverageAccuracy } from '../coach/explain';
 import type { ExplanationStyle } from '../coach/types';
 import { Engine } from '../engine/Engine';
@@ -79,48 +80,6 @@ const MAX_CACHE_ENTRIES = 500;
 const MAX_WAIT_FOR_COACH_MS = 15_000;
 const COACH_WAIT_POLL_MS = 120;
 
-const PIECE_VALUES: Record<PieceSymbol, number> = {
-  q: 9,
-  r: 5,
-  b: 3,
-  n: 3,
-  p: 1,
-  k: 0,
-};
-
-const PIECE_SORT_ORDER: Record<PieceSymbol, number> = {
-  q: 0,
-  r: 1,
-  b: 2,
-  n: 3,
-  p: 4,
-  k: 5,
-};
-
-function sortCaptured(pieces: PieceSymbol[]): PieceSymbol[] {
-  return [...pieces].sort(
-    (a, b) => PIECE_SORT_ORDER[a] - PIECE_SORT_ORDER[b],
-  );
-}
-
-function getBoardMaterialAdvantage(chess: Chess): number {
-  let score = 0;
-  for (const row of chess.board()) {
-    for (const cell of row) {
-      if (!cell) continue;
-      const val = PIECE_VALUES[cell.type];
-      score += cell.color === 'w' ? val : -val;
-    }
-  }
-  return score;
-}
-
-function findCheckedKingSquare(chess: Chess): Square | null {
-  if (!chess.isCheck()) return null;
-  const kingSquares = chess.findPiece({ type: 'k', color: chess.turn() });
-  return kingSquares[0] ?? null;
-}
-
 function getSideToMoveFromFen(fen: string): Color {
   const parts = fen.split(' ');
   return parts[1] === 'b' ? 'b' : 'w';
@@ -156,6 +115,7 @@ interface PendingAnalysisItem {
   fenBefore: string;
   fenAfter: string;
   playerLabel: string;
+  drewByRepetition?: boolean;
 }
 
 function buildSnapshotFromChess(
@@ -312,7 +272,6 @@ export interface UseMatchOptions {
   drawRules: WatchDrawRulesSettings;
   commentarySettings: WatchCommentarySettings;
   coachStyle: ExplanationStyle;
-  showBoardBubble: boolean;
   isCoachSpeaking: boolean;
   soundSettings: SoundSettings;
   isMuted: boolean;
@@ -329,7 +288,6 @@ export function useMatch({
   drawRules,
   commentarySettings,
   coachStyle,
-  showBoardBubble,
   isCoachSpeaking,
   soundSettings,
   isMuted,
@@ -469,7 +427,6 @@ export function useMatch({
   const drawRulesRef = useRef(drawRules);
   const commentarySettingsRef = useRef(commentarySettings);
   const coachStyleRef = useRef(coachStyle);
-  const showBoardBubbleRef = useRef(showBoardBubble);
   const isCoachSpeakingRef = useRef(isCoachSpeaking);
   const lastCommentedSideRef = useRef<Color | null>(null);
   const activeBubbleUntilRef = useRef<number>(0);
@@ -515,10 +472,6 @@ export function useMatch({
   useEffect(() => {
     coachStyleRef.current = coachStyle;
   }, [coachStyle]);
-
-  useEffect(() => {
-    showBoardBubbleRef.current = showBoardBubble;
-  }, [showBoardBubble]);
 
   useEffect(() => {
     isCoachSpeakingRef.current = isCoachSpeaking;
@@ -708,7 +661,7 @@ export function useMatch({
           let isTerminalAfter = false;
           try {
             const afterChess = new Chess(item.fenAfter);
-            isTerminalAfter = afterChess.isGameOver();
+            isTerminalAfter = Boolean(item.drewByRepetition) || afterChess.isGameOver();
           } catch {
             isTerminalAfter = false;
           }
@@ -732,6 +685,7 @@ export function useMatch({
               fenAfter: item.fenAfter,
               linesBefore,
               linesAfter,
+              drewByRepetition: item.drewByRepetition,
             });
             if (!baseRecord) {
               setAnalyzingPlies((prev) => prev.filter((p) => p !== item.ply));
@@ -1091,19 +1045,6 @@ export function useMatch({
     terminateBotWorkersOnly,
   ]);
 
-  // Terminate all workers cleanly on pagehide / beforeunload
-  useEffect(() => {
-    const handleUnload = () => {
-      destroyAllWorkers();
-    };
-    window.addEventListener('pagehide', handleUnload);
-    window.addEventListener('beforeunload', handleUnload);
-    return () => {
-      window.removeEventListener('pagehide', handleUnload);
-      window.removeEventListener('beforeunload', handleUnload);
-    };
-  }, [destroyAllWorkers]);
-
   const applyBotMove = useCallback(
     (uci: string, activeSessionId: number) => {
       if (sessionIdRef.current !== activeSessionId) return;
@@ -1179,6 +1120,7 @@ export function useMatch({
             fenBefore: executed.before,
             fenAfter: executed.after,
             playerLabel: executed.color === 'w' ? wName : bName,
+            drewByRepetition: activeDraw?.reason === 'threefold',
           },
           activeSessionId,
         );
@@ -1270,11 +1212,11 @@ export function useMatch({
           }
 
           // When commentary voice is muted, NEVER wait for speech.
-          // Wait only for the capped reading-time delay if a bubble is visible.
+          // Wait only for the capped reading-time delay of the current coach line
+          // (shown in the Watch coach panel now that the board bubble is gone).
           if (!getVoiceChannelEnabled('watch')) {
-            const bubbleRemainingMs = showBoardBubbleRef.current
-              ? activeBubbleUntilRef.current - performance.now()
-              : 0;
+            const bubbleRemainingMs =
+              activeBubbleUntilRef.current - performance.now();
             if (bubbleRemainingMs > 30) {
               clearPaceTimers();
               paceTimerRef.current = window.setTimeout(() => {
@@ -1431,11 +1373,11 @@ export function useMatch({
       : null;
 
     return {
-      checkedKingSquare: findCheckedKingSquare(viewedChess),
+      checkedKingSquare: findCheckedKing(viewedChess),
       capturedPieces: {
         byWhite: sortCaptured(byWhite),
         byBlack: sortCaptured(byBlack),
-        materialAdvantage: getBoardMaterialAdvantage(viewedChess),
+        materialAdvantage: whiteMaterialLead(viewedChess),
       },
       displayedCheckmateWinner: checkmateWinner,
     };

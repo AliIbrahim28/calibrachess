@@ -2,10 +2,8 @@ import type { Chess, Color } from 'chess.js';
 import type { GameStatus } from '../game/types';
 import { getDrawReasonMeta, type WatchDrawReason } from './drawRules';
 
-export const MAX_MATCH_FULL_MOVES = 150;
-export const MAX_MATCH_PLIES = MAX_MATCH_FULL_MOVES * 2;
-export const AUTO_STOP_PAWNS_THRESHOLD = 10;
-export const AUTO_STOP_CP_THRESHOLD = AUTO_STOP_PAWNS_THRESHOLD * 100;
+const AUTO_STOP_PAWNS_THRESHOLD = 10;
+const AUTO_STOP_CP_THRESHOLD = AUTO_STOP_PAWNS_THRESHOLD * 100;
 export const AUTO_STOP_CONSECUTIVE_MOVES = 8;
 
 export interface WhitePerspectiveEval {
@@ -20,17 +18,10 @@ export interface AutoStopEvaluation {
 }
 
 /**
- * Returns true once the match has reached the 150-full-move (300-ply) safety cap.
- */
-export function isMaxLengthDraw(plyCount: number): boolean {
-  return plyCount >= MAX_MATCH_PLIES;
-}
-
-/**
  * Returns which side is decisively ahead (> +10 pawns, or forced mate),
  * or null if neither side exceeds the threshold.
  */
-export function getDecisiveLeader(evalWhite: WhitePerspectiveEval): Color | null {
+function getDecisiveLeader(evalWhite: WhitePerspectiveEval): Color | null {
   if (evalWhite.mate !== null) {
     if (evalWhite.mate > 0) return 'w';
     if (evalWhite.mate < 0) return 'b';
@@ -137,7 +128,7 @@ export function getWatchGameStatus(
         isCheck: false,
         outcome: 'resigned',
         winner: termination.winner,
-        message: `Match decided — ${winnerLabel} ahead by +10+`,
+        message: `Match decided: ${winnerLabel} ahead by +10+`,
       };
     }
     return {
@@ -160,7 +151,7 @@ export function getWatchGameStatus(
       isCheck: true,
       outcome: 'checkmate',
       winner,
-      message: `Checkmate — ${winnerLabel} wins`,
+      message: `Checkmate. ${winnerLabel} wins`,
     };
   }
 
@@ -170,7 +161,7 @@ export function getWatchGameStatus(
       isCheck: false,
       outcome: 'stalemate',
       winner: null,
-      message: 'Draw — Stalemate',
+      message: 'Draw by stalemate',
     };
   }
 
@@ -180,7 +171,7 @@ export function getWatchGameStatus(
       isCheck: false,
       outcome: 'draw_insufficient',
       winner: null,
-      message: 'Draw — Insufficient material',
+      message: 'Draw by insufficient material',
     };
   }
 
@@ -190,7 +181,7 @@ export function getWatchGameStatus(
       isCheck: false,
       outcome: 'draw_threefold',
       winner: null,
-      message: 'Draw — Threefold repetition',
+      message: 'Draw by threefold repetition',
     };
   }
 
@@ -200,7 +191,7 @@ export function getWatchGameStatus(
       isCheck: false,
       outcome: 'draw_fifty_move',
       winner: null,
-      message: 'Draw — 50-move rule',
+      message: 'Draw by the 50-move rule',
     };
   }
 

@@ -25,12 +25,12 @@ import {
 
 export const PUZZLE_PROGRESS_STORAGE_KEY = 'chess-coach-puzzle-progress-v1';
 export const PUZZLE_SETTINGS_STORAGE_KEY = 'chess-coach-puzzle-settings-v1';
-export const PUZZLE_SESSION_PREFS_KEY = 'chess-coach-puzzle-session-prefs-v1';
-export const PUZZLE_PROGRESS_SCHEMA_VERSION = 1;
-export const MAX_PUZZLE_HISTORY_ENTRIES = 2000;
+const PUZZLE_SESSION_PREFS_KEY = 'chess-coach-puzzle-session-prefs-v1';
+const PUZZLE_PROGRESS_SCHEMA_VERSION = 1;
+const MAX_PUZZLE_HISTORY_ENTRIES = 2000;
 export const MIN_PUZZLES_FOR_STATS = 10;
 
-export interface PuzzleHistoryEntry {
+interface PuzzleHistoryEntry {
   puzzleId: string;
   level: PuzzleLevelId;
   puzzleRating: number;
@@ -47,7 +47,7 @@ export interface PuzzleHistoryEntry {
   dateKey: string;
 }
 
-export interface SolvedPuzzleRecord {
+interface SolvedPuzzleRecord {
   result: PuzzleSolveOutcome;
   attempts: number;
   timeMs: number;
@@ -56,7 +56,7 @@ export interface SolvedPuzzleRecord {
   skipCount?: number;
 }
 
-export interface PuzzleThemeStat {
+interface PuzzleThemeStat {
   attempts: number;
   solvedClean: number;
   solvedHelp: number;
@@ -64,7 +64,7 @@ export interface PuzzleThemeStat {
   totalTimeMs: number;
 }
 
-export interface DailyPuzzleDoneRecord {
+interface DailyPuzzleDoneRecord {
   puzzleId: string;
   result: PuzzleSolveOutcome;
   dateIso: string;
@@ -225,8 +225,8 @@ export function loadPuzzleProgress(
 export function savePuzzleProgress(
   progress: PuzzleProgress,
   storageKey: string = PUZZLE_PROGRESS_STORAGE_KEY,
-): void {
-  if (typeof window === 'undefined') return;
+): boolean {
+  if (typeof window === 'undefined') return true;
   try {
     const trimmed: PuzzleProgress = {
       ...progress,
@@ -234,8 +234,9 @@ export function savePuzzleProgress(
       history: progress.history.slice(-MAX_PUZZLE_HISTORY_ENTRIES),
     };
     window.localStorage.setItem(storageKey, JSON.stringify(trimmed));
+    return true;
   } catch {
-    // Ignore storage quota / private mode failures
+    return false;
   }
 }
 

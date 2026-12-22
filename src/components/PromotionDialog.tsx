@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { defaultPieces } from 'react-chessboard';
+import { usePieceRenderers } from '../pieces/pieceSet';
 import type { PendingPromotion, PromotionPiece } from '../game/types';
 
 interface PromotionDialogProps {
@@ -20,6 +20,7 @@ export function PromotionDialog({
   onSelect,
   onCancel,
 }: PromotionDialogProps) {
+  const pieces = usePieceRenderers();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const chosenRef = useRef(false);
 
@@ -106,7 +107,7 @@ export function PromotionDialog({
         <div className="promotion-dialog__grid">
           {PROMOTION_OPTIONS.map(({ piece, label }, index) => {
             const key = `${colorPrefix}${piece.toUpperCase()}`;
-            const PieceRenderer = defaultPieces[key];
+            const PieceRenderer = pieces[key];
 
             return (
               <button

@@ -1,5 +1,7 @@
 import { Chess, type Color } from 'chess.js';
-import type { MoveRecord } from '../analysis/types';
+import { readStoredRecords, type MoveClass, type MoveRecord } from '../analysis/types';
+import { formatApproxRating } from '../engine/strength';
+import { savedBotRating } from '../game/opponentRating';
 import type { GameOutcome } from '../game/types';
 import type {
   ImportSideChoice,
@@ -10,12 +12,13 @@ import type { WatchDrawReason } from '../watch/drawRules';
 import type { WatchMatchConfig } from '../watch/openings';
 import type { WatchMatchReport } from '../watch/report';
 import { detectOpeningName } from './openings';
+import { clearSaveFailure, reportSaveFailure } from './saveFailure';
 
 export const HISTORY_STORAGE_KEY = 'chess-coach-history-v1';
 export const HISTORY_SCHEMA_VERSION = 5;
 export const MAX_SAVED_GAMES = 200;
-export const APPROX_LOCALSTORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // ~5 MB standard browser quota
-export const STORAGE_WARNING_RATIO = 0.8;
+const APPROX_LOCALSTORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // ~5 MB standard browser quota
+const STORAGE_WARNING_RATIO = 0.8;
 
 export type SavedGameResult = 'win' | 'loss' | 'draw';
 export type SavedGameMode =
@@ -47,7 +50,7 @@ export interface SavedImportMetadata {
   analyzedDepth?: number;
 }
 
-export interface SavedWatchMetadata {
+interface SavedWatchMetadata {
   whiteName?: string;
   blackName?: string;
   whiteRating: number;
@@ -282,17 +285,23 @@ function extractSansFromPgn(pgn: string): string[] {
   }
 }
 
-function sanitizeMoveRecords(raw: unknown): MoveRecord[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is MoveRecord =>
-      Boolean(item) &&
-      typeof item === 'object' &&
-      typeof (item as MoveRecord).ply === 'number' &&
-      typeof (item as MoveRecord).san === 'string' &&
-      typeof (item as MoveRecord).fenBefore === 'string' &&
-      typeof (item as MoveRecord).class === 'string',
-  );
+/** Inaccuracies, mistakes and blunders of whoever the saved game is about. */
+function countSlips(
+  game: Pick<SavedGame, 'mode' | 'playerColor' | 'importMeta'>,
+  records: MoveRecord[],
+): Pick<SavedGame, 'blunders' | 'mistakes' | 'inaccuracies'> {
+  const bothSides =
+    game.mode === 'watch' ||
+    (game.mode === 'imported' && game.importMeta?.sideChoice === 'neither');
+  const count = (moveClass: MoveClass) =>
+    records.filter(
+      (record) => record.class === moveClass && (bothSides || record.color === game.playerColor),
+    ).length;
+  return {
+    blunders: count('blunder'),
+    mistakes: count('mistake'),
+    inaccuracies: count('inaccuracy'),
+  };
 }
 
 /**
@@ -329,50 +338,24 @@ export function migrateHistoryPayload(raw: unknown): HistoryStorageSchema {
     seenIds.add(id);
 
     const pgn = typeof rec.pgn === 'string' ? rec.pgn : '';
-    const sans = extractSansFromPgn(pgn);
-    const moveRecords = sanitizeMoveRecords(
-      rec.moveRecords ?? rec.records ?? [],
-    );
+    // Replaying a PGN is slow, and saves made by this app already have what
+    // it is read for, so it only happens for old or hand-edited entries.
+    let sans: string[] | null = null;
+    const readSans = () => (sans ??= extractSansFromPgn(pgn));
+    const moveRecords = readStoredRecords(rec.moveRecords ?? rec.records);
 
     const moveCount =
       typeof rec.moveCount === 'number' && rec.moveCount >= 0
         ? Math.round(rec.moveCount)
-        : Math.ceil(sans.length / 2);
+        : Math.ceil(readSans().length / 2);
 
     const opening =
       typeof rec.opening === 'string' && rec.opening.trim()
         ? rec.opening.trim()
-        : detectOpeningName(sans);
+        : detectOpeningName(readSans());
 
     const playerColor = normalizeColor(rec.playerColor ?? rec.color);
     const result = normalizeResult(rec.result);
-
-    // Recompute blunder/mistake/inaccuracy counts if missing in v1 saves
-    let blunders =
-      typeof rec.blunders === 'number' && rec.blunders >= 0
-        ? Math.round(rec.blunders)
-        : 0;
-    let mistakes =
-      typeof rec.mistakes === 'number' && rec.mistakes >= 0
-        ? Math.round(rec.mistakes)
-        : 0;
-    let inaccuracies =
-      typeof rec.inaccuracies === 'number' && rec.inaccuracies >= 0
-        ? Math.round(rec.inaccuracies)
-        : 0;
-
-    if (
-      rec.blunders === undefined &&
-      rec.mistakes === undefined &&
-      moveRecords.length > 0
-    ) {
-      for (const mr of moveRecords) {
-        if (mr.color !== playerColor) continue;
-        if (mr.class === 'blunder') blunders += 1;
-        else if (mr.class === 'mistake') mistakes += 1;
-        else if (mr.class === 'inaccuracy') inaccuracies += 1;
-      }
-    }
 
     const accuracy =
       typeof rec.accuracy === 'number' && Number.isFinite(rec.accuracy)
@@ -422,6 +405,19 @@ export function migrateHistoryPayload(raw: unknown): HistoryStorageSchema {
         ? Math.round(rec.customBotRating)
         : null;
 
+    const mode = normalizeMode(rec.mode);
+    const storedCount = (value: unknown) =>
+      typeof value === 'number' && value >= 0 ? Math.round(value) : 0;
+    // The ratings may just have been brought up to date, so count them again.
+    const slips =
+      moveRecords.length > 0
+        ? countSlips({ mode, playerColor, importMeta }, moveRecords)
+        : {
+            blunders: storedCount(rec.blunders),
+            mistakes: storedCount(rec.mistakes),
+            inaccuracies: storedCount(rec.inaccuracies),
+          };
+
     migrated.push({
       id,
       dateIso,
@@ -432,16 +428,14 @@ export function migrateHistoryPayload(raw: unknown): HistoryStorageSchema {
       ...(customBotRating !== null ? { customBotRating } : {}),
       playerColor,
       skillLevel,
-      mode: normalizeMode(rec.mode),
+      mode,
       result,
       outcome: normalizeOutcome(rec.outcome),
       resultMessage,
       moveCount,
       opening,
       accuracy,
-      blunders,
-      mistakes,
-      inaccuracies,
+      ...slips,
       takeBacks:
         typeof rec.takeBacks === 'number' && rec.takeBacks >= 0
           ? Math.round(rec.takeBacks)
@@ -463,6 +457,42 @@ export function migrateHistoryPayload(raw: unknown): HistoryStorageSchema {
   };
 }
 
+/**
+ * The last history read or written, kept so that the many places that ask for
+ * it don't each parse several megabytes. Matching on the stored text itself
+ * means another tab's change is always noticed.
+ */
+let lastHistory: { storageKey: string; raw: string; games: SavedGame[] } | null = null;
+
+/** The stored history, or undefined when it is damaged beyond reading. */
+function parseHistory(raw: string): unknown {
+  try {
+    const parsed = JSON.parse(raw) as { games?: unknown } | unknown[] | null;
+    const games = Array.isArray(parsed) ? parsed : parsed?.games;
+    return Array.isArray(games) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Keeps a history that can't be read under its own key. The next save would
+ * otherwise write a fresh one over it and the games would be gone for good.
+ */
+function setAsideDamaged(storageKey: string, raw: string): void {
+  try {
+    window.localStorage.removeItem(storageKey);
+    window.localStorage.setItem(`${storageKey}-damaged`, raw);
+  } catch {
+    // No room for it under the longer name: put it back.
+    window.localStorage.setItem(storageKey, raw);
+    return;
+  }
+  reportSaveFailure(
+    'Your saved games could not be read, so History starts empty. The damaged file was kept, and new games are saved as usual.',
+  );
+}
+
 export function loadSavedGames(
   storageKey: string = HISTORY_STORAGE_KEY,
 ): SavedGame[] {
@@ -470,21 +500,32 @@ export function loadSavedGames(
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
+    if (lastHistory?.storageKey === storageKey && lastHistory.raw === raw) {
+      return lastHistory.games;
+    }
+    const parsed = parseHistory(raw);
+    if (parsed === undefined) {
+      setAsideDamaged(storageKey, raw);
+      return [];
+    }
     const rawVersion =
       parsed && typeof parsed === 'object' && !Array.isArray(parsed)
         ? (parsed as { version?: unknown }).version
         : null;
     const migrated = migrateHistoryPayload(parsed);
 
+    let storedRaw = raw;
     // Persist upgraded schema silently if it was migrated from v1
     if (rawVersion !== HISTORY_SCHEMA_VERSION && migrated.games.length > 0) {
       try {
-        window.localStorage.setItem(storageKey, JSON.stringify(migrated));
+        const upgraded = JSON.stringify(migrated);
+        window.localStorage.setItem(storageKey, upgraded);
+        storedRaw = upgraded;
       } catch {
         // Ignore quota error on passive migration write
       }
     }
+    lastHistory = { storageKey, raw: storedRaw, games: migrated.games };
 
     return migrated.games;
   } catch {
@@ -512,7 +553,10 @@ export function persistSavedGames(
   };
 
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(payload));
+    const raw = JSON.stringify(payload);
+    window.localStorage.setItem(storageKey, raw);
+    lastHistory = { storageKey, raw, games: capped };
+    clearSaveFailure();
     return { saved: true, trimmedCount, quotaExceeded: false, errorMessage: null };
   } catch (err) {
     const isQuota =
@@ -520,14 +564,11 @@ export function persistSavedGames(
       (err.name === 'QuotaExceededError' ||
         err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
         err.code === 22);
-    return {
-      saved: false,
-      trimmedCount,
-      quotaExceeded: isQuota,
-      errorMessage: isQuota
-        ? 'Browser storage is full. Export your data in Settings → Data and delete older games to free space.'
-        : 'Unable to save game history to browser storage.',
-    };
+    const errorMessage = isQuota
+      ? 'Not saved: browser storage is full. Export your data in Settings, then delete older games in History.'
+      : 'Not saved: your browser is blocking storage for this site, so games are lost when you leave.';
+    reportSaveFailure(errorMessage);
+    return { saved: false, trimmedCount, quotaExceeded: isQuota, errorMessage };
   }
 }
 
@@ -566,25 +607,11 @@ export function updateSavedGameAnalysis(
   const existing = loadSavedGames(storageKey);
   const next = existing.map((g) => {
     if (g.id !== id) return g;
-    const countBothSides =
-      g.mode === 'watch' ||
-      (g.mode === 'imported' && g.importMeta?.sideChoice === 'neither');
-    let blunders = 0;
-    let mistakes = 0;
-    let inaccuracies = 0;
-    for (const rec of moveRecords) {
-      if (!countBothSides && rec.color !== g.playerColor) continue;
-      if (rec.class === 'blunder') blunders += 1;
-      else if (rec.class === 'mistake') mistakes += 1;
-      else if (rec.class === 'inaccuracy') inaccuracies += 1;
-    }
     return {
       ...g,
       moveRecords,
       accuracy,
-      blunders,
-      mistakes,
-      inaccuracies,
+      ...countSlips(g, moveRecords),
       ...(g.importMeta && typeof analyzedDepth === 'number'
         ? { importMeta: { ...g.importMeta, analyzedDepth } }
         : {}),
@@ -669,18 +696,14 @@ export function formatGamePgn(game: SavedGame): string {
       ? 'White (Self)'
       : game.playerColor === 'w'
         ? 'You'
-        : game.customBotRating
-          ? `Stockfish ~${game.customBotRating}`
-          : `Stockfish Lvl ${game.skillLevel}`;
+        : `Stockfish ${formatApproxRating(savedBotRating(game))}`;
   const blackName = isWatch
     ? (game.watchMeta?.blackBotName ?? 'Stockfish')
     : isCustomBoth
       ? 'Black (Self)'
       : game.playerColor === 'b'
         ? 'You'
-        : game.customBotRating
-          ? `Stockfish ~${game.customBotRating}`
-          : `Stockfish Lvl ${game.skillLevel}`;
+        : `Stockfish ${formatApproxRating(savedBotRating(game))}`;
 
   let pgnResult = '1/2-1/2';
   if (isWatch) {
@@ -699,8 +722,8 @@ export function formatGamePgn(game: SavedGame): string {
     .trim();
 
   const headers = [
-    `[Event "${game.title || (isWatch ? 'Chess Coach Watch Match' : isCustomBoth ? 'Custom Position (Both Sides)' : game.mode === 'custom-bot' ? 'Custom Position vs Bot' : 'Chess Coach Game')}"]`,
-    `[Site "Chess Coach"]`,
+    `[Event "${game.title || (isWatch ? 'calibrachess Watch Match' : isCustomBoth ? 'Custom Position (Both Sides)' : game.mode === 'custom-bot' ? 'Custom Position vs Bot' : 'calibrachess Game')}"]`,
+    `[Site "calibrachess"]`,
     `[Date "${datePart}"]`,
     `[White "${whiteName}"]`,
     `[Black "${blackName}"]`,

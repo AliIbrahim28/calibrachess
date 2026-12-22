@@ -1,6 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { loadCoachSettings } from './coach/types';
 import type { CustomBotGameSetup } from './components/BotSetupDialog';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
 import { WelcomeDialog } from './components/WelcomeDialog';
 import { loadSavedGames, type SavedGame } from './history/storage';
@@ -8,17 +9,37 @@ import { useAppearance } from './hooks/useAppearance';
 import { hasSeenWelcome } from './hooks/welcomeState';
 import { sharedImportQueue } from './import/queue';
 import { HomeScreen, type LastUsedMode } from './screens/HomeScreen';
+import { ModeRail, type RailMode } from './components/shell/ModeRail';
+import { railModeForScreen } from './components/shell/railModeForScreen';
+import { SaveFailureNotice } from './components/shell/SaveFailureNotice';
+import { ScreenLoading } from './components/shell/ScreenLoading';
 import { PlayScreen } from './screens/PlayScreen';
-import { WatchScreen } from './screens/WatchScreen';
-import { WatchSetupScreen } from './screens/WatchSetupScreen';
+import { lazyScreen } from './app/lazyScreen';
+import { loadPuzzleSessionPrefs } from './puzzles/progress';
+import { summarizeStoredGame, type LiveGameSummary } from './app/liveGame';
+import {
+  resolveScreen,
+  screenBeforeRefresh,
+  useScreenHistory,
+  type AppScreen,
+} from './app/screenHistory';
+import { ScreenBoundary } from './components/shell/ScreenBoundary';
+import { loadLiveGame } from './game/liveGameStorage';
+import { createPreloader } from './app/preload';
+import { screenLoaders } from './app/screenLoaders';
 import type { PracticePosition } from './stats/practiceQueue';
 
-const LazyReviewScreen = lazy(() => import('./components/ReviewScreen'));
-const LazyImportScreen = lazy(() => import('./screens/ImportScreen'));
-const LazyPuzzleHomeScreen = lazy(() => import('./screens/PuzzleHomeScreen'));
-const LazyPuzzleScreen = lazy(() => import('./screens/PuzzleScreen'));
-const LazyEditorScreen = lazy(() => import('./screens/EditorScreen'));
-const LazySandboxScreen = lazy(() => import('./screens/SandboxScreen'));
+const LazyReviewScreen = lazyScreen('review', (m) => m.default);
+const LazyImportScreen = lazyScreen('import', (m) => m.default);
+const LazyPuzzleHomeScreen = lazyScreen('puzzleHome', (m) => m.default);
+const LazySettingsScreen = lazyScreen('settings', (m) => m.default);
+const LazyReviewEmptyScreen = lazyScreen('reviewEmpty', (m) => m.default);
+const LazyPuzzleScreen = lazyScreen('puzzle', (m) => m.default);
+const LazyEditorScreen = lazyScreen('editor', (m) => m.default);
+const LazySandboxScreen = lazyScreen('sandbox', (m) => m.default);
+const LazyWatchScreen = lazyScreen('watch', (m) => m.WatchScreen);
+const LazyWatchSetupScreen = lazyScreen('watchSetup', (m) => m.WatchSetupScreen);
+const screenPreloader = createPreloader(screenLoaders);
 import type { PuzzleSessionConfig } from './puzzles/types';
 import {
   loadWatchCommentarySettings,
@@ -39,17 +60,6 @@ import {
 
 const LAST_MODE_STORAGE_KEY = 'chess-coach-last-mode-v1';
 
-type AppScreen =
-  | 'home'
-  | 'play'
-  | 'watch-setup'
-  | 'watch'
-  | 'review'
-  | 'import'
-  | 'puzzle-home'
-  | 'puzzle'
-  | 'editor'
-  | 'sandbox';
 type PlayInitialTab = 'coach' | 'history' | 'stats' | 'settings';
 
 interface ReviewSessionContext {
@@ -83,9 +93,30 @@ function saveLastUsedMode(
   }
 }
 
+interface PlayScreenRequest {
+  tab?: PlayInitialTab;
+  reviewGame?: SavedGame | null;
+  fromFen?: string | null;
+  customBotSetup?: CustomBotGameSetup | null;
+  practicePositions?: PracticePosition[] | null;
+  skipDialog?: boolean;
+  recordLastUsed?: boolean;
+}
+
 export default function App() {
   const appearance = useAppearance();
-  const [screen, setScreen] = useState<AppScreen>('home');
+  /** A Play game saved before a refresh; the first Play screen carries on with it. */
+  const [restoredGame, setRestoredGame] = useState(loadLiveGame);
+  const [screen, setScreen] = useState<AppScreen>(() => {
+    const before = screenBeforeRefresh();
+    return before === null
+      ? 'home'
+      : resolveScreen(before, { play: restoredGame !== null, review: false, sandbox: false });
+  });
+  /** A Play game still being played; Play stays mounted (hidden) for it. */
+  const [liveGame, setLiveGame] = useState<LiveGameSummary | null>(() =>
+    summarizeStoredGame(restoredGame),
+  );
   const [lastUsedMode, setLastUsedMode] = useState<LastUsedMode>(() =>
     loadLastUsedMode(),
   );
@@ -205,16 +236,8 @@ export default function App() {
     setScreen('home');
   }, [refreshSavedGames]);
 
-  const openPlayScreen = useCallback(
-    (options?: {
-      tab?: PlayInitialTab;
-      reviewGame?: SavedGame | null;
-      fromFen?: string | null;
-      customBotSetup?: CustomBotGameSetup | null;
-      practicePositions?: PracticePosition[] | null;
-      skipDialog?: boolean;
-      recordLastUsed?: boolean;
-    }) => {
+  const startPlayScreen = useCallback(
+    (options?: PlayScreenRequest) => {
       if (options?.recordLastUsed !== false) {
         saveLastUsedMode('play');
         setLastUsedMode('play');
@@ -225,11 +248,55 @@ export default function App() {
       setPlayInitialCustomBotSetup(options?.customBotSetup ?? null);
       setPlayInitialPracticePositions(options?.practicePositions ?? null);
       setPlaySkipNewGameDialog(Boolean(options?.skipDialog));
+      setRestoredGame(null);
       setPlaySessionKey((prev) => prev + 1);
       setScreen('play');
     },
     [],
   );
+
+  // Opening Play starts a fresh session, which would drop a game still being
+  // played. Ask first; the person can go back to their game instead.
+  const liveGameRef = useRef(liveGame);
+  useEffect(() => {
+    liveGameRef.current = liveGame;
+  }, [liveGame]);
+  const [pendingPlay, setPendingPlay] = useState<PlayScreenRequest | null>(null);
+  const openPlayScreen = useCallback(
+    (options?: PlayScreenRequest) => {
+      if (liveGameRef.current) setPendingPlay(options ?? {});
+      else startPlayScreen(options);
+    },
+    [startPlayScreen],
+  );
+
+  const handleBackOrForward = useCallback(
+    (target: AppScreen): AppScreen => {
+      setShowShortcuts(false);
+      setPendingPlay(null);
+      if (target === 'play' && !liveGame) {
+        // Play keeps nothing once its game is over: coming back from the
+        // review shows the finished games, anything else a new game.
+        const fromReview = screen === 'review';
+        startPlayScreen({
+          tab: fromReview ? 'history' : 'coach',
+          skipDialog: fromReview,
+          recordLastUsed: false,
+        });
+        return 'play';
+      }
+      const next = resolveScreen(target, {
+        play: true,
+        review: reviewContext !== null,
+        sandbox: sandboxStartFen !== null,
+      });
+      if (next === 'home') refreshSavedGames();
+      setScreen(next);
+      return next;
+    },
+    [liveGame, refreshSavedGames, reviewContext, sandboxStartFen, screen, startPlayScreen],
+  );
+  useScreenHistory(screen, handleBackOrForward);
 
   const openInteractiveReview = useCallback(
     (
@@ -271,6 +338,16 @@ export default function App() {
     setPuzzleSessionKey((prev) => prev + 1);
     setScreen('puzzle');
   }, []);
+
+  /** Home's daily puzzle entry: the same session Puzzles home starts. */
+  const startDailyPuzzle = useCallback(() => {
+    startPuzzleSession({
+      ...loadPuzzleSessionPrefs(),
+      mode: 'practice',
+      practiceLength: 5,
+      special: 'daily',
+    });
+  }, [startPuzzleSession]);
 
   const openEditorScreen = useCallback((initialFen?: string | null) => {
     saveLastUsedMode('editor');
@@ -350,60 +427,71 @@ export default function App() {
 
   const lastSavedGame = savedGames[0] ?? null;
 
+  const openSettingsScreen = useCallback(() => {
+    setScreen('settings');
+  }, []);
+
+  /** Mode rail: one click per mode from every screen. */
+  const openRailMode = useCallback(
+    (mode: RailMode) => {
+      if (mode === 'play' && liveGame) setScreen('play');
+      else if (mode === 'play') openPlayScreen({ tab: 'coach', skipDialog: false });
+      else if (mode === 'puzzles') openPuzzleHome();
+      else if (mode === 'review') {
+        if (lastSavedGame) openInteractiveReview(lastSavedGame, { returnTo: 'home' });
+        else setScreen('review-empty');
+      } else if (mode === 'watch') openWatchSetup();
+      else if (mode === 'editor') openEditorScreen();
+      else if (mode === 'import') openImportScreen();
+      else if (mode === 'settings') openSettingsScreen();
+    },
+    [
+      lastSavedGame,
+      liveGame,
+      openEditorScreen,
+      openImportScreen,
+      openInteractiveReview,
+      openPlayScreen,
+      openPuzzleHome,
+      openSettingsScreen,
+      openWatchSetup,
+    ],
+  );
+
+  // Fetch the other screens' code while the browser is idle, so switching
+  // modes later doesn't wait on the network.
+  useEffect(() => screenPreloader.preloadWhenIdle(window), []);
+
+  const railCurrent = railModeForScreen(screen);
+
+  // Background import analysis pauses for a live game only while Play is in
+  // front; a game kept for "Continue game" shouldn't hold imports back.
+  // Play and Watch set it themselves while they are in front.
+  useEffect(() => {
+    if (screen === 'watch') return;
+    if (screen === 'play') {
+      if (liveGame) sharedImportQueue.setLiveGameInProgress(true);
+      return;
+    }
+    if (liveGame) sharedImportQueue.setLiveGameInProgress(false);
+  }, [screen, liveGame]);
+
   return (
     <>
-      {screen === 'home' && (
-        <HomeScreen
-          lastUsedMode={lastUsedMode}
-          lastSavedGame={lastSavedGame}
-          savedGamesCount={savedGames.length}
-          theme={appearance.theme}
-          onToggleTheme={appearance.toggleTheme}
-          onOpenShortcuts={() => setShowShortcuts(true)}
-          onChoosePlay={() => openPlayScreen({ tab: 'coach', skipDialog: false })}
-          onChooseWatch={() => openWatchSetup()}
-          onChooseImport={openImportScreen}
-          onChoosePuzzles={() => openPuzzleHome()}
-          onChooseEditor={() => openEditorScreen()}
-          onOpenLastReview={() => {
-            if (!lastSavedGame) return;
-            openInteractiveReview(lastSavedGame, { returnTo: 'home' });
-          }}
-          onOpenHistory={() =>
-            openPlayScreen({
-              tab: 'history',
-              skipDialog: true,
-              recordLastUsed: false,
-            })
-          }
-          onOpenStats={() =>
-            openPlayScreen({
-              tab: 'stats',
-              skipDialog: true,
-              recordLastUsed: false,
-            })
-          }
-          onOpenSettings={() =>
-            openPlayScreen({
-              tab: 'settings',
-              skipDialog: true,
-              recordLastUsed: false,
-            })
-          }
-        />
-      )}
-
-      {screen === 'play' && (
+      {(screen === 'play' || liveGame !== null) && (
+        // Play stays mounted while a game is in progress, so Home can offer
+        // "Continue game". Hidden, it ignores keys (it treats itself as covered).
+        <div className="play-keep" hidden={screen !== 'play'}>
         <PlayScreen
           key={playSessionKey}
           initialSideTab={playInitialTab}
+          initialLiveGame={restoredGame}
           initialReviewGame={playInitialReviewGame}
           initialPlayFromFen={playInitialFromFen}
           initialCustomBotSetup={playInitialCustomBotSetup}
           initialPracticePositions={playInitialPracticePositions}
           skipInitialNewGameDialog={playSkipNewGameDialog}
           theme={appearance.theme}
-          boardTheme={appearance.boardTheme}
           onToggleTheme={appearance.toggleTheme}
           onUpdateAppearance={appearance.updateAppearance}
           watchAnalysisDepth={watchAnalysisDepth}
@@ -413,7 +501,7 @@ export default function App() {
           watchCommentarySettings={watchCommentarySettings}
           onUpdateWatchCommentarySettings={handleUpdateWatchCommentarySettings}
           showWelcome={showWelcome}
-          showShortcuts={showShortcuts}
+          showShortcuts={showShortcuts || screen !== 'play'}
           onShowWelcome={() => setShowWelcome(true)}
           onOpenShortcuts={() => setShowShortcuts(true)}
           onGoHome={navigateHome}
@@ -429,11 +517,64 @@ export default function App() {
             })
           }
           onGamesChanged={refreshSavedGames}
+          onOpenMode={openRailMode}
+          onPreloadMode={screenPreloader.preloadMode}
+          onLiveGameChange={setLiveGame}
+          inFront={screen === 'play'}
+        />
+        </div>
+      )}
+
+      {screen !== 'play' && (
+        <div className="app-frame">
+          <ModeRail
+            current={railCurrent}
+            onSelect={openRailMode}
+            onPreload={screenPreloader.preloadMode}
+            onHome={navigateHome}
+            currentLabel={screen === 'sandbox' ? 'Sandbox' : undefined}
+          />
+          <div className="app-frame__main">
+          <ScreenBoundary key={screen} onGoHome={navigateHome}>
+      {screen === 'home' && (
+        <HomeScreen
+          lastUsedMode={lastUsedMode}
+          lastSavedGame={lastSavedGame}
+          savedGamesCount={savedGames.length}
+          liveGame={liveGame}
+          theme={appearance.theme}
+          onToggleTheme={appearance.toggleTheme}
+          onOpenShortcuts={() => setShowShortcuts(true)}
+          onContinueGame={() => setScreen('play')}
+          onChoosePlay={() => openPlayScreen({ tab: 'coach', skipDialog: false })}
+          onChooseWatch={() => openWatchSetup()}
+          onChooseImport={openImportScreen}
+          onChoosePuzzles={() => openPuzzleHome()}
+          onStartDailyPuzzle={startDailyPuzzle}
+          onChooseEditor={() => openEditorScreen()}
+          onOpenReview={() => openRailMode('review')}
+          onOpenHistory={() =>
+            openPlayScreen({
+              tab: 'history',
+              skipDialog: true,
+              recordLastUsed: false,
+            })
+          }
+          onOpenStats={() =>
+            openPlayScreen({
+              tab: 'stats',
+              skipDialog: true,
+              recordLastUsed: false,
+            })
+          }
+          onOpenSettings={openSettingsScreen}
         />
       )}
 
+
       {screen === 'watch-setup' && (
-        <WatchSetupScreen
+        <Suspense fallback={<ScreenLoading label="Loading Watch…" />}>
+        <LazyWatchSetupScreen
           initialConfig={watchConfig}
           drawRules={watchDrawRules}
           onDrawRulesChange={handleWatchDrawRulesChange}
@@ -447,10 +588,12 @@ export default function App() {
           onOpenEditor={() => openEditorScreen()}
           onStartMatch={startWatchMatch}
         />
+        </Suspense>
       )}
 
       {screen === 'watch' && (
-        <WatchScreen
+        <Suspense fallback={<ScreenLoading label="Loading Watch…" />}>
+        <LazyWatchScreen
           key={watchSessionKey}
           initialConfig={watchConfig}
           savedWatchGame={watchSavedGame}
@@ -461,7 +604,6 @@ export default function App() {
           watchCommentarySettings={watchCommentarySettings}
           onUpdateWatchCommentarySettings={handleUpdateWatchCommentarySettings}
           theme={appearance.theme}
-          boardTheme={appearance.boardTheme}
           onToggleTheme={appearance.toggleTheme}
           onUpdateAppearance={appearance.updateAppearance}
           showShortcuts={showShortcuts}
@@ -493,6 +635,7 @@ export default function App() {
           }
           onGamesChanged={refreshSavedGames}
         />
+        </Suspense>
       )}
 
       {screen === 'review' && reviewContext && (
@@ -509,13 +652,14 @@ export default function App() {
             savedGame={reviewContext.game}
             autoAnalyze={reviewContext.autoAnalyze}
             theme={appearance.theme}
-            boardTheme={appearance.boardTheme}
             onToggleTheme={appearance.toggleTheme}
             onOpenShortcuts={() => setShowShortcuts(true)}
             onGoHome={navigateHome}
             onExitReview={() => {
               refreshSavedGames();
-              if (reviewContext.returnTo === 'play') {
+              if (reviewContext.returnTo === 'play' && liveGame) {
+                setScreen('play');
+              } else if (reviewContext.returnTo === 'play') {
                 openPlayScreen({
                   tab: 'history',
                   skipDialog: true,
@@ -611,7 +755,6 @@ export default function App() {
             key={puzzleSessionKey}
             config={puzzleSessionConfig}
             theme={appearance.theme}
-            boardTheme={appearance.boardTheme}
             onToggleTheme={appearance.toggleTheme}
             onOpenShortcuts={() => setShowShortcuts(true)}
             onGoHome={navigateHome}
@@ -672,6 +815,70 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      {screen === 'settings' && (
+        <Suspense
+          fallback={
+            <div className="tab-loading-state" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading settings…</span>
+            </div>
+          }
+        >
+          <LazySettingsScreen
+            theme={appearance.theme}
+            onToggleTheme={appearance.toggleTheme}
+            onUpdateAppearance={appearance.updateAppearance}
+            watchAnalysisDepth={watchAnalysisDepth}
+            onWatchAnalysisDepthChange={handleWatchAnalysisDepthChange}
+            watchDrawRules={watchDrawRules}
+            onWatchDrawRulesChange={handleWatchDrawRulesChange}
+            watchCommentarySettings={watchCommentarySettings}
+            onUpdateWatchCommentarySettings={handleUpdateWatchCommentarySettings}
+            onGoHome={navigateHome}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onShowWelcome={() => setShowWelcome(true)}
+            onGamesChanged={refreshSavedGames}
+          />
+        </Suspense>
+      )}
+
+      {screen === 'review-empty' && (
+        <Suspense fallback={null}>
+          <LazyReviewEmptyScreen
+            theme={appearance.theme}
+            onToggleTheme={appearance.toggleTheme}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onGoHome={navigateHome}
+            onPlay={() => openPlayScreen({ tab: 'coach', skipDialog: false })}
+            onOpenImport={openImportScreen}
+            onOpenHistory={() =>
+              openPlayScreen({ tab: 'history', skipDialog: true, recordLastUsed: false })
+            }
+          />
+        </Suspense>
+      )}
+          </ScreenBoundary>
+          </div>
+        </div>
+      )}
+
+      {pendingPlay && (
+        <ConfirmDialog
+          title="End the game in progress?"
+          message={`You're still playing (move ${liveGame?.moveNumber ?? 1}). Going on ends that game.`}
+          confirmLabel="End game and go on"
+          cancelLabel="Keep my game"
+          onConfirm={() => {
+            const request = pendingPlay;
+            setPendingPlay(null);
+            startPlayScreen(request);
+          }}
+          onCancel={() => setPendingPlay(null)}
+        />
+      )}
+
+      <SaveFailureNotice />
 
       {showWelcome && <WelcomeDialog onClose={() => setShowWelcome(false)} />}
 

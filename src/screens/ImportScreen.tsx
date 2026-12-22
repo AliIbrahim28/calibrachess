@@ -184,7 +184,7 @@ export function ImportScreen({
           sideChoice: item.side,
         });
         const { result } = upsertSavedGame(converted);
-        if (result.quotaExceeded && result.errorMessage) {
+        if (result.errorMessage) {
           quotaMessage = result.errorMessage;
           break;
         }
@@ -240,7 +240,7 @@ export function ImportScreen({
       if (isSingleReview) {
         setStatusNotice({
           tone: 'info',
-          text: `Analyzing "${newlySaved[0].opening}" — review will open automatically when finished.${trimSuffix}`,
+          text: `Analyzing "${newlySaved[0].opening}". Review will open automatically when finished.${trimSuffix}`,
         });
       } else {
         setStatusNotice({
@@ -469,6 +469,12 @@ export function ImportScreen({
     setNewIdentityInput('');
   };
 
+  const pickReady =
+    (activeTab === 'chesscom' && chesscomResult !== null) ||
+    (activeTab === 'lichess' && lichessResult !== null) ||
+    (activeTab === 'paste' && pastePreview !== null) ||
+    (activeTab === 'upload' && uploadPreview !== null);
+
   return (
     <div className="app-shell app-shell--setup">
       <ScreenHeader
@@ -491,7 +497,9 @@ export function ImportScreen({
                 <span>
                   {activeTab === 'lichess'
                     ? 'Your username is sent only to Lichess to fetch your public games. Nothing is sent to our servers.'
-                    : 'Your username is sent only to chess.com to fetch your public games. Nothing is sent to our servers.'}
+                    : activeTab === 'chesscom'
+                      ? 'Your username is sent only to Chess.com to fetch your public games. Nothing is sent to our servers.'
+                      : 'Pasted and uploaded games stay on this device.'}
                 </span>
               </p>
             </div>
@@ -571,364 +579,401 @@ export function ImportScreen({
             </div>
           )}
 
-          {/* Live background analysis progress */}
-          <ImportProgress />
-
-          {/* Status feedback banner */}
-          {statusNotice && (
-            <div
-              id="import-status-notice"
-              className={`import-notice import-notice--${statusNotice.tone}`}
-              role="status"
-            >
-              <div className="import-notice__body">
-                <Icon
-                  name={statusNotice.tone === 'error' ? 'alert' : 'check'}
-                  size={14}
-                />
-                <span>{statusNotice.text}</span>
+          <ol className="isteps" aria-label="Import steps">
+            <li className="istep" data-state="active">
+              <div className="istep__head">
+                <span className="istep__no" aria-hidden="true">1</span>
+                <h3 className="istep__title">Source</h3>
               </div>
-              {statusNotice.showHistoryBtn && (
-                <button
-                  type="button"
-                  className="btn btn--xs btn--accent"
-                  onClick={onOpenHistory}
-                >
-                  Open History
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Source Tabs */}
-          <div className="import-tabs" role="tablist" aria-label="Import source">
-            {(
-              [
-                ['chesscom', 'From chess.com'],
-                ['paste', 'Paste PGN'],
-                ['upload', 'Upload file'],
-                ['lichess', 'From Lichess'],
-              ] as [ImportTabId, string][]
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                id={`import-tab-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === id}
-                className={`import-tab-btn ${
-                  activeTab === id ? 'import-tab-btn--active' : ''
-                }`}
-                onClick={() => setActiveTab(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Scrollable tab body */}
-          <div className="import-tab-body" role="tabpanel">
-            {/* TAB A: From chess.com */}
-            {activeTab === 'chesscom' && (
-              <div className="import-pane">
-                <form
-                  className="import-fetch-form"
-                  onSubmit={(e) => void handleFetchChesscom(e, 2)}
-                >
-                  <label htmlFor="chesscom-username-input" className="setting-row__label">
-                    chess.com username
-                  </label>
-                  <div className="import-fetch-row">
-                    <input
-                      id="chesscom-username-input"
-                      type="text"
-                      className="text-input"
-                      placeholder="e.g. hikaru or your username"
-                      autoComplete="username"
-                      value={chesscomInput}
-                      onChange={(e) => setChesscomInput(e.target.value)}
-                    />
-                    <button
-                      id="chesscom-fetch-btn"
-                      type="submit"
-                      className="btn btn--accent btn--sm"
-                      disabled={chesscomLoading}
-                    >
-                      {chesscomLoading ? (
-                        <>
-                          <span className="spinner" aria-hidden="true" />
-                          <span>Fetching…</span>
-                        </>
-                      ) : (
-                        <>
-                          <Icon name="search" size={13} />
-                          <span>Fetch games</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </form>
-
-                {chesscomError && (
-                  <div
-                    id="chesscom-error-box"
-                    className="import-notice import-notice--error"
-                    role="alert"
+              <div className="isource" role="tablist" aria-label="Import source">
+                {(
+                  [
+                    ['chesscom', 'Chess.com'],
+                    ['lichess', 'Lichess'],
+                    ['paste', 'Paste PGN'],
+                    ['upload', 'Upload'],
+                  ] as [ImportTabId, string][]
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    id={`import-tab-${id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === id}
+                    aria-controls="import-source-panel"
+                    className="isource__btn"
+                    onClick={() => setActiveTab(id)}
                   >
-                    <div className="import-notice__body">
-                      <Icon name="alert" size={14} />
-                      <span>{chesscomError.message}</span>
-                    </div>
-                    {chesscomError.suggestPaste && (
-                      <div className="import-notice__actions">
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div id="import-source-panel" className="import-tab-body" role="tabpanel">
+                {activeTab === 'chesscom' && (
+                  <div className="import-pane">
+                    <form
+                      className="import-fetch-form"
+                      onSubmit={(e) => void handleFetchChesscom(e, 2)}
+                    >
+                      <label htmlFor="chesscom-username-input" className="setting-row__label">
+                        chess.com username
+                      </label>
+                      <div className="import-fetch-row">
+                        <input
+                          id="chesscom-username-input"
+                          type="text"
+                          className="text-input"
+                          placeholder="e.g. hikaru or your username"
+                          autoComplete="username"
+                          value={chesscomInput}
+                          onChange={(e) => setChesscomInput(e.target.value)}
+                        />
                         <button
-                          type="button"
-                          className="btn btn--xs"
-                          onClick={() => setActiveTab('paste')}
+                          id="chesscom-fetch-btn"
+                          type="submit"
+                          className="btn btn--accent btn--sm"
+                          disabled={chesscomLoading}
                         >
-                          Switch to Paste PGN
+                          {chesscomLoading ? (
+                            <>
+                              <span className="spinner" aria-hidden="true" />
+                              <span>Fetching…</span>
+                            </>
+                          ) : (
+                            <>
+                              <Icon name="search" size={13} />
+                              <span>Fetch games</span>
+                            </>
+                          )}
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn--xs"
-                          onClick={() => setActiveTab('upload')}
-                        >
-                          Upload file
-                        </button>
+                      </div>
+                    </form>
+
+                    {chesscomError && (
+                      <div
+                        id="chesscom-error-box"
+                        className="import-notice import-notice--error"
+                        role="alert"
+                      >
+                        <div className="import-notice__body">
+                          <Icon name="alert" size={14} />
+                          <span>{chesscomError.message}</span>
+                        </div>
+                        {chesscomError.suggestPaste && (
+                          <div className="import-notice__actions">
+                            <button
+                              type="button"
+                              className="btn btn--xs"
+                              onClick={() => setActiveTab('paste')}
+                            >
+                              Switch to Paste PGN
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--xs"
+                              onClick={() => setActiveTab('upload')}
+                            >
+                              Upload file
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
                 )}
+                {activeTab === 'lichess' && (
+                  <div className="import-pane">
+                    <form
+                      className="import-fetch-form"
+                      onSubmit={(e) => void handleFetchLichess(e)}
+                    >
+                      <label htmlFor="lichess-username-input" className="setting-row__label">
+                        Lichess username
+                      </label>
+                      <div className="import-fetch-row">
+                        <input
+                          id="lichess-username-input"
+                          type="text"
+                          className="text-input"
+                          placeholder="Enter Lichess username"
+                          autoComplete="username"
+                          value={lichessInput}
+                          onChange={(e) => setLichessInput(e.target.value)}
+                        />
+                        <button
+                          id="lichess-fetch-btn"
+                          type="submit"
+                          className="btn btn--accent btn--sm"
+                          disabled={lichessLoading}
+                        >
+                          {lichessLoading ? (
+                            <>
+                              <span className="spinner" aria-hidden="true" />
+                              <span>Fetching…</span>
+                            </>
+                          ) : (
+                            <>
+                              <Icon name="search" size={13} />
+                              <span>Fetch games</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </form>
 
-                {chesscomResult && (
-                  <ImportGameList
-                    username={chesscomResult.username}
-                    games={chesscomResult.games}
-                    existingSavedGames={savedGames}
-                    hiddenVariantsCount={chesscomResult.hiddenVariantsCount}
-                    hasMoreArchives={chesscomResult.hasMoreArchives}
-                    isLoadingMore={chesscomLoadingOlder}
-                    onLoadOlder={() =>
-                      void handleFetchChesscom(
-                        undefined,
-                        chesscomArchiveLimit + 2,
-                      )
-                    }
-                    onImportSelected={(selected) =>
-                      startImportFlow(selected, chesscomResult.username)
-                    }
-                  />
+                    {lichessError && (
+                      <div
+                        id="lichess-error-box"
+                        className="import-notice import-notice--error"
+                        role="alert"
+                      >
+                        <div className="import-notice__body">
+                          <Icon name="alert" size={14} />
+                          <span>{lichessError.message}</span>
+                        </div>
+                        {lichessError.suggestPaste && (
+                          <div className="import-notice__actions">
+                            <button
+                              type="button"
+                              className="btn btn--xs"
+                              onClick={() => setActiveTab('paste')}
+                            >
+                              Switch to Paste PGN
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--xs"
+                              onClick={() => setActiveTab('upload')}
+                            >
+                              Upload file
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {activeTab === 'paste' && (
+                  <div className="import-pane">
+                    <label htmlFor="paste-pgn-textarea" className="setting-row__label">
+                      Paste one or more games in PGN format (works offline)
+                    </label>
+                    <textarea
+                      id="paste-pgn-textarea"
+                      className="import-pgn-textarea"
+                      rows={7}
+                      placeholder={`[Event "Live Chess"]\n[White "PlayerA"]\n[Black "PlayerB"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0`}
+                      value={pastedText}
+                      onChange={(e) => setPastedText(e.target.value)}
+                    />
+                    <div className="import-paste-actions">
+                      <button
+                        id="paste-pgn-parse-btn"
+                        type="button"
+                        className="btn btn--accent btn--sm"
+                        disabled={!pastedText.trim()}
+                        onClick={handleParsePasted}
+                      >
+                        <Icon name="eye" size={13} />
+                        <span>Preview PGN</span>
+                      </button>
+                      {pastedText && (
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          onClick={() => {
+                            setPastedText('');
+                            setPastePreview(null);
+                          }}
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {activeTab === 'upload' && (
+                  <div className="import-pane">
+                    <div
+                      id="upload-pgn-dropzone"
+                      className={`import-dropzone ${
+                        isDraggingFile ? 'import-dropzone--active' : ''
+                      }`}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsDraggingFile(true);
+                      }}
+                      onDragLeave={() => setIsDraggingFile(false)}
+                      onDrop={handleFileDrop}
+                    >
+                      <Icon name="upload" size={20} />
+                      <p className="import-dropzone__title">
+                        Drop a .pgn or .txt file here
+                      </p>
+                      <p className="import-dropzone__sub">
+                        Up to 5 MB and 200 games · Works completely offline
+                      </p>
+                      <input
+                        ref={fileInputRef}
+                        id="upload-pgn-file-input"
+                        type="file"
+                        accept=".pgn,.txt,text/plain"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void processUploadedFile(file);
+                          e.target.value = '';
+                        }}
+                      />
+                      <button
+                        id="upload-pgn-choose-btn"
+                        type="button"
+                        className="btn btn--sm"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        Choose file
+                      </button>
+                      {uploadedFileName && (
+                        <span className="import-dropzone__file">
+                          Loaded: {uploadedFileName}
+                        </span>
+                      )}
+                    </div>
+
+                    {uploadError && (
+                      <div className="import-notice import-notice--error" role="alert">
+                        <div className="import-notice__body">
+                          <Icon name="alert" size={14} />
+                          <span>{uploadError}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
+            </li>
 
-            {/* TAB B: Paste PGN */}
-            {activeTab === 'paste' && (
-              <div className="import-pane">
-                <label htmlFor="paste-pgn-textarea" className="setting-row__label">
-                  Paste one or more games in PGN format (works offline)
-                </label>
-                <textarea
-                  id="paste-pgn-textarea"
-                  className="import-pgn-textarea"
-                  rows={7}
-                  placeholder={`[Event "Live Chess"]\n[White "PlayerA"]\n[Black "PlayerB"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0`}
-                  value={pastedText}
-                  onChange={(e) => setPastedText(e.target.value)}
-                />
-                <div className="import-paste-actions">
-                  <button
-                    id="paste-pgn-parse-btn"
-                    type="button"
-                    className="btn btn--accent btn--sm"
-                    disabled={!pastedText.trim()}
-                    onClick={handleParsePasted}
-                  >
-                    <Icon name="eye" size={13} />
-                    <span>Preview PGN</span>
-                  </button>
-                  {pastedText && (
+            <li className="istep" data-state={pickReady ? 'active' : 'waiting'}>
+              <div className="istep__head">
+                <span className="istep__no" aria-hidden="true">2</span>
+                <h3 className="istep__title">Pick games</h3>
+              </div>
+              {!pickReady && (
+                <p className="istep__hint">
+                  {activeTab === 'paste'
+                    ? 'Paste a PGN above and press Preview PGN to see its games here.'
+                    : activeTab === 'upload'
+                      ? 'Choose a .pgn file above to see its games here.'
+                      : 'Fetch your games above to pick the ones to review.'}
+                </p>
+              )}
+              {activeTab === 'chesscom' && (
+                <>
+                  {chesscomResult && (
+                                    <ImportGameList
+                                      username={chesscomResult.username}
+                                      games={chesscomResult.games}
+                                      existingSavedGames={savedGames}
+                                      hiddenVariantsCount={chesscomResult.hiddenVariantsCount}
+                                      hasMoreArchives={chesscomResult.hasMoreArchives}
+                                      isLoadingMore={chesscomLoadingOlder}
+                                      onLoadOlder={() =>
+                                        void handleFetchChesscom(
+                                          undefined,
+                                          chesscomArchiveLimit + 2,
+                                        )
+                                      }
+                                      onImportSelected={(selected) =>
+                                        startImportFlow(selected, chesscomResult.username)
+                                      }
+                                    />
+                                  )}
+                </>
+              )}
+              {activeTab === 'lichess' && (
+                <>
+                  {lichessResult && (
+                                    <ImportGameList
+                                      username={lichessResult.username}
+                                      games={lichessResult.games}
+                                      existingSavedGames={savedGames}
+                                      hiddenVariantsCount={lichessResult.hiddenVariantsCount}
+                                      onImportSelected={(selected) =>
+                                        startImportFlow(selected, lichessResult.username)
+                                      }
+                                    />
+                                  )}
+                </>
+              )}
+              {activeTab === 'paste' && (
+                <>
+                  {pastePreview && (
+                                    <ImportPreview
+                                      validGames={pastePreview.valid}
+                                      skippedGames={pastePreview.skipped}
+                                      truncatedByLimit={pastePreview.truncatedByLimit}
+                                      existingSavedGames={savedGames}
+                                      onImportSelected={(selected) => startImportFlow(selected)}
+                                    />
+                                  )}
+                </>
+              )}
+              {activeTab === 'upload' && (
+                <>
+                  {uploadPreview && (
+                                    <ImportPreview
+                                      validGames={uploadPreview.valid}
+                                      skippedGames={uploadPreview.skipped}
+                                      truncatedByLimit={uploadPreview.truncatedByLimit}
+                                      existingSavedGames={savedGames}
+                                      onImportSelected={(selected) => startImportFlow(selected)}
+                                    />
+                                  )}
+                </>
+              )}
+            </li>
+
+            <li className="istep" data-state={statusNotice ? 'active' : 'waiting'}>
+              <div className="istep__head">
+                <span className="istep__no" aria-hidden="true">3</span>
+                <h3 className="istep__title">Done</h3>
+              </div>
+              {/* Live background analysis progress */}
+              <ImportProgress />
+
+              {/* Status feedback banner */}
+              {statusNotice && (
+                <div
+                  id="import-status-notice"
+                  className={`import-notice import-notice--${statusNotice.tone}`}
+                  role="status"
+                >
+                  <div className="import-notice__body">
+                    <Icon
+                      name={statusNotice.tone === 'error' ? 'alert' : 'check'}
+                      size={14}
+                    />
+                    <span>{statusNotice.text}</span>
+                  </div>
+                  {statusNotice.showHistoryBtn && (
                     <button
                       type="button"
-                      className="btn btn--ghost btn--sm"
-                      onClick={() => {
-                        setPastedText('');
-                        setPastePreview(null);
-                      }}
+                      className="btn btn--xs btn--accent"
+                      onClick={onOpenHistory}
                     >
-                      Clear
+                      Open History
                     </button>
                   )}
                 </div>
-
-                {pastePreview && (
-                  <ImportPreview
-                    validGames={pastePreview.valid}
-                    skippedGames={pastePreview.skipped}
-                    truncatedByLimit={pastePreview.truncatedByLimit}
-                    existingSavedGames={savedGames}
-                    onImportSelected={(selected) => startImportFlow(selected)}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* TAB C: Upload file */}
-            {activeTab === 'upload' && (
-              <div className="import-pane">
-                <div
-                  id="upload-pgn-dropzone"
-                  className={`import-dropzone ${
-                    isDraggingFile ? 'import-dropzone--active' : ''
-                  }`}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setIsDraggingFile(true);
-                  }}
-                  onDragLeave={() => setIsDraggingFile(false)}
-                  onDrop={handleFileDrop}
-                >
-                  <Icon name="upload" size={20} />
-                  <p className="import-dropzone__title">
-                    Drop a .pgn or .txt file here
-                  </p>
-                  <p className="import-dropzone__sub">
-                    Up to 5 MB and 200 games · Works completely offline
-                  </p>
-                  <input
-                    ref={fileInputRef}
-                    id="upload-pgn-file-input"
-                    type="file"
-                    accept=".pgn,.txt,text/plain"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void processUploadedFile(file);
-                      e.target.value = '';
-                    }}
-                  />
-                  <button
-                    id="upload-pgn-choose-btn"
-                    type="button"
-                    className="btn btn--sm"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    Choose file
-                  </button>
-                  {uploadedFileName && (
-                    <span className="import-dropzone__file">
-                      Loaded: {uploadedFileName}
-                    </span>
-                  )}
-                </div>
-
-                {uploadError && (
-                  <div className="import-notice import-notice--error" role="alert">
-                    <div className="import-notice__body">
-                      <Icon name="alert" size={14} />
-                      <span>{uploadError}</span>
-                    </div>
-                  </div>
-                )}
-
-                {uploadPreview && (
-                  <ImportPreview
-                    validGames={uploadPreview.valid}
-                    skippedGames={uploadPreview.skipped}
-                    truncatedByLimit={uploadPreview.truncatedByLimit}
-                    existingSavedGames={savedGames}
-                    onImportSelected={(selected) => startImportFlow(selected)}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* TAB D: From Lichess */}
-            {activeTab === 'lichess' && (
-              <div className="import-pane">
-                <form
-                  className="import-fetch-form"
-                  onSubmit={(e) => void handleFetchLichess(e)}
-                >
-                  <label htmlFor="lichess-username-input" className="setting-row__label">
-                    Lichess username
-                  </label>
-                  <div className="import-fetch-row">
-                    <input
-                      id="lichess-username-input"
-                      type="text"
-                      className="text-input"
-                      placeholder="Enter Lichess username"
-                      autoComplete="username"
-                      value={lichessInput}
-                      onChange={(e) => setLichessInput(e.target.value)}
-                    />
-                    <button
-                      id="lichess-fetch-btn"
-                      type="submit"
-                      className="btn btn--accent btn--sm"
-                      disabled={lichessLoading}
-                    >
-                      {lichessLoading ? (
-                        <>
-                          <span className="spinner" aria-hidden="true" />
-                          <span>Fetching…</span>
-                        </>
-                      ) : (
-                        <>
-                          <Icon name="search" size={13} />
-                          <span>Fetch games</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </form>
-
-                {lichessError && (
-                  <div
-                    id="lichess-error-box"
-                    className="import-notice import-notice--error"
-                    role="alert"
-                  >
-                    <div className="import-notice__body">
-                      <Icon name="alert" size={14} />
-                      <span>{lichessError.message}</span>
-                    </div>
-                    {lichessError.suggestPaste && (
-                      <div className="import-notice__actions">
-                        <button
-                          type="button"
-                          className="btn btn--xs"
-                          onClick={() => setActiveTab('paste')}
-                        >
-                          Switch to Paste PGN
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--xs"
-                          onClick={() => setActiveTab('upload')}
-                        >
-                          Upload file
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {lichessResult && (
-                  <ImportGameList
-                    username={lichessResult.username}
-                    games={lichessResult.games}
-                    existingSavedGames={savedGames}
-                    hiddenVariantsCount={lichessResult.hiddenVariantsCount}
-                    onImportSelected={(selected) =>
-                      startImportFlow(selected, lichessResult.username)
-                    }
-                  />
-                )}
-              </div>
-            )}
-          </div>
+              )}
+              {!statusNotice && (
+                <p className="istep__hint">
+                  Imported games are analyzed in the background, and the review
+                  opens when the first one is ready.
+                </p>
+              )}
+            </li>
+          </ol>
         </div>
       </main>
 

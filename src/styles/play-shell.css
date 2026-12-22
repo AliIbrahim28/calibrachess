@@ -1,0 +1,508 @@
+/* ==========================================================================
+   Play shell: mode rail, page grid, phone top bar and action
+   bar, game menu.
+   The board size comes from useStillBoardSize (window size only) and is
+   passed in as --board-px; nothing here sizes the board from its content.
+   ========================================================================== */
+
+/* ---------- Page grid ---------- */
+.play-shell {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'rail banner'
+    'rail main';
+}
+
+.play-shell > .mrail {
+  grid-area: rail;
+}
+
+.play-shell > .engine-error-banner {
+  grid-area: banner;
+}
+
+.play-shell > .workspace--play {
+  grid-area: main;
+  max-width: none;
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto var(--panel-w, 420px);
+  justify-content: center;
+  align-items: center;
+  column-gap: 32px;
+  padding: 24px 32px;
+}
+
+.play-shell .board-column--still {
+  grid-template-rows: 48px auto 48px;
+  align-content: center;
+  height: auto;
+  gap: 8px;
+}
+
+.play-shell .board-row {
+  gap: 8px;
+}
+
+.play-shell .side-column--panel {
+  height: calc(var(--board-px) + 112px);
+  align-self: center;
+}
+
+.play-shell .ptop,
+.play-shell .pbar {
+  display: none;
+}
+
+@media (max-width: 1200px) {
+  .play-shell {
+    --panel-w: 340px;
+  }
+}
+
+.eval-bar__white-fill,
+.eval-bar__green-fill {
+  transition: height var(--dur-eval) var(--ease-move);
+}
+
+/* ---------- Panel header tools (sound) ---------- */
+.ppanel__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Game menu ---------- */
+.gmenu {
+  position: relative;
+}
+
+.gmenu__list {
+  position: absolute;
+  right: 0;
+  z-index: 60;
+  min-width: 248px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--overlay-shadow);
+  animation: gmenu-in var(--dur-arrive) var(--ease-key) both;
+}
+
+.gmenu--up .gmenu__list {
+  bottom: calc(100% + 8px);
+}
+
+.gmenu--down .gmenu__list {
+  top: calc(100% + 8px);
+}
+
+.gmenu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: 500 14px/1.2 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.gmenu__item:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.gmenu__item:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.gmenu__item--danger:not(:disabled) {
+  color: var(--ink-red-text);
+}
+
+.gmenu__item:focus-visible,
+.gmenu__stepper button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.gmenu__kbd {
+  font: 500 11px/1 var(--font-sans);
+  padding: 3px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.gmenu__divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+
+.gmenu__switch {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color var(--dur-plunger) var(--ease-key);
+}
+
+.gmenu__switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    transform var(--dur-plunger) var(--ease-key),
+    background-color var(--dur-plunger) var(--ease-key);
+}
+
+.gmenu__switch--on {
+  background: var(--ivory);
+  box-shadow: inset 0 0 0 1px var(--ivory-edge);
+}
+
+.gmenu__switch--on::after {
+  transform: translateX(12px);
+  background: var(--ivory-ink);
+}
+
+.gmenu__stepper {
+  display: inline-grid;
+  grid-template-columns: 28px 32px 28px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.gmenu__stepper button {
+  height: 28px;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 16px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.gmenu__stepper button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.gmenu__stepper output {
+  min-width: 58px;
+  text-align: center;
+  font: 700 14px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.gmenu__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: var(--overlay-scrim);
+  animation: gmenu-fade var(--dur-sheet) ease-out both;
+}
+
+.gmenu--sheet .gmenu__list {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  max-height: 78dvh;
+  min-width: 0;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-bottom: 0;
+  animation: gmenu-sheet var(--dur-sheet) ease-out both;
+}
+
+.gmenu--sheet .gmenu__item {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+@keyframes gmenu-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gmenu-sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes gmenu-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- Phone (< 900px) ---------- */
+@media (max-width: 899px) {
+  .play-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 48px auto minmax(0, 1fr) 60px;
+    grid-template-areas:
+      'top'
+      'banner'
+      'main'
+      'bar';
+    padding-bottom: 0;
+  }
+
+  .play-shell .mrail {
+    display: none;
+  }
+
+  .play-shell .ptop {
+    grid-area: top;
+    display: flex;
+  }
+
+  .play-shell .pbar {
+    grid-area: bar;
+    display: grid;
+  }
+
+  .play-shell > .workspace--play {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .play-shell .board-column--still {
+    flex: none;
+    grid-template-rows: 44px auto 44px;
+    gap: 0;
+    max-height: none;
+  }
+
+  .play-shell .board-column--still > .board-rail {
+    padding: 0 12px;
+  }
+
+  /* Edge-to-edge board: no rounded corners, the case shows as a thin
+     band above and below. */
+  .play-shell {
+    --board-radius: 0px;
+    --board-case: 0 -3px 0 var(--case), 0 3px 0 var(--case);
+  }
+
+  .play-shell .eval-bar {
+    display: none;
+  }
+
+  .play-shell .side-column--panel {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    align-self: stretch;
+  }
+
+  .play-shell .ppanel {
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  .play-shell .ppanel__title {
+    display: none;
+  }
+
+  .play-shell .ppanel__foot {
+    display: none;
+  }
+
+  /* Lesson steps sit over the bottom player strip, in one row, so the
+     coach's moment and its buttons in the panel stay fully visible. */
+  .play-shell .board-dock {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 2px;
+    width: auto;
+    transform: none;
+    padding: 4px 6px;
+  }
+
+  .play-shell .board-dock__label,
+  .play-shell .board-dock .lesson-progress-dots,
+  .play-shell .board-dock .lesson-controls__buttons .btn > span {
+    display: none;
+  }
+
+  .play-shell .board-dock .lesson-controls {
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .play-shell .board-dock .lesson-controls__row,
+  .play-shell .board-dock .lesson-controls__buttons {
+    flex-wrap: nowrap;
+  }
+
+  .play-shell .board-dock .lesson-controls__buttons .btn {
+    min-width: 36px;
+    justify-content: center;
+  }
+}
+
+/* ---------- Phone top bar ---------- */
+.ptop {
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 6px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.ptop__title {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.ptop__title b {
+  display: block;
+  font: var(--display-weight) 22px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ptop__title span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ptop__lcd {
+  margin-left: 0;
+  flex: none;
+  min-width: 56px;
+  text-align: right;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 2px var(--case-dark);
+}
+
+/* ---------- Phone action bar ---------- */
+.pbar {
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 50;
+}
+
+.pbar > .gmenu {
+  display: grid;
+}
+
+.pbar__btn {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: 500 12px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.pbar__btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pbar__btn:active:not(:disabled) {
+  transform: scale(0.96);
+  transition: transform var(--dur-key) var(--ease-key);
+}
+
+.pbar__btn:disabled {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+.pbar__btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -4px;
+  border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gmenu__list,
+  .gmenu__scrim,
+  .gmenu--sheet .gmenu__list {
+    animation: none;
+  }
+  .gmenu__switch,
+  .gmenu__switch::after,
+  .eval-bar__white-fill,
+  .eval-bar__green-fill {
+    transition-duration: 1ms;
+  }
+  .mrail__item:active,
+  .pbar__btn:active:not(:disabled) {
+    transform: none;
+  }
+}

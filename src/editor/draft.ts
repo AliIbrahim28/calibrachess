@@ -1,6 +1,6 @@
 import { parseFenStrict } from './fen';
 
-export const EDITOR_DRAFT_STORAGE_KEY = 'chess-coach-editor-draft-v1';
+const EDITOR_DRAFT_STORAGE_KEY = 'chess-coach-editor-draft-v1';
 
 export interface EditorDraft {
   fen: string;
@@ -43,16 +43,5 @@ export function saveEditorDraft(
     window.localStorage.setItem(storageKey, JSON.stringify(payload));
   } catch {
     // Ignore storage quota or private mode errors
-  }
-}
-
-export function clearEditorDraft(
-  storageKey: string = EDITOR_DRAFT_STORAGE_KEY,
-): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(storageKey);
-  } catch {
-    // Ignore storage errors
   }
 }

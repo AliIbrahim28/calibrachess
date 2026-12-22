@@ -1,17 +1,23 @@
+import { displayResultMessage } from '../game/resultCopy';
+import { useCoachSettings } from '../coach/coachSettingsStore';
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
 } from 'react';
-import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { Chess, DEFAULT_POSITION, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { classifyMove } from '../analysis/classify';
 import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
-import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { PIECE_VALUES } from '../chess/pieces';
+import { endedByRepetition } from '../analysis/repetition';
+import { markFor, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { bookPliesOf } from '../history/openings';
 import {
   buildBestMoveAdvice,
   computeAverageAccuracy,
@@ -24,9 +30,6 @@ import {
   type ExtendedLineResult,
 } from '../coach/lineExtend';
 import {
-  loadCoachSettings,
-  saveCoachSettings,
-  type CoachSettings,
   type LessonLength,
   type ReviewCommentOn,
   type ReviewOpponentComments,
@@ -35,6 +38,7 @@ import {
 import type { LinePreviewState } from '../coach/useCoach';
 import { Engine } from '../engine/Engine';
 import { formatApproxRating } from '../engine/strength';
+import { savedBotRating } from '../game/opponentRating';
 import type { AnalysisLine, AnalyzeOptions, EngineEvaluation } from '../engine/types';
 import type {
   BoardOrientation,
@@ -44,8 +48,9 @@ import type {
   MoveRecord as GameMove,
 } from '../game/types';
 import type { SavedGame } from '../history/storage';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import { otherSchemeLabel, type UiTheme } from '../hooks/appearanceModel';
 import { useGameHistory } from '../hooks/useGameHistory';
+import { useStillBoardSize } from '../hooks/useStillBoardSize';
 import {
   markPracticePositionSolved,
   normalizeFenForPractice,
@@ -72,7 +77,10 @@ import {
   judgeTryBetterAttempt,
   type TryBetterFeedback,
 } from '../review/tryBetter';
-import { useWalkthrough } from '../review/useWalkthrough';
+import {
+  useWalkthrough,
+  type WalkthroughSpeedMultiplier,
+} from '../review/useWalkthrough';
 import {
   buildGamePracticePositions,
   buildReviewMistakePlies,
@@ -88,33 +96,33 @@ import {
   type ReviewBoardViewFilter,
 } from '../review/walkthroughState';
 import { Board } from './Board';
-import { CapturedPieces } from './CapturedPieces';
 import { EvalBar } from './EvalBar';
 import { Icon } from './Icons';
 import { MoveCard } from './MoveCard';
 import { MoveList } from './MoveList';
 import { MovesAheadSetting } from './MovesAheadSetting';
 import { PromotionDialog } from './PromotionDialog';
-import { ReviewArrowLegend } from './ReviewArrowLegend';
-import { ReviewControls } from './ReviewControls';
-import { SidePanel, type SideTabDefinition } from './SidePanel';
+import { formatLcdEval } from './play/evalLabel';
+import { GameMenu, MoreDots, type GameMenuItem } from './play/GameMenu';
+import { PlayerStrip } from './play/PlayerStrip';
+import { PlayTopBar } from './play/PlayTopBar';
+import { ReviewActionBar } from './review/ReviewActionBar';
+import { ReviewMoments } from './review/ReviewMoments';
+import { ReviewPanel, type ReviewPanelView } from './review/ReviewPanel';
+import {
+  buildReviewMoments,
+  momentCounts,
+  momentRows,
+  type MomentSourceMove,
+} from './review/reviewMomentsModel';
 import { Timeline } from './Timeline';
 import { TryBetterBanner } from './TryBetterBanner';
 
-type MobileTabId = 'coach' | 'moves' | 'settings';
+const WALKTHROUGH_SPEEDS: readonly WalkthroughSpeedMultiplier[] = [0.5, 1, 1.5, 2];
 
 const ANALYSIS_DEPTH = 14;
 const ANALYSIS_TIMEOUT_MS = 5000;
 const EVAL_CAP_CP = 600;
-
-const PIECE_MAT_VAL: Record<PieceSymbol, number> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 0,
-};
 
 function computeCapturedUpToPly(moves: GameMove[], ply: number) {
   const byWhite: PieceSymbol[] = [];
@@ -127,10 +135,10 @@ function computeCapturedUpToPly(moves: GameMove[], ply: number) {
     if (!mv.captured) continue;
     if (mv.color === 'w') {
       byWhite.push(mv.captured);
-      whiteSum += PIECE_MAT_VAL[mv.captured] ?? 0;
+      whiteSum += PIECE_VALUES[mv.captured];
     } else {
       byBlack.push(mv.captured);
-      blackSum += PIECE_MAT_VAL[mv.captured] ?? 0;
+      blackSum += PIECE_VALUES[mv.captured];
     }
   }
 
@@ -261,7 +269,6 @@ export interface ReviewScreenProps {
   savedGame: SavedGame;
   autoAnalyze?: boolean;
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onToggleTheme: () => void;
   onOpenShortcuts: () => void;
   onGoHome: () => void;
@@ -310,17 +317,7 @@ export function ReviewScreen({
   const { history, fensByPly } = parsed;
   const totalPlies = history.length;
 
-  const [coachSettings, setCoachSettings] = useState<CoachSettings>(() =>
-    loadCoachSettings(),
-  );
-  const updateCoachSettings = useCallback((patch: Partial<CoachSettings>) => {
-    setCoachSettings((prev) => {
-      const next = { ...prev, ...patch };
-      saveCoachSettings(next);
-      return next;
-    });
-  }, []);
-
+  const [coachSettings, updateCoachSettings] = useCoachSettings();
   const [recordsByPly, setRecordsByPly] = useState<
     Record<number, ClassifiedMoveRecord>
   >(() => {
@@ -339,8 +336,7 @@ export function ReviewScreen({
   const [boardOrientation, setBoardOrientation] = useState<BoardOrientation>(
     isStudyBothSides ? 'white' : savedGame.playerColor === 'b' ? 'black' : 'white',
   );
-  const [activeSideTab, setActiveSideTab] = useState<string>('coach');
-  const [mobileTab, setMobileTab] = useState<MobileTabId>('coach');
+  const [panelView, setPanelView] = useState<ReviewPanelView>('moments');
   const [linePreview, setLinePreview] = useState<LinePreviewState | null>(null);
   const [bestMovePreview, setBestMovePreview] =
     useState<LinePreviewState | null>(null);
@@ -363,8 +359,8 @@ export function ReviewScreen({
   const [analyzeTotalCount, setAnalyzeTotalCount] = useState(0);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
 
-  const boardStageRef = useRef<HTMLDivElement | null>(null);
-  const [boardSizePx, setBoardSizePx] = useState<number>(480);
+  const workspaceRef = useRef<HTMLElement | null>(null);
+  const boardSizePx = useStillBoardSize(workspaceRef, true);
 
   // Lazy single dedicated Stockfish worker (spawned ONLY if needed, destroyed on unmount)
   const engineRef = useRef<Engine | null>(null);
@@ -445,58 +441,6 @@ export function ReviewScreen({
     };
   }, []);
 
-  // Measure board stage cleanly so desktop never scrolls
-  useEffect(() => {
-    const stage = boardStageRef.current;
-    if (!stage) return;
-
-    const computeSize = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const evalAllowance = 34;
-      const availW = Math.max(200, stage.clientWidth - evalAllowance);
-
-      if (vw < 600) {
-        const maxBoardH = Math.max(200, Math.floor(vh * 0.36));
-        setBoardSizePx(Math.floor(Math.min(availW, maxBoardH)));
-      } else if (vw < 900) {
-        const maxBoardH = Math.max(220, Math.floor(vh * 0.4));
-        setBoardSizePx(Math.floor(Math.min(availW, maxBoardH)));
-      } else {
-        const availH = Math.max(240, stage.clientHeight);
-        setBoardSizePx(Math.floor(Math.min(availW, availH)));
-      }
-    };
-
-    let rafId: number | null = null;
-    const scheduleCompute = () => {
-      computeSize();
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        computeSize();
-      });
-    };
-
-    scheduleCompute();
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', scheduleCompute);
-      return () => {
-        if (rafId !== null) window.cancelAnimationFrame(rafId);
-        window.removeEventListener('resize', scheduleCompute);
-      };
-    }
-
-    const observer = new ResizeObserver(scheduleCompute);
-    observer.observe(stage);
-    window.addEventListener('resize', scheduleCompute);
-    return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      observer.disconnect();
-      window.removeEventListener('resize', scheduleCompute);
-    };
-  }, []);
-
   // Identify missing moves (both sides for Watch / Imported, player side for local Play)
   const missingMoves = useMemo(
     () =>
@@ -549,8 +493,9 @@ export function ReviewScreen({
         setCachedFenAnalysis(mv.fenBefore, targetDepth, 3, linesBefore);
 
         const chessAfter = new Chess(mv.fenAfter);
+        const drewByRepetition = endedByRepetition(history, mv.ply);
         const terminalAfter =
-          chessAfter.isCheckmate() || chessAfter.isDraw();
+          drewByRepetition || chessAfter.isCheckmate() || chessAfter.isDraw();
         const linesAfter = terminalAfter
           ? []
           : (getCachedFenAnalysis(mv.fenAfter, targetDepth, 1) ??
@@ -574,6 +519,8 @@ export function ReviewScreen({
           fenAfter: mv.fenAfter,
           linesBefore,
           linesAfter,
+          skipOpeningLeniency: history[0]?.fenBefore !== DEFAULT_POSITION,
+          drewByRepetition,
         });
         if (rec) {
           updatedMap[rec.ply] = rec;
@@ -606,6 +553,7 @@ export function ReviewScreen({
   }, [
     coachSettings.analysisDepth,
     ensureEngine,
+    history,
     isAnalyzingMissing,
     isImported,
     isStudyBothSides,
@@ -715,6 +663,7 @@ export function ReviewScreen({
 
   const activeMove = viewIndex > 0 ? (history[viewIndex - 1] ?? null) : null;
   const activeRecord = activeMove ? (recordsByPly[activeMove.ply] ?? null) : null;
+  const bookPlies = useMemo(() => bookPliesOf(history), [history]);
 
   const activeExtendKey = activeRecord
     ? `${activeRecord.ply}|${coachSettings.movesAhead}`
@@ -2021,7 +1970,7 @@ export function ReviewScreen({
       ? side === 'w'
         ? 'White'
         : 'Black'
-      : `Lvl ${savedGame.skillLevel}`;
+      : formatApproxRating(savedBotRating(savedGame));
   };
 
   const activeMistakeIdx = activeMove
@@ -2040,7 +1989,7 @@ export function ReviewScreen({
     activeRecord
       ? (activeMove.to as Square)
       : null;
-  const badgeClass = badgeSquare && activeRecord ? activeRecord.class : null;
+  const badgeClass = badgeSquare && activeRecord ? markFor(activeRecord, bookPlies) : null;
 
   const handleClearTransientOverlaysForUi = useCallback(() => {
     walkthrough.clearOverlayAndPause();
@@ -2056,765 +2005,723 @@ export function ReviewScreen({
     [recordsByPly, savedGame, solvedMap],
   );
 
-  const sideTabs = useMemo<SideTabDefinition[]>(
-    () => [
-      {
-        id: 'coach',
-        label: 'Walkthrough',
-        icon: 'coach',
-        render: () => (
-          <div className="review-side-body" aria-label="Interactive game review">
-            {/* Missing analysis banner ("Analyze now") */}
-            {missingMoves.length > 0 && (
-              <div
-                id="review-missing-analysis-banner"
-                className="review-analyze-banner"
-                role="status"
-              >
-                <div className="review-analyze-banner__row">
-                  <span className="review-analyze-banner__text">
-                    {isAnalyzingMissing
-                      ? `Analyzing moves… ${analyzeDoneCount} / ${analyzeTotalCount}`
-                      : `${missingMoves.length} ${missingMoves.length === 1 ? 'move needs' : 'moves need'} analysis for full walkthrough.`}
-                  </span>
-                  {!isAnalyzingMissing && (
-                    <button
-                      id="review-analyze-now-btn"
-                      type="button"
-                      className="btn btn--accent btn--xs"
-                      onClick={() => void runAnalyzeMissing()}
-                    >
-                      Analyze now
-                    </button>
-                  )}
-                </div>
-                {isAnalyzingMissing && analyzeTotalCount > 0 && (
-                  <div className="review-progress-bar" aria-hidden="true">
-                    <div
-                      className="review-progress-bar__fill"
-                      style={{
-                        width: `${Math.round((analyzeDoneCount / analyzeTotalCount) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                )}
-                {analysisError && (
-                  <p className="review-analyze-banner__err">{analysisError}</p>
-                )}
-              </div>
-            )}
+  const momentSource = useMemo<MomentSourceMove[]>(
+    () =>
+      history.map((mv) => {
+        const record = recordsByPly[mv.ply];
+        return {
+          ply: mv.ply,
+          moveNumber: mv.moveNumber,
+          color: mv.color,
+          san: mv.san,
+          record: record ? { class: markFor(record, bookPlies), flags: record.flags } : null,
+        };
+      }),
+    [bookPlies, history, recordsByPly],
+  );
+  const momentOptions = useMemo(
+    () => ({
+      playerColor: savedGame.playerColor,
+      bothSides: isStudyBothSides,
+      turningPointPly: summaryMetrics.turningPointPly ?? null,
+    }),
+    [isStudyBothSides, savedGame.playerColor, summaryMetrics.turningPointPly],
+  );
+  const keyMoments = useMemo(
+    () => buildReviewMoments(momentSource, momentOptions),
+    [momentOptions, momentSource],
+  );
+  const momentList = momentRows(keyMoments, viewIndex, momentSource, momentOptions);
 
-            {/* Fast time-control awareness note for Bullet & Blitz imported games */}
-            {isFastTimeControl && (
-              <div
-                id="review-fast-game-note"
-                className="review-fast-note"
-                role="note"
-              >
-                <Icon name="zap" size={13} />
-                <span>
-                  Fast games often hide time-pressure mistakes.
-                </span>
-              </div>
-            )}
+  const walkthroughStarter = () =>
+    walkthrough.status === 'paused'
+      ? walkthrough.resume()
+      : walkthrough.startFromPly(walkthrough.status === 'finished' ? 0 : viewIndex);
 
-            {/* Coach Walkthrough Control & Live Narration Card */}
-            <section
-              id="review-walkthrough-card"
-              className="review-walkthrough-card"
-              aria-label="Coach walkthrough"
-            >
-              <div className="review-walkthrough-card__head">
-                <div className="review-walkthrough-card__title-group">
-                  <Icon name="coach" size={14} />
-                  <h3 className="watch-card-title">Coach walkthrough</h3>
-                  <button
-                    id="review-voice-toggle-chip"
-                    type="button"
-                    className={`coach-stat-chip review-voice-chip ${
-                      !reviewVoiceEnabled ? 'voice-off-chip' : 'review-voice-chip--on'
-                    }`}
-                    aria-pressed={reviewVoiceEnabled}
-                    aria-label={
-                      reviewVoiceEnabled
-                        ? 'Turn review voice off'
-                        : 'Turn review voice on'
-                    }
-                    title={
-                      reviewVoiceEnabled
-                        ? 'Turn review voice off (M)'
-                        : 'Turn review voice on (M)'
-                    }
-                    onClick={toggleReviewVoice}
-                  >
-                    <Icon
-                      name={reviewVoiceEnabled ? 'volumeOn' : 'volumeOff'}
-                      size={12}
-                    />
-                    <span>{reviewVoiceEnabled ? 'Voice on' : 'Voice off'}</span>
-                  </button>
-                </div>
+  // The walkthrough bar above the scoresheet: start or pause, voice, step count.
+  const renderWalkthroughBar = () => (
+    <section
+      id="review-walkthrough-card"
+      className="rwalk"
+      aria-label="Coach walkthrough"
+    >
+      <div className="rwalk__row">
+        {walkthrough.status === 'playing' ? (
+          <button
+            id="review-walkthrough-pause-btn"
+            type="button"
+            className="btn btn--xs"
+            onClick={walkthrough.pause}
+          >
+            <Icon name="pause" size={12} />
+            <span>Pause</span>
+          </button>
+        ) : (
+          <button
+            id="review-coach-walkthrough-btn"
+            type="button"
+            // One primary key at a time: while "Analyze now" is offered, that
+            // is the next step and the walkthrough waits as a plain key.
+            className={`btn btn--xs ${missingMoves.length > 0 ? '' : 'btn--accent'}`}
+            disabled={walkthroughSteps.length === 0}
+            onClick={walkthroughStarter}
+          >
+            <Icon name="play" size={12} />
+            <span>
+              {walkthrough.status === 'paused' ? 'Resume' : 'Coach walkthrough'}
+            </span>
+          </button>
+        )}
+        <span className="rwalk__status">
+          {walkthrough.currentWalkthroughStep
+            ? `Step ${walkthrough.stepIndex + 1} of ${walkthroughSteps.length}`
+            : walkthrough.status === 'paused'
+              ? `Paused at step ${walkthrough.stepIndex + 1} of ${walkthroughSteps.length}`
+              : walkthrough.voiceStatus === 'unavailable'
+                ? `${walkthroughSteps.length} stops`
+                : `${walkthroughSteps.length} stops, read aloud`}
+        </span>
+        {walkthrough.voiceStatus !== 'unavailable' && (
+        <button
+          id="review-voice-toggle-chip"
+          type="button"
+          className="rwalk__voice"
+          aria-pressed={reviewVoiceEnabled}
+          title={reviewVoiceEnabled ? 'Turn review voice off (M)' : 'Turn review voice on (M)'}
+          onClick={toggleReviewVoice}
+        >
+          <Icon name={reviewVoiceEnabled ? 'volumeOn' : 'volumeOff'} size={12} />
+          <span>{reviewVoiceEnabled ? 'Voice on' : 'Voice off'}</span>
+        </button>
+        )}
+      </div>
+      {walkthrough.voiceStatus === 'blocked' && (
+        <div
+          id="review-enable-voice-banner"
+          className="review-voice-notice"
+          role="status"
+        >
+          <Icon name="volumeOn" size={13} />
+          <span>Browser blocked automatic voice playback.</span>
+          <button
+            id="review-enable-voice-btn"
+            type="button"
+            className="btn btn--accent btn--xs"
+            onClick={walkthrough.enableBlockedVoice}
+          >
+            Click to enable voice
+          </button>
+        </div>
+      )}
 
-                <div className="review-walkthrough-card__head-actions">
-                  {walkthrough.status === 'playing' ? (
-                    <button
-                      id="review-walkthrough-pause-btn"
-                      type="button"
-                      className="btn btn--xs"
-                      onClick={walkthrough.pause}
-                    >
-                      <Icon name="pause" size={12} />
-                      <span>Pause</span>
-                    </button>
-                  ) : (
-                    <button
-                      id="review-coach-walkthrough-btn"
-                      type="button"
-                      className="btn btn--accent btn--xs"
-                      disabled={walkthroughSteps.length === 0}
-                      onClick={() =>
-                        walkthrough.status === 'paused'
-                          ? walkthrough.resume()
-                          : walkthrough.startFromPly(
-                              walkthrough.status === 'finished' ? 0 : viewIndex,
-                            )
-                      }
-                    >
-                      <Icon name="play" size={12} />
-                      <span>
-                        {walkthrough.status === 'paused'
-                          ? 'Resume'
-                          : 'Coach walkthrough'}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {walkthrough.voiceStatus === 'blocked' && (
-                <div
-                  id="review-enable-voice-banner"
-                  className="review-voice-notice"
-                  role="status"
-                >
-                  <Icon name="volumeOn" size={13} />
-                  <span>Browser blocked automatic voice playback.</span>
-                  <button
-                    id="review-enable-voice-btn"
-                    type="button"
-                    className="btn btn--accent btn--xs"
-                    onClick={walkthrough.enableBlockedVoice}
-                  >
-                    Click to enable voice
-                  </button>
-                </div>
-              )}
-
-              {walkthrough.voiceStatus === 'unavailable' && (
-                <div
-                  id="review-voice-unavailable-notice"
-                  className="review-voice-notice review-voice-notice--muted"
-                  role="status"
-                >
-                  <Icon name="volumeOff" size={13} />
-                  <span>Voice unavailable on this device</span>
-                </div>
-              )}
-
-              {walkthrough.currentWalkthroughStep && walkthrough.activeLessonStep ? (
-                <div className="review-walkthrough-card__active" aria-live="polite">
-                  <div className="review-walkthrough-card__meta">
-                    <span className="review-walkthrough-card__step-label">
-                      {walkthrough.currentWalkthroughStep.title}
-                    </span>
-                    <span className="review-walkthrough-card__counter">
-                      Step {walkthrough.stepIndex + 1} / {walkthroughSteps.length}
-                    </span>
-                  </div>
-
-                  <p
-                    id="review-walkthrough-text"
-                    className="review-walkthrough-card__text"
-                  >
-                    {walkthrough.activeLessonStep.text}
-                  </p>
-
-                  <div className="review-walkthrough-card__subactions">
-                    <button
-                      id="review-walkthrough-prev-step-btn"
-                      type="button"
-                      className="btn btn--ghost btn--xs"
-                      onClick={walkthrough.prevSubStep}
-                      disabled={
-                        walkthrough.stepIndex === 0 &&
-                        walkthrough.subStepIndex === 0
-                      }
-                    >
-                      <Icon name="chevronLeft" size={12} />
-                      <span>Prev</span>
-                    </button>
-
-                    <button
-                      id="review-walkthrough-replay-step-btn"
-                      type="button"
-                      className="btn btn--ghost btn--xs"
-                      onClick={walkthrough.replayCurrent}
-                    >
-                      <Icon name="replay" size={12} />
-                      <span>Replay</span>
-                    </button>
-
-                    <button
-                      id="review-walkthrough-next-step-btn"
-                      type="button"
-                      className={`btn btn--xs ${
-                        walkthrough.waitingForNext ? 'btn--accent' : 'btn--ghost'
-                      }`}
-                      onClick={walkthrough.nextSubStep}
-                    >
-                      <span>
-                        {walkthrough.waitingForNext ? 'Next (waiting)' : 'Next'}
-                      </span>
-                      <Icon name="chevronRight" size={12} />
-                    </button>
-
-                    {walkthrough.currentWalkthroughStep.readFullLineText && (
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--xs"
-                        onClick={() =>
-                          walkthrough.speakFullLine(
-                            walkthrough.currentWalkthroughStep!.readFullLineText!,
-                          )
-                        }
-                      >
-                        <Icon name="volumeOn" size={12} />
-                        <span>Read whole line</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Summary ending actions */}
-                  {(walkthrough.currentWalkthroughStep.kind === 'summary' ||
-                    walkthrough.status === 'finished') && (
-                    <div
-                      id="review-summary-actions"
-                      className="review-summary-actions"
-                    >
-                      {!isStudyBothSides && gamePracticePositions.length > 0 && (
-                        <button
-                          id="review-practice-game-btn"
-                          type="button"
-                          className="btn btn--accent btn--xs"
-                          onClick={() => {
-                            walkthrough.stop();
-                            onStartPracticeFromGame(gamePracticePositions);
-                          }}
-                        >
-                          <Icon name="target" size={12} />
-                          <span>Practice my mistakes from this game</span>
-                        </button>
-                      )}
-                      <button
-                        id="review-again-btn"
-                        type="button"
-                        className="btn btn--xs"
-                        onClick={walkthrough.restart}
-                      >
-                        <Icon name="replay" size={12} />
-                        <span>Review again</span>
-                      </button>
-                      <button
-                        id="review-new-game-btn"
-                        type="button"
-                        className="btn btn--ghost btn--xs"
-                        onClick={() => {
-                          walkthrough.stop();
-                          onStartNewGame();
-                        }}
-                      >
-                        <Icon name="plus" size={12} />
-                        <span>New game</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : walkthrough.status === 'paused' ? (
-                <p className="review-walkthrough-card__hint">
-                  Walkthrough paused at step {walkthrough.stepIndex + 1} of{' '}
-                  {walkthroughSteps.length}. Press <strong>Resume</strong> to
-                  continue.
-                </p>
-              ) : (
-                <p className="review-walkthrough-card__hint">
-                  Press <strong>Coach walkthrough</strong> to hear a guided
-                  breakdown of the opening, key moments, turning point, and
-                  mistakes ({walkthroughSteps.length} stops).
-                </p>
-              )}
-            </section>
-
-            {/* Try It Yourself Banner when active */}
-            {tryBetter && (
-              <TryBetterBanner
-                record={tryBetter.record}
-                isJudging={tryBetter.isJudging}
-                feedback={tryBetter.feedback}
-                hint={tryBetterHint}
-                showingEngineAnswer={tryBetter.showingEngineAnswer}
-                onHint={handleTryHint}
-                onShowAnswer={handleTryShowAnswer}
-                onGiveUp={() => {
-                  handleTryShowAnswer();
-                }}
-                onTryAgain={handleTryAgain}
-                onBackToReview={() => setTryBetter(null)}
-              />
-            )}
-
-            {/* Selected Move Card */}
-            <MoveCard
-              move={activeMove}
-              record={activeRecord}
-              playerColor={savedGame.playerColor}
-              isStudyBothSides={isStudyBothSides}
-              boardViewFilter={boardViewFilter}
-              isWalkthroughShowingBoth={isWalkthroughShowingBoth}
-              onChangeBoardViewFilter={handleChangeBoardViewFilter}
-              isTurningPoint={
-                activeMove !== null &&
-                activeMove.ply === summaryMetrics.turningPointPly
-              }
-              mistakeIndex={activeMistakeIdx}
-              totalMistakes={mistakePlies.length}
-              movesAhead={coachSettings.movesAhead}
-              displayLineSan={activeDisplayLine.san}
-              lineSummary={activeDisplayLine.summary}
-              isExtendingLine={isExtendingLine}
-              preview={linePreview}
-              isTryBetterActive={tryBetter !== null}
-              isSolvedInReview={isCurrentSolved}
-              clockSecondsLeft={
-                activeMove && savedGame.importMeta?.clockSecondsByPly
-                  ? (savedGame.importMeta.clockSecondsByPly[activeMove.ply] ??
-                    null)
-                  : null
-              }
-              canSuggestBestMoveHere={currentPositionStatus.canSuggest}
-              bestMoveHereLabel={bestMoveHereLabel}
-              canSuggestBestInstead={canSuggestBestInstead}
-              alwaysShowBestMove={coachSettings.alwaysShowBestMoveInReview}
-              isFindingBestMove={activeBestMoveState?.status === 'loading'}
-              bestMoveResult={bestMoveResult}
-              bestMoveError={
-                activeBestMoveState?.status === 'error'
-                  ? activeBestMoveState.error
-                  : null
-              }
-              isExtendingBestMoveLine={isExtendingBestMoveLine}
-              bestMovePreview={bestMovePreview}
-              onRequestBestMoveHere={handleRequestBestMoveHere}
-              onRequestBestInstead={handleRequestBestInstead}
-              onClearBestMoveHere={handleClearBestMoveHere}
-              onToggleAlwaysShowBestMove={handleToggleAlwaysShowBestMove}
-              onSpeakBestMove={handleSpeakBestMove}
-              onStartBestMovePreview={handleStartBestMovePreview}
-              onPrevBestMovePreview={handlePrevBestMovePreview}
-              onNextBestMovePreview={handleNextBestMovePreview}
-              onEditPosition={
-                onEditPosition
-                  ? () =>
-                      onEditPosition(
-                        fensByPly[viewIndex] ??
-                          savedGame.startFen ??
-                          savedGame.finalFen,
-                      )
-                  : undefined
-              }
-              onSelectBestMovePreviewStep={handleSelectBestMovePreviewStep}
-              onExitBestMovePreview={() => setBestMovePreview(null)}
-              onReadWholeBestMoveLine={() => {
-                if (bestMoveResult?.fullReadText) {
-                  walkthrough.speakStandalone(bestMoveResult.fullReadText);
-                }
-              }}
-              onStartPreview={handleStartLinePreview}
-              onPrevPreview={handlePrevPreview}
-              onNextPreview={handleNextPreview}
-              onSelectPreviewStep={handleSelectPreviewStep}
-              onExitPreview={() => setLinePreview(null)}
-              onReadWholeLine={() =>
-                walkthrough.speakFullLine(activeDisplayLine.fullReadText)
-              }
-              onTryBetterMove={handleStartTryBetter}
-            />
-
-            {/* Stage 5 Eval Graph */}
-            <ReviewEvalGraph
-              points={timelinePoints}
-              activePly={viewIndex}
-              onJumpToPly={jumpToPly}
-            />
-          </div>
-        ),
-      },
-      {
-        id: 'settings',
-        label: 'Settings',
-        icon: 'settings',
-        render: () => (
-          <div className="settings-panel" aria-label="Review settings">
-            <div className="settings-section">
-              <h3 className="settings-section__title">Coach Walkthrough</h3>
-              <MovesAheadSetting
-                movesAhead={coachSettings.movesAhead}
-                onMovesAheadChange={(movesAhead) =>
-                  updateCoachSettings({ movesAhead })
-                }
-                lessonLength={coachSettings.lessonLength}
-                onLessonLengthChange={(lessonLength: LessonLength) =>
-                  updateCoachSettings({ lessonLength })
-                }
-                reviewPacing={coachSettings.reviewPacing}
-                onReviewPacingChange={(reviewPacing: ReviewPacing) =>
-                  updateCoachSettings({ reviewPacing })
-                }
-                reviewCommentOn={coachSettings.reviewCommentOn}
-                onReviewCommentOnChange={(reviewCommentOn: ReviewCommentOn) =>
-                  updateCoachSettings({ reviewCommentOn })
-                }
-                reviewExplainOpponent={coachSettings.reviewExplainOpponent}
-                onReviewExplainOpponentChange={(
-                  reviewExplainOpponent: ReviewOpponentComments,
-                ) => updateCoachSettings({ reviewExplainOpponent })}
-                idPrefix="review-tab"
-              />
-
-              <div className="setting-row">
-                <span className="setting-row__label">Explanation style</span>
-                <div className="segmented">
-                  <button
-                    type="button"
-                    className={`segmented__btn ${
-                      coachSettings.style === 'simple'
-                        ? 'segmented__btn--active'
-                        : ''
-                    }`}
-                    aria-pressed={coachSettings.style === 'simple'}
-                    onClick={() => updateCoachSettings({ style: 'simple' })}
-                  >
-                    Simple
-                  </button>
-                  <button
-                    type="button"
-                    className={`segmented__btn ${
-                      coachSettings.style === 'detailed'
-                        ? 'segmented__btn--active'
-                        : ''
-                    }`}
-                    aria-pressed={coachSettings.style === 'detailed'}
-                    onClick={() => updateCoachSettings({ style: 'detailed' })}
-                  >
-                    Detailed
-                  </button>
-                </div>
-              </div>
-
-              <div className="setting-row">
-                <label
-                  htmlFor="review-tab-bubble-switch"
-                  className="setting-row__label"
-                >
-                  Board speech bubble
-                </label>
-                <button
-                  id="review-tab-bubble-switch"
-                  type="button"
-                  role="switch"
-                  aria-checked={coachSettings.showBoardBubble}
-                  className={`toggle-switch ${
-                    coachSettings.showBoardBubble ? 'toggle-switch--on' : ''
-                  }`}
-                  onClick={() =>
-                    updateCoachSettings({
-                      showBoardBubble: !coachSettings.showBoardBubble,
-                    })
-                  }
-                >
-                  <span className="toggle-switch__thumb" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="setting-row">
-                <label
-                  htmlFor="review-tab-always-best-switch"
-                  className="setting-row__label"
-                >
-                  Always show the best move
-                </label>
-                <button
-                  id="review-tab-always-best-switch"
-                  type="button"
-                  role="switch"
-                  aria-checked={coachSettings.alwaysShowBestMoveInReview}
-                  className={`toggle-switch ${
-                    coachSettings.alwaysShowBestMoveInReview
-                      ? 'toggle-switch--on'
-                      : ''
-                  }`}
-                  onClick={handleToggleAlwaysShowBestMove}
-                >
-                  <span className="toggle-switch__thumb" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="setting-row">
-                <label
-                  htmlFor="review-tab-show-played-switch"
-                  className="setting-row__label"
-                >
-                  Show what I played
-                </label>
-                <button
-                  id="review-tab-show-played-switch"
-                  type="button"
-                  role="switch"
-                  aria-checked={coachSettings.showPlayedMoveInReview}
-                  className={`toggle-switch ${
-                    coachSettings.showPlayedMoveInReview
-                      ? 'toggle-switch--on'
-                      : ''
-                  }`}
-                  onClick={() =>
-                    updateCoachSettings({
-                      showPlayedMoveInReview:
-                        !coachSettings.showPlayedMoveInReview,
-                    })
-                  }
-                >
-                  <span className="toggle-switch__thumb" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="setting-row">
-                <label
-                  htmlFor="review-tab-voice-switch"
-                  className="setting-row__label"
-                >
-                  Coach voice (Review)
-                </label>
-                <button
-                  id="review-tab-voice-switch"
-                  type="button"
-                  role="switch"
-                  aria-checked={reviewVoiceEnabled}
-                  className={`toggle-switch ${
-                    reviewVoiceEnabled ? 'toggle-switch--on' : ''
-                  }`}
-                  onClick={() => setReviewVoiceEnabled(!reviewVoiceEnabled)}
-                >
-                  <span className="toggle-switch__thumb" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </div>
-        ),
-      },
-    ],
-    [
-      activeBestMoveState,
-      activeDisplayLine.fullReadText,
-      activeDisplayLine.san,
-      activeDisplayLine.summary,
-      activeMistakeIdx,
-      activeMove,
-      activeRecord,
-      analysisError,
-      analyzeDoneCount,
-      analyzeTotalCount,
-      bestMoveHereLabel,
-      bestMovePreview,
-      bestMoveResult,
-      boardViewFilter,
-      canSuggestBestInstead,
-      coachSettings,
-      currentPositionStatus.canSuggest,
-      gamePracticePositions,
-      handleChangeBoardViewFilter,
-      handleClearBestMoveHere,
-      handleNextBestMovePreview,
-      handleNextPreview,
-      handlePrevBestMovePreview,
-      handlePrevPreview,
-      handleRequestBestInstead,
-      handleRequestBestMoveHere,
-      handleSelectBestMovePreviewStep,
-      handleSelectPreviewStep,
-      handleSpeakBestMove,
-      handleStartBestMovePreview,
-      handleStartLinePreview,
-      handleStartTryBetter,
-      handleToggleAlwaysShowBestMove,
-      handleTryAgain,
-      handleTryHint,
-      handleTryShowAnswer,
-      isAnalyzingMissing,
-      isCurrentSolved,
-      isExtendingBestMoveLine,
-      isExtendingLine,
-      isFastTimeControl,
-      isStudyBothSides,
-      isWalkthroughShowingBoth,
-      jumpToPly,
-      linePreview,
-      mistakePlies.length,
-      missingMoves.length,
-      onStartNewGame,
-      onStartPracticeFromGame,
-      reviewVoiceEnabled,
-      runAnalyzeMissing,
-      savedGame.importMeta,
-      savedGame.playerColor,
-      setReviewVoiceEnabled,
-      summaryMetrics.turningPointPly,
-      timelinePoints,
-      toggleReviewVoice,
-      tryBetter,
-      tryBetterHint,
-      updateCoachSettings,
-      fensByPly,
-      onEditPosition,
-      savedGame.finalFen,
-      savedGame.startFen,
-      viewIndex,
-      walkthrough,
-      walkthroughSteps.length,
-    ],
+    </section>
   );
 
-  const railWidthPx = boardSizePx + 34;
-  const railStyle = { width: `${railWidthPx}px`, maxWidth: '100%' };
-  const noopVoid = useCallback(() => {}, []);
-
-  return (
-    <div className="app-shell" data-mobile-tab={mobileTab}>
-      <header className="app-header">
-        <div className="app-header__left">
-          <button
-            id="header-home-btn"
-            type="button"
-            className="header-btn header-btn--home"
-            onClick={() => {
-              walkthrough.stop();
-              onGoHome();
-            }}
-            title="Return to Home screen"
-          >
-            <Icon name="home" size={14} />
-            <span className="header-btn__label">Home</span>
-          </button>
-
-          <h1 className="app-title">Chess Coach</h1>
-
-          <span id="review-mode-badge" className="review-header-badge">
-            Review
-          </span>
-
-          <div className="status-chip status-chip--default" role="status">
-            <span className="status-chip__text">
-              {savedGame.title || savedGame.opening} ·{' '}
-              {savedGame.accuracy !== null
-                ? `${Math.round(savedGame.accuracy)}%`
-                : savedGame.result.toUpperCase()}
+  // The coach's card for the move on the board, drawn inside its moment row.
+  // At the start position only the walkthrough step (if any) is shown.
+  const renderMomentBody = (withCard = true) => (
+    <div className="review-side-body">
+      {walkthrough.currentWalkthroughStep && walkthrough.activeLessonStep && (
+        <div className="review-walkthrough-card__active" aria-live="polite">
+          <div className="review-walkthrough-card__meta">
+            <span className="review-walkthrough-card__step-label">
+              {walkthrough.currentWalkthroughStep.title}
+            </span>
+            <span className="review-walkthrough-card__counter">
+              Step {walkthrough.stepIndex + 1} / {walkthroughSteps.length}
             </span>
           </div>
-        </div>
 
-        <div className="app-header__right">
-          <button
-            id="review-voice-btn"
-            type="button"
-            className={`header-icon-btn ${
-              !reviewVoiceEnabled ? 'header-icon-btn--muted' : ''
-            }`}
-            aria-pressed={reviewVoiceEnabled}
-            aria-label={
-              reviewVoiceEnabled
-                ? 'Turn review voice off'
-                : 'Turn review voice on'
-            }
-            title={
-              reviewVoiceEnabled
-                ? 'Turn review voice off (M)'
-                : 'Turn review voice on (M)'
-            }
-            onClick={toggleReviewVoice}
+          <p
+            id="review-walkthrough-text"
+            className="review-walkthrough-card__text"
           >
-            <Icon
-              name={reviewVoiceEnabled ? 'volumeOn' : 'volumeOff'}
-              size={15}
-            />
-          </button>
+            {walkthrough.activeLessonStep.text}
+          </p>
 
-          <button
-            id="header-shortcuts-btn"
-            type="button"
-            className="header-icon-btn"
-            aria-label="Keyboard shortcuts"
-            title="Keyboard shortcuts (?)"
-            onClick={onOpenShortcuts}
-          >
-            <Icon name="help" size={15} />
-          </button>
-
-          <button
-            type="button"
-            className="header-icon-btn"
-            aria-label={
-              theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-            }
-            title={
-              theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-            }
-            onClick={onToggleTheme}
-          >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
-          </button>
-
-          <button
-            id="header-exit-review-btn"
-            type="button"
-            className="header-btn"
-            onClick={handleCleanExit}
-            title="Exit review (Escape)"
-          >
-            <Icon name="x" size={14} />
-            <span className="header-btn__label">Exit review</span>
-          </button>
-        </div>
-      </header>
-
-      <main className="workspace">
-        <section className="board-column" aria-label="Review chessboard">
-          <div className="board-rail" style={railStyle}>
-            <CapturedPieces
-              side={topSide}
-              displayName={getSideName(topSide)}
-              roleLabel={getSideRole(topSide)}
-              capturedPieces={
-                topSide === 'w' ? captured.byWhite : captured.byBlack
+          <div className="review-walkthrough-card__subactions">
+            <button
+              id="review-walkthrough-prev-step-btn"
+              type="button"
+              className="btn btn--ghost btn--xs"
+              onClick={walkthrough.prevSubStep}
+              disabled={
+                walkthrough.stepIndex === 0 &&
+                walkthrough.subStepIndex === 0
               }
-              materialAdvantage={
-                topSide === 'w'
-                  ? Math.max(0, captured.materialAdvantage)
-                  : Math.max(0, -captured.materialAdvantage)
-              }
-              isActiveTurn={false}
-              isThinking={false}
-            />
+            >
+              <Icon name="chevronLeft" size={12} />
+              <span>Prev</span>
+            </button>
+
+            <button
+              id="review-walkthrough-replay-step-btn"
+              type="button"
+              className="btn btn--ghost btn--xs"
+              onClick={walkthrough.replayCurrent}
+            >
+              <Icon name="replay" size={12} />
+              <span>Replay</span>
+            </button>
+
+            <button
+              id="review-walkthrough-next-step-btn"
+              type="button"
+              className={`btn btn--xs ${
+                walkthrough.waitingForNext ? 'btn--accent' : 'btn--ghost'
+              }`}
+              onClick={walkthrough.nextSubStep}
+            >
+              <span>
+                {walkthrough.waitingForNext ? 'Next (waiting)' : 'Next'}
+              </span>
+              <Icon name="chevronRight" size={12} />
+            </button>
+
+            {walkthrough.currentWalkthroughStep.readFullLineText && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--xs"
+                onClick={() =>
+                  walkthrough.speakFullLine(
+                    walkthrough.currentWalkthroughStep!.readFullLineText!,
+                  )
+                }
+              >
+                <Icon name="volumeOn" size={12} />
+                <span>Read whole line</span>
+              </button>
+            )}
           </div>
 
-          <div ref={boardStageRef} className="board-stage">
+          {/* Summary ending actions */}
+          {(walkthrough.currentWalkthroughStep.kind === 'summary' ||
+            walkthrough.status === 'finished') && (
+            <div
+              id="review-summary-actions"
+              className="review-summary-actions"
+            >
+              {!isStudyBothSides && gamePracticePositions.length > 0 && (
+                <button
+                  id="review-practice-game-btn"
+                  type="button"
+                  className="btn btn--accent btn--xs"
+                  onClick={() => {
+                    walkthrough.stop();
+                    onStartPracticeFromGame(gamePracticePositions);
+                  }}
+                >
+                  <Icon name="target" size={12} />
+                  <span>Practice my mistakes from this game</span>
+                </button>
+              )}
+              <button
+                id="review-again-btn"
+                type="button"
+                className="btn btn--xs"
+                onClick={walkthrough.restart}
+              >
+                <Icon name="replay" size={12} />
+                <span>Review again</span>
+              </button>
+              <button
+                id="review-new-game-btn"
+                type="button"
+                className="btn btn--ghost btn--xs"
+                onClick={() => {
+                  walkthrough.stop();
+                  onStartNewGame();
+                }}
+              >
+                <Icon name="plus" size={12} />
+                <span>New game</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {withCard && (
+        <>
+          {/* Try It Yourself Banner when active */}
+          {tryBetter && (
+            <TryBetterBanner
+              record={tryBetter.record}
+              isJudging={tryBetter.isJudging}
+              feedback={tryBetter.feedback}
+              hint={tryBetterHint}
+              showingEngineAnswer={tryBetter.showingEngineAnswer}
+              onHint={handleTryHint}
+              onShowAnswer={handleTryShowAnswer}
+              onGiveUp={() => {
+                handleTryShowAnswer();
+              }}
+              onTryAgain={handleTryAgain}
+              onBackToReview={() => setTryBetter(null)}
+            />
+          )}
+
+          {/* Selected Move Card */}
+          <MoveCard
+            move={activeMove}
+            record={activeRecord}
+            playerColor={savedGame.playerColor}
+            isStudyBothSides={isStudyBothSides}
+            boardViewFilter={boardViewFilter}
+            isWalkthroughShowingBoth={isWalkthroughShowingBoth}
+            onChangeBoardViewFilter={handleChangeBoardViewFilter}
+            isTurningPoint={
+              activeMove !== null &&
+              activeMove.ply === summaryMetrics.turningPointPly
+            }
+            mistakeIndex={activeMistakeIdx}
+            totalMistakes={mistakePlies.length}
+            movesAhead={coachSettings.movesAhead}
+            displayLineSan={activeDisplayLine.san}
+            lineSummary={activeDisplayLine.summary}
+            isExtendingLine={isExtendingLine}
+            preview={linePreview}
+            isTryBetterActive={tryBetter !== null}
+            isSolvedInReview={isCurrentSolved}
+            clockSecondsLeft={
+              activeMove && savedGame.importMeta?.clockSecondsByPly
+                ? (savedGame.importMeta.clockSecondsByPly[activeMove.ply] ??
+                  null)
+                : null
+            }
+            canSuggestBestMoveHere={currentPositionStatus.canSuggest}
+            bestMoveHereLabel={bestMoveHereLabel}
+            canSuggestBestInstead={canSuggestBestInstead}
+            alwaysShowBestMove={coachSettings.alwaysShowBestMoveInReview}
+            isFindingBestMove={activeBestMoveState?.status === 'loading'}
+            bestMoveResult={bestMoveResult}
+            bestMoveError={
+              activeBestMoveState?.status === 'error'
+                ? activeBestMoveState.error
+                : null
+            }
+            isExtendingBestMoveLine={isExtendingBestMoveLine}
+            bestMovePreview={bestMovePreview}
+            onRequestBestMoveHere={handleRequestBestMoveHere}
+            onRequestBestInstead={handleRequestBestInstead}
+            onClearBestMoveHere={handleClearBestMoveHere}
+            onToggleAlwaysShowBestMove={handleToggleAlwaysShowBestMove}
+            onSpeakBestMove={handleSpeakBestMove}
+            onStartBestMovePreview={handleStartBestMovePreview}
+            onPrevBestMovePreview={handlePrevBestMovePreview}
+            onNextBestMovePreview={handleNextBestMovePreview}
+            onEditPosition={
+              onEditPosition
+                ? () =>
+                    onEditPosition(
+                      fensByPly[viewIndex] ??
+                        savedGame.startFen ??
+                        savedGame.finalFen,
+                    )
+                : undefined
+            }
+            onSelectBestMovePreviewStep={handleSelectBestMovePreviewStep}
+            onExitBestMovePreview={() => setBestMovePreview(null)}
+            onReadWholeBestMoveLine={() => {
+              if (bestMoveResult?.fullReadText) {
+                walkthrough.speakStandalone(bestMoveResult.fullReadText);
+              }
+            }}
+            onStartPreview={handleStartLinePreview}
+            onPrevPreview={handlePrevPreview}
+            onNextPreview={handleNextPreview}
+            onSelectPreviewStep={handleSelectPreviewStep}
+            onExitPreview={() => setLinePreview(null)}
+            onReadWholeLine={() =>
+              walkthrough.speakFullLine(activeDisplayLine.fullReadText)
+            }
+            onTryBetterMove={handleStartTryBetter}
+          />
+        </>
+      )}
+    </div>
+  );
+
+  const renderMomentsPane = () => (
+    <ReviewMoments
+      rows={momentList}
+      activePly={viewIndex}
+      countsLine={
+        missingMoves.length > 0 && keyMoments.length === 0
+          ? 'Analysis needed'
+          : momentCounts(keyMoments)
+      }
+      onSelect={jumpToPly}
+      renderExpanded={() => renderMomentBody()}
+      startNote={
+        walkthrough.currentWalkthroughStep && walkthrough.activeLessonStep ? (
+          renderMomentBody(false)
+        ) : (
+          <p className="rmoments__hint">
+            {totalPlies === 0
+              ? 'No moves were played in this game.'
+              : 'Start of the game. Pick a moment below, or step through with the arrow keys.'}
+          </p>
+        )
+      }
+      lead={
+        <>
+          {/* Missing analysis banner ("Analyze now") */}
+          {missingMoves.length > 0 && (
+            <div
+              id="review-missing-analysis-banner"
+              className="review-analyze-banner"
+              role="status"
+            >
+              <div className="review-analyze-banner__row">
+                <span className="review-analyze-banner__text">
+                  {isAnalyzingMissing
+                    ? `Analyzing moves… ${analyzeDoneCount} / ${analyzeTotalCount}`
+                    : `${missingMoves.length} ${missingMoves.length === 1 ? 'move needs' : 'moves need'} analysis for full walkthrough.`}
+                </span>
+                {!isAnalyzingMissing && (
+                  <button
+                    id="review-analyze-now-btn"
+                    type="button"
+                    className="btn btn--accent btn--xs"
+                    onClick={() => void runAnalyzeMissing()}
+                  >
+                    Analyze now
+                  </button>
+                )}
+              </div>
+              {isAnalyzingMissing && analyzeTotalCount > 0 && (
+                <div className="review-progress-bar" aria-hidden="true">
+                  <div
+                    className="review-progress-bar__fill"
+                    style={{
+                      width: `${Math.round((analyzeDoneCount / analyzeTotalCount) * 100)}%`,
+                    }}
+                  />
+                </div>
+              )}
+              {analysisError && (
+                <p className="review-analyze-banner__err">{analysisError}</p>
+              )}
+            </div>
+          )}
+
+          {/* Fast time-control awareness note for Bullet & Blitz imported games */}
+          {isFastTimeControl && (
+            <div
+              id="review-fast-game-note"
+              className="review-fast-note"
+              role="note"
+            >
+              <Icon name="zap" size={13} />
+              <span>
+                Fast games often hide time-pressure mistakes.
+              </span>
+            </div>
+          )}
+          {renderWalkthroughBar()}
+        </>
+      }
+    />
+  );
+
+  const renderMovesPane = () => (
+    <div className="review-moves-stack">
+      <ReviewEvalGraph
+        points={timelinePoints}
+        activePly={viewIndex}
+        onJumpToPly={jumpToPly}
+      />
+      <Timeline
+        points={timelinePoints}
+        activePly={viewIndex}
+        mistakePlies={mistakePlies}
+        onJumpToPly={jumpToPly}
+      />
+      <MoveList
+        movePairs={movePairs}
+        moveRecordsByPly={recordsByPly}
+        bookPlies={bookPlies}
+        viewIndex={viewIndex}
+        isLive={viewIndex === totalPlies}
+        onSelectMove={jumpToPly}
+        onBackToLive={() => jumpToPly(totalPlies)}
+      />
+    </div>
+  );
+
+  const renderSettingsPane = () => (
+    <div className="settings-panel" aria-label="Review settings">
+      <div className="settings-section">
+        <h3 className="settings-section__title">Coach Walkthrough</h3>
+        <MovesAheadSetting
+          movesAhead={coachSettings.movesAhead}
+          onMovesAheadChange={(movesAhead) =>
+            updateCoachSettings({ movesAhead })
+          }
+          lessonLength={coachSettings.lessonLength}
+          onLessonLengthChange={(lessonLength: LessonLength) =>
+            updateCoachSettings({ lessonLength })
+          }
+          reviewPacing={coachSettings.reviewPacing}
+          onReviewPacingChange={(reviewPacing: ReviewPacing) =>
+            updateCoachSettings({ reviewPacing })
+          }
+          reviewCommentOn={coachSettings.reviewCommentOn}
+          onReviewCommentOnChange={(reviewCommentOn: ReviewCommentOn) =>
+            updateCoachSettings({ reviewCommentOn })
+          }
+          reviewExplainOpponent={coachSettings.reviewExplainOpponent}
+          onReviewExplainOpponentChange={(
+            reviewExplainOpponent: ReviewOpponentComments,
+          ) => updateCoachSettings({ reviewExplainOpponent })}
+          idPrefix="review-tab"
+        />
+
+        <div className="setting-row">
+          <span className="setting-row__label">Walkthrough speed</span>
+          <div className="segmented" role="group" aria-label="Walkthrough speed">
+            {WALKTHROUGH_SPEEDS.map((mult) => (
+              <button
+                key={mult}
+                id={`review-speed-${String(mult).replace('.', '_')}`}
+                type="button"
+                className={`segmented__btn ${
+                  walkthrough.speedMultiplier === mult ? 'segmented__btn--active' : ''
+                }`}
+                aria-pressed={walkthrough.speedMultiplier === mult}
+                onClick={() => walkthrough.setSpeedMultiplier(mult)}
+              >
+                {mult}×
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="setting-row">
+          <span className="setting-row__label">Explanation style</span>
+          <div className="segmented">
+            <button
+              type="button"
+              className={`segmented__btn ${
+                coachSettings.style === 'simple'
+                  ? 'segmented__btn--active'
+                  : ''
+              }`}
+              aria-pressed={coachSettings.style === 'simple'}
+              onClick={() => updateCoachSettings({ style: 'simple' })}
+            >
+              Simple
+            </button>
+            <button
+              type="button"
+              className={`segmented__btn ${
+                coachSettings.style === 'detailed'
+                  ? 'segmented__btn--active'
+                  : ''
+              }`}
+              aria-pressed={coachSettings.style === 'detailed'}
+              onClick={() => updateCoachSettings({ style: 'detailed' })}
+            >
+              Detailed
+            </button>
+          </div>
+        </div>
+
+        <div className="setting-row">
+          <label
+            htmlFor="review-tab-always-best-switch"
+            className="setting-row__label"
+          >
+            Always show the best move
+          </label>
+          <button
+            id="review-tab-always-best-switch"
+            type="button"
+            role="switch"
+            aria-checked={coachSettings.alwaysShowBestMoveInReview}
+            className={`toggle-switch ${
+              coachSettings.alwaysShowBestMoveInReview
+                ? 'toggle-switch--on'
+                : ''
+            }`}
+            onClick={handleToggleAlwaysShowBestMove}
+          >
+            <span className="toggle-switch__thumb" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="setting-row">
+          <label
+            htmlFor="review-tab-show-played-switch"
+            className="setting-row__label"
+          >
+            Show what I played
+          </label>
+          <button
+            id="review-tab-show-played-switch"
+            type="button"
+            role="switch"
+            aria-checked={coachSettings.showPlayedMoveInReview}
+            className={`toggle-switch ${
+              coachSettings.showPlayedMoveInReview
+                ? 'toggle-switch--on'
+                : ''
+            }`}
+            onClick={() =>
+              updateCoachSettings({
+                showPlayedMoveInReview:
+                  !coachSettings.showPlayedMoveInReview,
+              })
+            }
+          >
+            <span className="toggle-switch__thumb" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="setting-row">
+          <label
+            htmlFor="review-tab-voice-switch"
+            className="setting-row__label"
+          >
+            Coach voice (Review)
+          </label>
+          <button
+            id="review-tab-voice-switch"
+            type="button"
+            role="switch"
+            aria-checked={reviewVoiceEnabled}
+            className={`toggle-switch ${
+              reviewVoiceEnabled ? 'toggle-switch--on' : ''
+            }`}
+            onClick={() => setReviewVoiceEnabled(!reviewVoiceEnabled)}
+          >
+            <span className="toggle-switch__thumb" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const noopVoid = useCallback(() => {}, []);
+
+  const changePanelView = (next: ReviewPanelView) => {
+    if (next !== panelView) handleClearTransientOverlaysForUi();
+    setPanelView(next);
+  };
+  const flipBoard = () =>
+    setBoardOrientation((prev) => (prev === 'white' ? 'black' : 'white'));
+  const goHome = () => {
+    walkthrough.stop();
+    onGoHome();
+  };
+
+  const resultWord = isStudyBothSides
+    ? displayResultMessage(savedGame.resultMessage || 'Finished')
+    : savedGame.result === 'win'
+      ? 'Won'
+      : savedGame.result === 'loss'
+        ? 'Lost'
+        : 'Draw';
+  const accuracyText =
+    savedGame.accuracy !== null ? ` · ${Math.round(savedGame.accuracy)}% accuracy` : '';
+  const gameTitle = savedGame.opening || savedGame.title || 'Game review';
+  const reviewKicker = `Review · ${getSideName('w')} vs ${getSideName('b')}`;
+  const lcdEval = formatLcdEval(evalWhite, displayedCheckmateWinner);
+  const sideToMove: Color = viewIndex % 2 === 0
+    ? (history[0]?.color ?? 'w')
+    : history[0]?.color === 'b'
+      ? 'w'
+      : 'b';
+  const stripFor = (side: Color) => {
+    const name = getSideName(side);
+    const advantage =
+      side === 'w'
+        ? Math.max(0, captured.materialAdvantage)
+        : Math.max(0, -captured.materialAdvantage);
+    const toMove = side === sideToMove && viewIndex < totalPlies;
+    return {
+      side,
+      name,
+      detail: getSideRole(side),
+      avatarLabel: name.replace(/[^A-Za-z]/g, '').slice(0, 1).toUpperCase() || (side === 'w' ? 'W' : 'B'),
+      capturedPieces: side === 'w' ? captured.byWhite : captured.byBlack,
+      materialAdvantage: advantage,
+      plunger: (toMove ? 'on' : 'off') as 'on' | 'off',
+      plungerLabel: toMove ? 'To move' : 'Waiting',
+    };
+  };
+
+  const reviewNav = {
+    atStart: viewIndex <= 0,
+    atEnd: viewIndex >= totalPlies,
+    canPrevMistake: prevMistakePly !== null,
+    canNextMistake: nextMistakePly !== null,
+    onStart: () => jumpToPly(0),
+    onPrev: () => jumpToPly(viewIndex - 1),
+    onNext: () => jumpToPly(viewIndex + 1),
+    onEnd: () => jumpToPly(totalPlies),
+    onPrevMistake: handlePrevMistake,
+    onNextMistake: handleNextMistake,
+  };
+  const reviewPlay = {
+    playing: walkthrough.status === 'playing',
+    disabled: walkthroughSteps.length === 0,
+    label: walkthrough.status === 'playing' ? 'Pause walkthrough' : 'Play coach walkthrough',
+    onToggle: () => walkthrough.togglePlayPause(viewIndex),
+  };
+
+  const menuItems: GameMenuItem[] = [
+    { kind: 'action', id: 'flip', label: 'Flip board', onSelect: flipBoard },
+    { kind: 'action', id: 'best-here', label: 'Best move here', kbd: 'B', disabled: !currentPositionStatus.canSuggest, onSelect: handleRequestBestMoveHere },
+    { kind: 'action', id: 'moments', label: 'Key moments', onSelect: () => changePanelView('moments') },
+    { kind: 'action', id: 'moves', label: 'All moves and graph', onSelect: () => changePanelView('moves') },
+    { kind: 'divider', id: 'd1' },
+    { kind: 'toggle', id: 'voice', label: 'Coach voice', checked: reviewVoiceEnabled, onToggle: toggleReviewVoice },
+    { kind: 'action', id: 'day-hall', label: otherSchemeLabel(theme), onSelect: onToggleTheme },
+    { kind: 'action', id: 'shortcuts', label: 'Keyboard shortcuts', kbd: '?', onSelect: onOpenShortcuts },
+    { kind: 'action', id: 'settings', label: 'Review settings', onSelect: () => changePanelView('settings') },
+    { kind: 'divider', id: 'd2' },
+    { kind: 'action', id: 'exit', label: 'Exit review', kbd: 'Esc', onSelect: handleCleanExit },
+  ];
+  const voiceButton = (id: string) => (
+    <button
+      id={id}
+      type="button"
+      className="tool"
+      aria-pressed={reviewVoiceEnabled}
+      aria-label={reviewVoiceEnabled ? 'Turn review voice off' : 'Turn review voice on'}
+      title={reviewVoiceEnabled ? 'Turn review voice off (M)' : 'Turn review voice on (M)'}
+      onClick={toggleReviewVoice}
+    >
+      <Icon name={reviewVoiceEnabled ? 'volumeOn' : 'volumeOff'} size={16} />
+    </button>
+  );
+
+  return (
+    <div
+      className="app-shell play-shell play-shell--framed review-shell"
+      style={{ '--board-px': `${boardSizePx}px` } as CSSProperties}
+    >
+      <PlayTopBar
+        title="Review"
+        subtitle={`${gameTitle} · ${resultWord}`}
+        evalLabel={lcdEval}
+        onBack={goHome}
+        tools={
+          <>
+            {voiceButton('review-voice-top-btn')}
+            <GameMenu items={menuItems} placement="sheet" triggerLabel="Review menu" triggerContent={<MoreDots />} />
+          </>
+        }
+      />
+
+      <main ref={workspaceRef} className="workspace workspace--play workspace--review">
+        <section className="board-column board-column--still" aria-label="Review chessboard">
+          <div className="board-rail">
+            <PlayerStrip {...stripFor(topSide)} />
+          </div>
+          <div className="board-stage">
             <div className="board-row board-row--with-eval">
               <EvalBar
                 evaluation={evalWhite}
@@ -2845,15 +2752,6 @@ export function ReviewScreen({
                 arrows={[]}
                 hintFromSquare={hintFromSquare}
                 lessonStep={derivedOverlays.lessonStep}
-                lessonStepIndex={walkthrough.subStepIndex}
-                lessonTotalSteps={
-                  walkthrough.currentWalkthroughStep?.lessonSteps.length ?? 0
-                }
-                isLessonSpeaking={walkthrough.isSpeaking}
-                showLessonBubble={
-                  derivedOverlays.hasWalkthroughBubble &&
-                  coachSettings.showBoardBubble
-                }
                 showBadgeWithOverlay
                 isCoachPreviewActive={activeLinePreview !== null}
                 onExitCoachPreview={() => {
@@ -2867,134 +2765,52 @@ export function ReviewScreen({
               />
             </div>
           </div>
-
-          <div className="board-rail" style={railStyle}>
-            <CapturedPieces
-              side={bottomSide}
-              displayName={getSideName(bottomSide)}
-              roleLabel={getSideRole(bottomSide)}
-              capturedPieces={
-                bottomSide === 'w' ? captured.byWhite : captured.byBlack
-              }
-              materialAdvantage={
-                bottomSide === 'w'
-                  ? Math.max(0, captured.materialAdvantage)
-                  : Math.max(0, -captured.materialAdvantage)
-              }
-              isActiveTurn={false}
-              isThinking={false}
-            />
-          </div>
-
-          <div className="board-rail" style={railStyle}>
-            <ReviewControls
-              viewIndex={viewIndex}
-              totalPlies={totalPlies}
-              walkthroughStatus={walkthrough.status}
-              speedMultiplier={walkthrough.speedMultiplier}
-              canPrevMistake={prevMistakePly !== null}
-              canNextMistake={nextMistakePly !== null}
-              coachSettings={coachSettings}
-              onUpdateCoachSettings={updateCoachSettings}
-              onStart={() => jumpToPly(0)}
-              onPrev={() => jumpToPly(viewIndex - 1)}
-              onNext={() => jumpToPly(viewIndex + 1)}
-              onEnd={() => jumpToPly(totalPlies)}
-              onTogglePlayPause={() => walkthrough.togglePlayPause(viewIndex)}
-              onSpeedChange={walkthrough.setSpeedMultiplier}
-              onPrevMistake={handlePrevMistake}
-              onNextMistake={handleNextMistake}
-              onFlipBoard={() =>
-                setBoardOrientation((prev) =>
-                  prev === 'white' ? 'black' : 'white',
-                )
-              }
-              onOpenSettingsPopover={handleClearTransientOverlaysForUi}
-              onExitReview={handleCleanExit}
-            />
-            <ReviewArrowLegend />
+          <div className="board-rail">
+            <PlayerStrip {...stripFor(bottomSide)} />
           </div>
         </section>
 
-        <aside className="side-column" aria-label="Review walkthrough and moves">
-          <div className="side-slot side-slot--tabs">
-            <SidePanel
-              tabs={sideTabs}
-              activeTabId={activeSideTab}
-              onSelectTab={(tabId) => {
-                if (tabId !== activeSideTab) {
-                  handleClearTransientOverlaysForUi();
-                }
-                setActiveSideTab(tabId);
-                if (tabId === 'coach' || tabId === 'settings') {
-                  setMobileTab(tabId);
-                }
-              }}
-            />
-          </div>
-
-          <div className="side-slot side-slot--moves review-moves-stack">
-            <Timeline
-              points={timelinePoints}
-              activePly={viewIndex}
-              mistakePlies={mistakePlies}
-              onJumpToPly={jumpToPly}
-            />
-            <MoveList
-              movePairs={movePairs}
-              moveRecordsByPly={recordsByPly}
-              viewIndex={viewIndex}
-              isLive={viewIndex === totalPlies}
-              onSelectMove={jumpToPly}
-              onBackToLive={() => jumpToPly(totalPlies)}
-            />
-          </div>
+        <aside className="side-column side-column--panel">
+          <ReviewPanel
+            kicker={reviewKicker}
+            title={gameTitle}
+            subtitle={`${resultWord}${accuracyText}`}
+            evalLabel={lcdEval}
+            tools={voiceButton('review-voice-btn')}
+            view={panelView}
+            onViewChange={changePanelView}
+            panes={{
+              moments: renderMomentsPane,
+              moves: renderMovesPane,
+              settings: renderSettingsPane,
+            }}
+            nav={reviewNav}
+            play={reviewPlay}
+            menuItems={menuItems}
+          />
         </aside>
       </main>
 
-      <nav className="mobile-bottom-nav" aria-label="Review sections">
-        <button
-          type="button"
-          className={`mobile-bottom-nav__btn ${
-            mobileTab === 'coach' ? 'mobile-bottom-nav__btn--active' : ''
-          }`}
-          onClick={() => {
-            setMobileTab('coach');
-            setActiveSideTab('coach');
-          }}
-        >
-          <Icon name="coach" size={16} />
-          <span>Walkthrough</span>
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-bottom-nav__btn ${
-            mobileTab === 'moves' ? 'mobile-bottom-nav__btn--active' : ''
-          }`}
-          onClick={() => setMobileTab('moves')}
-        >
-          <Icon name="list" size={16} />
-          <span>Moves</span>
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-bottom-nav__btn ${
-            mobileTab === 'settings' ? 'mobile-bottom-nav__btn--active' : ''
-          }`}
-          onClick={() => {
-            if (mobileTab !== 'settings') {
-              handleClearTransientOverlaysForUi();
+      <ReviewActionBar
+        nav={reviewNav}
+        play={reviewPlay}
+        more={
+          <GameMenu
+            items={menuItems}
+            placement="sheet"
+            triggerLabel="More"
+            triggerClassName="pbar__btn"
+            triggerContent={
+              <>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+                <span>More</span>
+              </>
             }
-            setMobileTab('settings');
-            setActiveSideTab('settings');
-          }}
-        >
-          <Icon name="settings" size={16} />
-          <span>Settings</span>
-        </button>
-      </nav>
+          />
+        }
+      />
 
       <PromotionDialog
         pendingPromotion={tryBetter?.pendingPromotion ?? null}

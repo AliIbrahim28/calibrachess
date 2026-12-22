@@ -1,15 +1,11 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { sharedGeminiClient } from '../ai/gemini';
 import { extractMoveTokens } from '../ai/validate';
+import { PIECE_NAMES, PIECE_VALUES } from '../chess/pieces';
 import {
   truncateLineAtLimitAndTerminal,
 } from '../coach/lineExtend';
-import {
-  detectPrimaryPattern,
-  PATTERN_LABELS,
-  PIECE_NAMES,
-  PIECE_VALUES,
-} from '../coach/patterns';
+import { detectPrimaryPattern, PATTERN_LABELS } from '../coach/patterns';
 import type { ExplanationStyle } from '../coach/types';
 import { cleanCommentary } from '../voice/cleanCommentary';
 import { uciToSanInFen, type AnalyzeFenFn } from './checker';
@@ -307,10 +303,13 @@ export function buildPuzzleLearningExplanation(params: {
   const opponentColor: Color = solverColor === 'w' ? 'b' : 'w';
   const detectedPattern = detectPrimaryPattern({
     fenAfter: finalFen,
-    playerColor: opponentColor,
+    color: opponentColor,
     opponentReplyUci: solutionMovesUci[0] ?? null,
-    isMateFlag: endsInMate,
-    isHungPiece: puzzle.themes.includes('hangingPiece'),
+    flags: {
+      allowedMate: endsInMate,
+      missedMate: false,
+      hungPiece: puzzle.themes.includes('hangingPiece'),
+    },
   });
 
   // Rule-based "why it works" sentence
@@ -480,7 +479,7 @@ export async function rewritePuzzleExplanationWithGemini(
     'Reply with JSON only in this exact shape:',
     '{ "whyItWorks": string, "wrongAttemptText": string, "nextTimeTip": string }',
     '',
-    `Theme: ${base.primaryTheme.name} — ${base.primaryTheme.description}`,
+    `Theme: ${base.primaryTheme.name}. ${base.primaryTheme.description}`,
     `Solution line: ${base.solutionSan.join(' ')}`,
     `Allowed move tokens: ${base.allowedMoveTokens.join(', ')}`,
     `Draft why it works: ${base.whyItWorks}`,

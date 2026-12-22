@@ -77,7 +77,7 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
     name: 'Double check',
     description: 'Give check with two pieces at once, forcing the king itself to move.',
     hintIdea: 'Look for a move that gives check while uncovering a second check.',
-    nextTimeTip: 'Against a double check, only king moves are legal—use that forcing power.',
+    nextTimeTip: 'Against a double check, only king moves are legal, so use that forcing power.',
   },
   deflection: {
     name: 'Deflection',
@@ -101,7 +101,7 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
     name: 'Interference',
     description: 'Place a piece between two enemy pieces to cut their connection.',
     hintIdea: 'Look for a line between two enemy defenders that you can block.',
-    nextTimeTip: 'Notice when one enemy piece defends another along a line—blocking that line wins.',
+    nextTimeTip: 'Notice when one enemy piece defends another along a line: blocking that line wins.',
   },
   clearance: {
     name: 'Clearance',
@@ -113,7 +113,7 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
     name: 'Sacrifice',
     description: 'Give up material now to win checkmate or greater material soon.',
     hintIdea: 'Consider giving up material if the follow-up is completely forcing.',
-    nextTimeTip: 'Do not dismiss a capture just because the square looks defended—calculate one move deeper.',
+    nextTimeTip: 'Do not dismiss a capture just because the square looks defended. Calculate one move deeper.',
   },
   hangingPiece: {
     name: 'Hanging piece',
@@ -131,7 +131,7 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
     name: 'Back-rank mate',
     description: 'Checkmate a king trapped behind its own pawns on the back rank.',
     hintIdea: 'Look at the enemy king trapped behind its own pawns on the back rank.',
-    nextTimeTip: 'Always watch for weak back ranks—both to attack and to create luft for your own king.',
+    nextTimeTip: 'Always watch for weak back ranks, both to attack and to create luft for your own king.',
   },
   smotheredMate: {
     name: 'Smothered mate',
@@ -160,7 +160,7 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
   underPromotion: {
     name: 'Underpromotion',
     description: 'Promote a pawn to a knight, rook, or bishop instead of a queen.',
-    hintIdea: 'A queen promotion may not be best—check what another promoted piece achieves.',
+    hintIdea: 'A queen promotion may not be best. Check what another promoted piece achieves.',
     nextTimeTip: 'Check knight promotions for instant checks/forks and rook promotions to avoid stalemate.',
   },
   zugzwang: {
@@ -172,14 +172,14 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
   quietMove: {
     name: 'Quiet move',
     description: 'A non-checking, non-capturing move that sets up an unstoppable threat.',
-    hintIdea: 'The strongest move here is not a capture or check—look for a calm threat.',
+    hintIdea: 'The strongest move here is not a capture or check. Look for a calm threat.',
     nextTimeTip: 'When checks do not work, look for a quiet move that threatens mate or traps a piece.',
   },
   capturingDefender: {
     name: 'Remove the defender',
     description: 'Eliminate the enemy piece guarding a key square or target.',
     hintIdea: 'Look at which enemy piece is holding the defense together.',
-    nextTimeTip: 'Count attackers and defenders—removing the sole defender often wins material cleanly.',
+    nextTimeTip: 'Count attackers and defenders: removing the sole defender often wins material cleanly.',
   },
   exposedKing: {
     name: 'Exposed king',
@@ -203,24 +203,24 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
     name: 'Advanced pawn',
     description: 'Use a pawn far up the board to create threats or force promotion.',
     hintIdea: 'Look at how your far-advanced pawn can decide the tactic.',
-    nextTimeTip: 'A pawn on the 6th or 7th rank is a tactical weapon—calculate pushes and sacrifices around it.',
+    nextTimeTip: 'A pawn on the 6th or 7th rank is a tactical weapon. Calculate pushes and sacrifices around it.',
   },
   attackingF2F7: {
     name: 'Attacking f2 / f7',
     description: 'Target the weak f2 or f7 square guarded only by the king early on.',
     hintIdea: 'Look at the vulnerable f2 or f7 square next to the king.',
-    nextTimeTip: 'In the opening, always watch the f2/f7 square—it starts defended only by the king.',
+    nextTimeTip: 'In the opening, always watch the f2/f7 square, since it starts defended only by the king.',
   },
   endgame: {
     name: 'Endgame',
     description: 'Precise technique with few pieces left on the board.',
-    hintIdea: 'Calculate carefully—king activity and pawn races matter most now.',
+    hintIdea: 'Calculate carefully: king activity and pawn races matter most now.',
     nextTimeTip: 'In endgames, activate your king and calculate pawn promotion races step by step.',
   },
   rookEndgame: {
     name: 'Rook endgame',
     description: 'Tactics and active rook technique in rook endgames.',
-    hintIdea: 'Keep your rook active—behind passed pawns or cutting off the enemy king.',
+    hintIdea: 'Keep your rook active, behind passed pawns or cutting off the enemy king.',
     nextTimeTip: 'In rook endgames, active rooks and passed pawns outweigh passive defense.',
   },
   pawnEndgame: {
@@ -239,7 +239,7 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
     name: 'Knight endgame',
     description: 'Calculation of knight forks, outposts, and pawn races.',
     hintIdea: 'Look for a key knight jump that controls the board or forks targets.',
-    nextTimeTip: 'Knights struggle against distant passed pawns—watch for tempo-gaining forks.',
+    nextTimeTip: 'Knights struggle against distant passed pawns. Watch for tempo-gaining forks.',
   },
   queenEndgame: {
     name: 'Queen endgame',
@@ -281,7 +281,7 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
     name: 'One-move tactic',
     description: 'A single decisive tactical move.',
     hintIdea: 'One strong move settles the position immediately.',
-    nextTimeTip: 'Never rush past a one-move tactical strike—scan checks and captures first.',
+    nextTimeTip: 'Never rush past a one-move tactical strike. Scan checks and captures first.',
   },
   crushing: {
     name: 'Crushing',
@@ -310,7 +310,7 @@ const THEME_TABLE: Record<string, Omit<PuzzleThemeMeta, 'id'>> = {
   intermezzo: {
     name: 'Intermezzo',
     description: 'Insert an unexpected forcing in-between move before recapturing.',
-    hintIdea: 'Do not recapture automatically—check if a stronger forcing move comes first.',
+    hintIdea: 'Do not recapture automatically. Check if a stronger forcing move comes first.',
     nextTimeTip: 'Before making an automatic recapture, pause and look for an in-between check or threat.',
   },
   xRayAttack: {
@@ -439,8 +439,4 @@ export function mapWeaknessKeyToPuzzleTheme(
     default:
       return null;
   }
-}
-
-export function getAllKnownThemes(): PuzzleThemeMeta[] {
-  return Object.keys(THEME_TABLE).map((id) => getThemeInfo(id));
 }

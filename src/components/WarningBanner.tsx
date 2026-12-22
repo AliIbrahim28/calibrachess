@@ -4,38 +4,29 @@ import { Icon } from './Icons';
 import { MoveClassGlyph } from './MoveBadge';
 import { SpeakButton } from './SpeakButton';
 
-interface WarningBannerProps {
+interface WarningMessageProps {
   warning: CoachWarning;
   explanation: WarningExplanationText & { isGemini?: boolean };
   hintExplanation: string | null;
-  onTakeBack: () => void;
-  onShowHint: () => void;
-  onContinue: () => void;
   onSpeak: () => void;
 }
 
-export function WarningBanner({
+/**
+ * The warning text after a weak move (headline, why, pattern, next-time tip
+ * and the hint ladder). Shown inside that move's message in the coach feed.
+ */
+export function WarningMessage({
   warning,
   explanation,
   hintExplanation,
-  onTakeBack,
-  onShowHint,
-  onContinue,
   onSpeak,
-}: WarningBannerProps) {
+}: WarningMessageProps) {
   const { hintLevel, bestMoveFrom, bestMoveTo, moveRecord } = warning;
   const moveClass = moveRecord.class;
 
-  const hintButtonLabel =
-    hintLevel === 0
-      ? 'Show hint'
-      : hintLevel < 3
-        ? `Next hint (${hintLevel}/3)`
-        : 'Hint shown (3/3)';
-
   return (
     <div
-      className="warning-banner"
+      className="warning-banner warning-banner--message"
       role="alert"
       data-warning-class={moveClass}
       style={{
@@ -113,33 +104,62 @@ export function WarningBanner({
           )}
         </div>
       )}
+    </div>
+  );
+}
 
-      <div className="warning-banner__actions">
-        <button
-          type="button"
-          className="btn btn--accent btn--xs"
-          onClick={onTakeBack}
-        >
-          Take back and try again <kbd className="kbd-hint">Z</kbd>
-        </button>
+interface WarningActionsProps {
+  warning: CoachWarning;
+  onTakeBack: () => void;
+  onShowHint: () => void;
+  onContinue: () => void;
+}
 
-        <button
-          type="button"
-          className="btn btn--xs"
-          disabled={hintLevel >= 3}
-          onClick={onShowHint}
-        >
-          {hintButtonLabel} <kbd className="kbd-hint">H</kbd>
-        </button>
+/** Take back / hint / continue buttons for the live warning, kept in the panel's action dock. */
+export function WarningActions({
+  warning,
+  onTakeBack,
+  onShowHint,
+  onContinue,
+}: WarningActionsProps) {
+  const { hintLevel, moveRecord } = warning;
+  const hintButtonLabel =
+    hintLevel === 0
+      ? 'Show hint'
+      : hintLevel < 3
+        ? `Next hint (${hintLevel}/3)`
+        : 'Hint shown (3/3)';
 
-        <button
-          type="button"
-          className="btn btn--ghost btn--xs"
-          onClick={onContinue}
-        >
-          Continue anyway <kbd className="kbd-hint">Enter</kbd>
-        </button>
-      </div>
+  return (
+    <div
+      className="warning-banner__actions warning-actions"
+      data-warning-class={moveRecord.class}
+      style={{ borderColor: `var(--class-${moveRecord.class})` }}
+    >
+      <button
+        type="button"
+        className="btn btn--accent btn--xs"
+        onClick={onTakeBack}
+      >
+        Take back and try again <kbd className="kbd-hint">Z</kbd>
+      </button>
+
+      <button
+        type="button"
+        className="btn btn--xs"
+        disabled={hintLevel >= 3}
+        onClick={onShowHint}
+      >
+        {hintButtonLabel} <kbd className="kbd-hint">H</kbd>
+      </button>
+
+      <button
+        type="button"
+        className="btn btn--ghost btn--xs"
+        onClick={onContinue}
+      >
+        Continue anyway <kbd className="kbd-hint">Enter</kbd>
+      </button>
     </div>
   );
 }

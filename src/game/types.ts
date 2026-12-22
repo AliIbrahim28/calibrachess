@@ -4,8 +4,6 @@ export type BoardOrientation = 'white' | 'black';
 
 export type PromotionPiece = 'q' | 'r' | 'b' | 'n';
 
-export type SoundEffect = 'move' | 'capture' | 'check';
-
 export type GameOutcome =
   | 'playing'
   | 'checkmate'

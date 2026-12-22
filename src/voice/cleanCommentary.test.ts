@@ -135,6 +135,15 @@ describe('cleanCommentary sanitizer (src/voice/cleanCommentary.ts)', () => {
   });
 });
 
+describe('sentence starts', () => {
+  it('are capitalized, but moves are left alone', () => {
+    const text = 'Ada plays d5. Ada left the bishop hanging. exd5 took it. e4 was better.';
+    expect(cleanCommentary(text, { dedupeNames: ['Ada'] })).toBe(
+      'Ada plays d5. It left the bishop hanging. exd5 took it. e4 was better.',
+    );
+  });
+});
+
 describe('Commentary name rules (at most once, consecutive omit, sayNamesMode)', () => {
   it('uses each bot name at most once per commentary and omits on consecutive same-bot commentary', () => {
     const blunder1 = buildWatchMoveCommentary({
@@ -220,6 +229,7 @@ describe('Commentary name rules (at most once, consecutive omit, sayNamesMode)',
       previousRecord: makeRecord({
         ply: 10,
         color: 'w',
+        opponentReplyUci: 'd3e4',
         class: 'blunder',
         flags: {
           missedMate: false,
@@ -234,6 +244,9 @@ describe('Commentary name rules (at most once, consecutive omit, sayNamesMode)',
         color: 'b',
         san: 'Bxe4',
         captured: 'n',
+        from: 'd3',
+        to: 'e4',
+        fenBefore: 'rnbqkb1r/pppp1ppp/8/4p3/4n3/3B4/PPPP1PPP/RNBQK1NR w KQkq - 0 4',
       }),
       currentRecord: makeRecord({
         ply: 11,
@@ -246,7 +259,7 @@ describe('Commentary name rules (at most once, consecutive omit, sayNamesMode)',
       botRatings: [800, 2000],
     });
     expect(punish?.sentence).toBe(
-      'Ada left the knight undefended and Bruno took it.',
+      'Ada left the knight hanging and Bruno took it.',
     );
   });
 });

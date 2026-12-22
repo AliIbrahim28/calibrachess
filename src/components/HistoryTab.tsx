@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { downloadSingleGamePgn } from '../data/exportImport';
-import { formatApproxRating } from '../engine/strength';
+import { BOT_RATING_MAX, BOT_RATING_MIN, formatApproxRating } from '../engine/strength';
+import { savedBotRating } from '../game/opponentRating';
 import {
   DEFAULT_HISTORY_FILTERS,
   filterAndSortGames,
@@ -16,8 +17,9 @@ import {
 import { Icon } from './Icons';
 import { ImportProgress } from './ImportProgress';
 import { MiniBoardPreview } from './PiecePalette';
+import { Select } from './ui/Select';
 
-export interface HistoryTabProps {
+interface HistoryTabProps {
   games: SavedGame[];
   activeReviewGameId: string | null;
   trimmedNotice: string | null;
@@ -49,7 +51,7 @@ function formatDateShort(dateIso: string): string {
   }
 }
 
-export function HistoryTab({
+function HistoryTab({
   games,
   activeReviewGameId,
   trimmedNotice,
@@ -86,8 +88,8 @@ export function HistoryTab({
     filters.result !== 'all' ||
     filters.color !== 'all' ||
     filters.mode !== 'all' ||
-    filters.minStrength !== 0 ||
-    filters.maxStrength !== 20;
+    filters.minStrength !== DEFAULT_HISTORY_FILTERS.minStrength ||
+    filters.maxStrength !== DEFAULT_HISTORY_FILTERS.maxStrength;
 
   const beginRename = (game: SavedGame) => {
     setRenamingId(game.id);
@@ -216,7 +218,7 @@ export function HistoryTab({
         </div>
 
         <div className="history-toolbar__row">
-          <select
+          <Select
             id="history-sort-select"
             className="select-input history-sort-select"
             aria-label="Sort games"
@@ -234,7 +236,7 @@ export function HistoryTab({
             <option value="accuracy-asc">Lowest accuracy</option>
             <option value="blunders-desc">Most blunders</option>
             <option value="blunders-asc">Fewest blunders</option>
-          </select>
+          </Select>
 
           <button
             id="history-filter-toggle"
@@ -269,7 +271,7 @@ export function HistoryTab({
               <label htmlFor="history-filter-result" className="setting-row__label">
                 Result
               </label>
-              <select
+              <Select
                 id="history-filter-result"
                 className="select-input"
                 value={filters.result}
@@ -284,14 +286,14 @@ export function HistoryTab({
                 <option value="win">Wins</option>
                 <option value="loss">Losses</option>
                 <option value="draw">Draws</option>
-              </select>
+              </Select>
             </div>
 
             <div className="history-filter-row">
               <label htmlFor="history-filter-color" className="setting-row__label">
                 Color
               </label>
-              <select
+              <Select
                 id="history-filter-color"
                 className="select-input"
                 value={filters.color}
@@ -305,14 +307,14 @@ export function HistoryTab({
                 <option value="all">Both sides</option>
                 <option value="w">White</option>
                 <option value="b">Black</option>
-              </select>
+              </Select>
             </div>
 
             <div className="history-filter-row">
               <label htmlFor="history-filter-mode" className="setting-row__label">
                 Mode
               </label>
-              <select
+              <Select
                 id="history-filter-mode"
                 className="select-input"
                 value={filters.mode}
@@ -329,27 +331,25 @@ export function HistoryTab({
                 <option value="watch">Watch</option>
                 <option value="imported">Imported</option>
                 <option value="custom">Custom</option>
-              </select>
+              </Select>
             </div>
 
             <div className="history-filter-row">
-              <span className="setting-row__label">Strength</span>
+              <span className="setting-row__label">Bot rating</span>
               <div className="history-strength-range">
                 <input
                   id="history-filter-min-lvl"
                   type="number"
                   className="text-input text-input--mono history-lvl-input"
-                  min={0}
-                  max={20}
-                  aria-label="Minimum Stockfish level"
+                  min={BOT_RATING_MIN}
+                  max={BOT_RATING_MAX}
+                  step={100}
+                  aria-label="Minimum bot rating"
                   value={filters.minStrength}
                   onChange={(e) =>
                     setFilters((prev) => ({
                       ...prev,
-                      minStrength: Math.max(
-                        0,
-                        Math.min(20, Number(e.target.value) || 0),
-                      ),
+                      minStrength: Number(e.target.value) || BOT_RATING_MIN,
                     }))
                   }
                 />
@@ -358,17 +358,15 @@ export function HistoryTab({
                   id="history-filter-max-lvl"
                   type="number"
                   className="text-input text-input--mono history-lvl-input"
-                  min={0}
-                  max={20}
-                  aria-label="Maximum Stockfish level"
+                  min={BOT_RATING_MIN}
+                  max={BOT_RATING_MAX}
+                  step={100}
+                  aria-label="Maximum bot rating"
                   value={filters.maxStrength}
                   onChange={(e) =>
                     setFilters((prev) => ({
                       ...prev,
-                      maxStrength: Math.max(
-                        0,
-                        Math.min(20, Number(e.target.value) || 0),
-                      ),
+                      maxStrength: Number(e.target.value) || BOT_RATING_MAX,
                     }))
                   }
                 />
@@ -546,9 +544,7 @@ export function HistoryTab({
                         </span>
                         {!isCustomBoth && (
                           <span>
-                            {game.customBotRating
-                              ? `Stockfish ~${game.customBotRating}`
-                              : `Stockfish Lvl ${game.skillLevel}`}
+                            Bot {formatApproxRating(savedBotRating(game))}
                           </span>
                         )}
                         <span>{game.moveCount} moves</span>
@@ -558,7 +554,7 @@ export function HistoryTab({
                         <span>
                           {game.playerColor === 'w' ? 'White' : 'Black'}
                         </span>
-                        <span>Stockfish Lvl {game.skillLevel}</span>
+                        <span>Bot {formatApproxRating(savedBotRating(game))}</span>
                         <span>
                           {game.mode === 'coach' ? 'Coach' : 'Review'}
                         </span>
@@ -575,7 +571,7 @@ export function HistoryTab({
                           <strong>
                             {game.watchMeta.report.white.accuracy !== null
                               ? `${Math.round(game.watchMeta.report.white.accuracy)}%`
-                              : '—'}
+                              : '–'}
                           </strong>
                         </span>
                         <span className="history-metric">
@@ -583,7 +579,7 @@ export function HistoryTab({
                           <strong>
                             {game.watchMeta.report.black.accuracy !== null
                               ? `${Math.round(game.watchMeta.report.black.accuracy)}%`
-                              : '—'}
+                              : '–'}
                           </strong>
                         </span>
                         <span className="history-metric history-metric--blunder">
@@ -601,7 +597,7 @@ export function HistoryTab({
                           <strong>
                             {game.accuracy !== null
                               ? `${Math.round(game.accuracy)}%`
-                              : '—'}
+                              : '–'}
                           </strong>
                         </span>
                         <span className="history-metric history-metric--blunder">

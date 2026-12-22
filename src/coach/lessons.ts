@@ -1,12 +1,13 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import type { GeminiExplanationFields } from '../ai/prompts';
 import type { MoveClass } from '../analysis/types';
+import { PIECE_NAMES } from '../chess/pieces';
 import {
   buildBestMoveAdvice,
   buildWarningExplanation,
   getPraiseMessage,
 } from './explain';
-import { PATTERN_LABELS, PIECE_NAMES } from './patterns';
+import { PATTERN_WARNINGS } from './patterns';
 import {
   SPOKEN_LINE_PREVIEW_PLIES,
   summarizeSpokenLine,
@@ -82,15 +83,7 @@ export interface LessonStep {
   duration?: number;
 }
 
-export const LESSON_COLOR_HEX: Record<LessonColor, string> = {
-  blue: '#4aa3ff',
-  green: '#5cc46a',
-  yellow: '#f2c94c',
-  orange: '#f2994a',
-  red: '#eb5757',
-};
-
-function classToLessonColor(moveClass: MoveClass): LessonColor {
+export function classToLessonColor(moveClass: MoveClass): LessonColor {
   if (moveClass === 'blunder') return 'red';
   if (moveClass === 'mistake') return 'orange';
   if (moveClass === 'inaccuracy') return 'yellow';
@@ -390,8 +383,9 @@ export function buildWarningLesson(
     const patternText = geminiNextTime
       ? geminiNextTime
       : pattern
-        ? `Next time, look out for ${PATTERN_LABELS[pattern].toLowerCase()} before you move. ${explanation.nextTimeTip ?? ''}`
-        : `Next time, ${explanation.nextTimeTip ?? 'double-check your opponent’s sharpest reply before moving.'}`;
+        ? `Next time, look out for ${PATTERN_WARNINGS[pattern]} before you move. ${explanation.nextTimeTip ?? ''}`
+        : (explanation.nextTimeTip ??
+          'Next time, double-check your opponent’s sharpest reply before moving.');
 
     steps.push({
       id: `warn-${moveRecord.ply}-takeaway`,

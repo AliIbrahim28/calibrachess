@@ -1,0 +1,298 @@
+/* ---------- Play: still board column ----------
+   The board column is a grid of fixed rows. The board size comes from the
+   window only (useStillBoardSize), so nothing in the page can move it. */
+
+.board-column--still {
+  display: grid;
+  grid-template-rows: 48px auto 48px 40px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: visible;
+}
+
+.board-column--still > .board-rail {
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+}
+
+.board-column--still > .board-stage {
+  flex: none;
+  height: auto;
+  overflow: visible;
+}
+
+.board-column--still .controls {
+  height: 40px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+/* ---------- Player strip ---------- */
+.pstrip {
+  display: grid;
+  grid-template-columns: 36px minmax(64px, 1fr) auto 32px 104px;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 4px 0 6px;
+  overflow: hidden;
+}
+
+.pstrip__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+}
+
+.pstrip__avatar--w {
+  background: var(--piece-white-dot);
+  color: var(--piece-black-dot);
+}
+
+.pstrip__avatar--b {
+  background: var(--piece-black-dot);
+  color: var(--piece-white-dot);
+}
+
+.pstrip__who {
+  min-width: 0;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pstrip__who b {
+  display: block;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pstrip__who span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Captured pieces: one 24px icon per type in the board's own
+   piece set, "×N" when more than one, inside the fixed 48px strip. */
+.pstrip__caps {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  max-width: 210px;
+  overflow: hidden;
+}
+
+.pstrip__cap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.pstrip__cap-icon {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.pstrip__cap-count {
+  margin-left: -1px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.pstrip__diff {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+.pstrip__turn {
+  width: 104px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 2px 3px color-mix(in srgb, var(--shadow-color) 70%, transparent);
+  transform: translateY(4px);
+  transition:
+    transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 120ms linear,
+    color 120ms linear;
+}
+
+.pstrip__turn--on,
+.pstrip__turn--thinking {
+  transform: none;
+  background: var(--ivory);
+  color: var(--ivory-ink);
+  border-color: var(--ivory-edge);
+  box-shadow:
+    0 4px 0 var(--ivory-edge),
+    0 6px 10px -4px color-mix(in srgb, var(--shadow-color) 100%, transparent);
+}
+
+.pstrip__turn--on::before,
+.pstrip__turn--thinking::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pstrip__turn {
+    transition: none;
+  }
+}
+
+/* ---------- Coach action dock (overlay, never in the flow) ---------- */
+.board-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(100%, 640px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--shadow-color) 100%, transparent);
+}
+
+.board-dock__label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.board-dock__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.board-dock__actions .warning-actions {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+
+.board-dock .lesson-controls {
+  margin: 0;
+}
+
+@media (max-width: 899px) {
+  .board-column--still {
+    height: auto;
+  }
+}
+
+@media (max-width: 599px) {
+  .board-column--still {
+    grid-template-rows: 44px auto 44px 32px;
+    gap: 4px;
+  }
+
+  .board-column--still .controls {
+    height: 32px;
+  }
+
+  .pstrip {
+    height: 44px;
+    grid-template-columns: 30px minmax(40px, 1fr) auto 24px 84px;
+    gap: 6px;
+  }
+
+  .pstrip__avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .pstrip__turn {
+    width: 84px;
+    height: 26px;
+  }
+
+  /* Phones: 20px icons, the count as a small badge on the icon's corner. */
+  .pstrip__caps {
+    gap: 3px;
+    height: 22px;
+    max-width: 128px;
+  }
+
+  .pstrip__cap-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .pstrip__cap-count {
+    position: absolute;
+    right: -3px;
+    bottom: -2px;
+    margin: 0;
+    padding: 0 2px;
+    border-radius: 4px;
+    font-size: 9px;
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .pstrip__cap:has(.pstrip__cap-count) {
+    margin-right: 3px;
+  }
+
+  .board-dock {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    transform: none;
+    bottom: calc(var(--bottom-nav-h, 56px) + 8px);
+  }
+}
+
+/* Dark modes: a fine light edge keeps black captured pieces visible on a
+   dark strip. */
+:root[data-theme='dark'] .pstrip__cap-icon {
+  filter: drop-shadow(0 0 0.6px var(--text-2)) drop-shadow(0 0 0.6px var(--text-2));
+}

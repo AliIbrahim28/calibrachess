@@ -2,9 +2,9 @@ import type { PuzzleSolveOutcome } from './types';
 
 export const DEFAULT_PUZZLE_RATING = 800;
 export const MIN_PUZZLE_RATING = 400;
-export const INITIAL_K_FACTOR = 40;
-export const STANDARD_K_FACTOR = 24;
-export const INITIAL_K_PUZZLE_COUNT = 20;
+const INITIAL_K_FACTOR = 40;
+const STANDARD_K_FACTOR = 24;
+const INITIAL_K_PUZZLE_COUNT = 20;
 
 export interface PuzzleRatingUpdateInput {
   myRating: number;
@@ -25,14 +25,14 @@ export interface PuzzleRatingUpdateResult {
   kFactor: number;
 }
 
-export function computeExpectedPuzzleScore(
+function computeExpectedPuzzleScore(
   myRating: number,
   puzzleRating: number,
 ): number {
   return 1 / (1 + 10 ** ((puzzleRating - myRating) / 400));
 }
 
-export function computeActualPuzzleScore(
+function computeActualPuzzleScore(
   outcome: PuzzleSolveOutcome,
   hintsUsed: number,
 ): number | null {

@@ -1,0 +1,253 @@
+/* ==========================================================================
+   Dialogs: game over, promotion, new game. A sheet of the pad on the desk,
+   with the same keys as everywhere else.
+   ========================================================================== */
+
+dialog.promotion-dialog,
+dialog.modal-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--overlay-shadow);
+}
+
+dialog.promotion-dialog[open],
+dialog.modal-dialog[open] {
+  animation: dialog-arrive var(--dur-sheet) ease-out both;
+}
+
+dialog.promotion-dialog::backdrop,
+dialog.modal-dialog::backdrop {
+  background: var(--overlay-scrim);
+}
+
+.promotion-dialog__content,
+.modal-dialog__content {
+  padding: 20px;
+  gap: 16px;
+}
+
+.promotion-dialog__title,
+.modal-dialog__title {
+  font-size: 30px;
+}
+
+/* Promotion: four board squares with pieces big enough to tell apart at a
+   glance (72px, 56px on phones). */
+dialog.promotion-dialog {
+  max-width: min(440px, calc(100vw - 24px));
+}
+
+.promotion-dialog__piece {
+  width: 72px;
+  height: 72px;
+}
+
+@media (max-width: 599px) {
+  .promotion-dialog__piece {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+.promotion-dialog__option {
+  padding: 10px 6px 8px;
+  border: 1px solid var(--key-edge);
+  border-radius: var(--radius-md);
+  background: var(--board-light);
+  color: var(--board-coord-light);
+  box-shadow: 0 var(--key-depth) 0 var(--key-edge);
+  transition:
+    transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key),
+    background-color var(--dur-hover) var(--ease-key);
+}
+
+.promotion-dialog__option:hover {
+  background: var(--board-dark);
+  border-color: var(--key-edge);
+  color: var(--board-coord-dark);
+}
+
+.promotion-dialog__option:active {
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--key-edge);
+}
+
+.promotion-dialog__option:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.promotion-dialog__label {
+  color: inherit;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+/* New game: the two side choices are keys too. */
+.new-game-dialog .side-choice-btn {
+  border: 1px solid var(--key-edge);
+  border-radius: var(--radius-md);
+  background: var(--key);
+  color: var(--key-ink);
+  box-shadow: 0 var(--key-depth) 0 var(--key-edge);
+  transition:
+    transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key),
+    background-color var(--dur-hover) var(--ease-key);
+}
+
+.new-game-dialog .side-choice-btn:hover {
+  background: var(--key-hover);
+  border-color: var(--key-edge);
+}
+
+.new-game-dialog .side-choice-btn:active {
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--key-edge);
+}
+
+.new-game-dialog .side-choice-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.new-game-dialog .side-choice-btn__hint,
+.new-game-dialog__subtitle {
+  color: var(--text-2);
+}
+
+/* ---------- Game over (inside the board case) ---------- */
+.gameover-backdrop {
+  border-radius: var(--board-radius);
+  padding: 16px;
+  animation: dialog-fade var(--dur-sheet) ease-out both;
+}
+
+.gameover-card {
+  width: min(360px, 100%);
+  align-items: stretch;
+  text-align: left;
+  gap: 8px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  animation: dialog-arrive var(--dur-sheet) ease-out both;
+}
+
+.gameover-card__kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.gameover-card__title {
+  margin: 0;
+  font-size: 44px;
+  color: var(--text);
+}
+
+.gameover-card--win .gameover-card__title {
+  color: var(--class-best);
+}
+
+.gameover-card--loss .gameover-card__title {
+  color: var(--ink-red-text);
+}
+
+.gameover-card__subtitle {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.gameover-card__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-content: stretch;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.gameover-card__actions > :first-child {
+  grid-column: 1 / -1;
+}
+
+.gameover-card__link {
+  align-self: center;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: 500 13px/1 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.gameover-card__link:hover {
+  color: var(--text);
+}
+
+.gameover-card__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (max-width: 599px) {
+  .gameover-card {
+    padding: 16px;
+  }
+  .gameover-card__title {
+    font-size: 36px;
+  }
+}
+
+@keyframes dialog-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- Motion: piece moves ease out of a key press ---------- */
+[data-piece] {
+  transition-timing-function: var(--ease-move) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.promotion-dialog[open],
+  dialog.modal-dialog[open],
+  .gameover-backdrop,
+  .gameover-card {
+    animation: none;
+  }
+  .promotion-dialog__option,
+  .new-game-dialog .side-choice-btn {
+    transition-duration: 1ms;
+  }
+  .promotion-dialog__option:active,
+  .new-game-dialog .side-choice-btn:active {
+    transform: none;
+  }
+}

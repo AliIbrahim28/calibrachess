@@ -1,40 +1,85 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Board } from '../components/Board';
 import type { CustomBotGameSetup } from '../components/BotSetupDialog';
-import { CapturedPieces } from '../components/CapturedPieces';
 import { CoachPanel } from '../components/CoachPanel';
+import { useCoachFeed } from '../components/coachFeed/useCoachFeed';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Controls } from '../components/Controls';
 import { EvalBar } from '../components/EvalBar';
 import { GameOverOverlay } from '../components/GameOverOverlay';
-import { Header } from '../components/Header';
 import { Icon } from '../components/Icons';
-import { LastMoveCard } from '../components/LastMoveCard';
+import { BoardActionDock } from '../components/play/BoardActionDock';
+import {
+  PlayPanel,
+  type PanelView,
+} from '../components/play/PlayPanel';
+import {
+  GameMenu,
+  MoreDots,
+  type GameMenuItem,
+} from '../components/play/GameMenu';
+import { PlayTopBar } from '../components/play/PlayTopBar';
+import { PlayActionBar } from '../components/play/PlayActionBar';
+import { SoundButton } from '../components/play/SoundButton';
+import { formatLcdEval } from '../components/play/evalLabel';
+import { ModeRail, type RailMode } from '../components/shell/ModeRail';
+import { ScreenBoundary } from '../components/shell/ScreenBoundary';
+import { Scoresheet } from '../components/play/Scoresheet';
+import {
+  buildScoresheet,
+  type PlanNote,
+} from '../components/play/scoresheetModel';
+import {
+  PlayerStrip,
+  type PlungerState,
+} from '../components/play/PlayerStrip';
 import { LessonControls } from '../components/LessonControls';
 import { MoveList } from '../components/MoveList';
 import { NewGameDialog } from '../components/NewGameDialog';
 import { PromotionDialog } from '../components/PromotionDialog';
-import { SidePanel, type SideTabDefinition } from '../components/SidePanel';
 import { computeAverageAccuracy } from '../coach/explain';
+import { TabLoading } from '../components/ui/TabLoading';
 import { useChessGame } from '../game/useChessGame';
-import { detectOpeningName } from '../history/openings';
+import { useLiveGameReport, type LiveGameSummary } from '../app/liveGame';
+import { STILL_BOARD_LAYOUT, useStillBoardSize } from '../hooks/useStillBoardSize';
+import {
+  BOT_STRENGTH_LEVELS,
+  formatApproxRating,
+  getNearestStrengthLevel,
+} from '../engine/strength';
+import type { StoredLiveGame } from '../game/liveGameStorage';
+import {
+  describeOpponent,
+  legacyLevelForRating,
+  savedBotRating,
+} from '../game/opponentRating';
+import { markFor } from '../analysis/types';
+import { bookPliesOf, detectOpeningName, matchOpeningBook } from '../history/openings';
 import {
   createSavedGameId,
   type SavedGame,
   type SavedGameResult,
 } from '../history/storage';
 import { sharedImportQueue, useImportQueue } from '../import/queue';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import type { UiTheme } from '../hooks/useAppearance';
 import type { PracticePosition } from '../stats/practiceQueue';
-import { useVoiceChannels } from '../voice/voiceStore';
+import { markMoveInput } from '../utils/coachTiming';
+import { useBackgroundVoice, useVoiceChannels } from '../voice/voiceStore';
 import type { WatchCommentarySettings } from '../watch/commentary';
 import type { WatchDrawRulesSettings } from '../watch/drawRules';
+import { Button } from '../components/ui/Button';
 
 const LazyHistoryTab = lazy(() => import('../components/HistoryTab'));
 const LazyStatsTab = lazy(() => import('../components/StatsTab'));
 const LazyCoachSettings = lazy(() => import('../components/CoachSettings'));
-
-type MobileTabId = 'coach' | 'moves' | 'history' | 'stats' | 'settings';
 
 type PendingConfirmAction =
   | { kind: 'resign' }
@@ -45,16 +90,8 @@ type PendingConfirmAction =
   | { kind: 'open-editor'; fen?: string | null }
   | { kind: 'open-review'; game: SavedGame }
   | { kind: 'analyze-review'; game: SavedGame }
-  | { kind: 'start-practice'; positions: PracticePosition[] };
-
-function TabLoadingFallback({ label }: { label: string }) {
-  return (
-    <div className="tab-loading-state" role="status">
-      <span className="spinner" aria-hidden="true" />
-      <span>Loading {label}…</span>
-    </div>
-  );
-}
+  | { kind: 'start-practice'; positions: PracticePosition[] }
+  | { kind: 'open-mode'; mode: RailMode };
 
 export interface PlayScreenProps {
   initialSideTab?: 'coach' | 'history' | 'stats' | 'settings';
@@ -63,10 +100,11 @@ export interface PlayScreenProps {
   initialCustomBotSetup?: CustomBotGameSetup | null;
   initialPracticePositions?: PracticePosition[] | null;
   skipInitialNewGameDialog?: boolean;
+  /** A game saved before a refresh, to carry on with. */
+  initialLiveGame?: StoredLiveGame | null;
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onToggleTheme: () => void;
-  onUpdateAppearance: (patch: { theme?: UiTheme; boardTheme?: BoardTheme }) => void;
+  onUpdateAppearance: (patch: { theme?: UiTheme }) => void;
   watchAnalysisDepth: number;
   onWatchAnalysisDepthChange: (depth: number) => void;
   watchDrawRules: WatchDrawRulesSettings;
@@ -90,6 +128,14 @@ export interface PlayScreenProps {
     options?: { autoAnalyze?: boolean },
   ) => void;
   onGamesChanged: () => void;
+  /** Mode rail: open another mode (puzzles, review, watch, editor, import). */
+  onOpenMode?: (mode: RailMode) => void;
+  /** Mode rail hover/focus: start loading that mode's code early. */
+  onPreloadMode?: (mode: RailMode) => void;
+  /** Home's "Continue game" card: the game in progress, or null. */
+  onLiveGameChange?: (summary: LiveGameSummary | null) => void;
+  /** False while Play is kept behind another screen (Home). */
+  inFront?: boolean;
 }
 
 export function PlayScreen({
@@ -99,8 +145,8 @@ export function PlayScreen({
   initialCustomBotSetup = null,
   initialPracticePositions = null,
   skipInitialNewGameDialog = false,
+  initialLiveGame = null,
   theme,
-  boardTheme,
   onToggleTheme,
   onUpdateAppearance,
   watchAnalysisDepth,
@@ -121,6 +167,10 @@ export function PlayScreen({
   onOpenWatchReview: _onOpenWatchReview,
   onOpenInteractiveReview,
   onGamesChanged,
+  onOpenMode,
+  onPreloadMode,
+  onLiveGameChange,
+  inFront = true,
 }: PlayScreenProps) {
   const game = useChessGame({
     initialNewGameDialogOpen:
@@ -128,19 +178,23 @@ export function PlayScreen({
       !initialReviewGame &&
       !initialCustomBotSetup &&
       (!initialPracticePositions || initialPracticePositions.length === 0),
+    initialLiveGame,
+    silent: !inFront,
   });
-  const { togglePlayVoice } = useVoiceChannels();
+  const { togglePlayVoice, playVoiceEnabled } = useVoiceChannels();
+  useBackgroundVoice('play', !inFront);
+  useLiveGameReport(game, onLiveGameChange);
 
-  const [activeSideTab, setActiveSideTab] = useState<string>(initialSideTab);
-  const [mobileTab, setMobileTab] = useState<MobileTabId>(initialSideTab);
-  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [panelView, setPanelView] = useState<PanelView>(initialSideTab);
+  const [localHint, setLocalHint] = useState<{ ply: number; level: 1 | 2 } | null>(null);
   const [pendingPlayFromFen, setPendingPlayFromFen] = useState<string | null>(
     initialPlayFromFen,
   );
   const [pendingConfirm, setPendingConfirm] =
     useState<PendingConfirmAction | null>(null);
   const boardStageRef = useRef<HTMLDivElement | null>(null);
-  const [boardSizePx, setBoardSizePx] = useState<number>(480);
+  const workspaceRef = useRef<HTMLElement | null>(null);
+  const boardSizePx = useStillBoardSize(workspaceRef, game.showEvalBar);
   const loadedInitialReviewRef = useRef(false);
   const loadedInitialPracticeRef = useRef(false);
   const loadedInitialBotSetupRef = useRef(false);
@@ -163,13 +217,120 @@ export function PlayScreen({
   const { activeWarning, advanceWarningHint, continueAfterWarning, lesson } =
     coach;
 
+  // What the coach said during the live game (notes, narration, plan tips).
+  // Kept here so it survives switching panel tabs.
+  const isPlayerTurn = game.turn === game.playerColor;
+  const coachCapture = useCoachFeed({
+    history: game.history,
+    strategyPlan:
+      coach.settings.enabled && isPlayerTurn && !game.gameStatus.isGameOver
+        ? coach.strategyPlan
+        : null,
+    praiseToast: coach.praiseToast,
+    activeWarning: coach.activeWarning,
+    warningExplanation: coach.warningExplanation,
+    lesson,
+  });
+
+  // Display-only hint for the player's turn (H without a coach warning):
+  // first the piece to move, then the move itself. Cleared by the next move.
+  const liveHint =
+    localHint && localHint.ply === game.history.length && coach.bestMoveAdvice
+      ? localHint
+      : null;
+  const hintNotes = useMemo<PlanNote[]>(() => {
+    if (!liveHint || !coach.bestMoveAdvice) return [];
+    const advice = coach.bestMoveAdvice;
+    return [
+      {
+        id: `hint-${liveHint.ply}`,
+        anchorPly: liveHint.ply,
+        asked: true,
+        text:
+          liveHint.level === 1
+            ? `Hint: look at your piece on ${advice.from}.`
+            : `Hint: try ${advice.moveSan}.`,
+      },
+    ];
+  }, [coach.bestMoveAdvice, liveHint]);
+
+  const scoresheetItems = useMemo(
+    () =>
+      buildScoresheet({
+        moves: game.history,
+        playerColor: game.playerColor,
+        recordsByPly: game.moveRecordsByPly,
+        unclassifiedPlies: game.unclassifiedPlies,
+        engineUnavailable: game.engineStatus === 'error',
+        coachEnabled: coach.settings.enabled,
+        useBook: !game.isCustomStart,
+        notes: coachCapture.notes,
+        lessonLog: coachCapture.lessonLog,
+        activeLesson: coachCapture.activeLesson,
+        planNotes: [...coachCapture.planNotes, ...hintNotes],
+      }),
+    [
+      coach.settings.enabled,
+      coachCapture,
+      game.engineStatus,
+      game.history,
+      game.isCustomStart,
+      game.moveRecordsByPly,
+      game.playerColor,
+      game.unclassifiedPlies,
+      hintNotes,
+    ],
+  );
+
+  const bookPlies = useMemo(() => bookPliesOf(game.history), [game.history]);
+
+  const canAskHint =
+    coach.settings.enabled &&
+    game.isLive &&
+    !game.gameStatus.isGameOver &&
+    (activeWarning !== null || (isPlayerTurn && coach.bestMoveAdvice !== null));
+  const canAskBestMove =
+    coach.settings.enabled &&
+    game.isLive &&
+    !game.gameStatus.isGameOver &&
+    activeWarning === null &&
+    isPlayerTurn &&
+    coach.bestMoveAdvice !== null;
+  const askHint = useCallback(() => {
+    if (activeWarning) {
+      advanceWarningHint();
+      return;
+    }
+    const ply = game.history.length;
+    setLocalHint((prev) =>
+      prev && prev.ply === ply ? { ply, level: 2 } : { ply, level: 1 },
+    );
+  }, [activeWarning, advanceWarningHint, game.history.length]);
+  const { revealBestMove } = coach;
+
+  // Dev-only timing: mark the moment the player's move input happens.
+  const { handlePieceDrop, handleSquareClick } = game;
+  const handlePieceDropTimed = useCallback(
+    (...args: Parameters<typeof handlePieceDrop>) => {
+      markMoveInput();
+      return handlePieceDrop(...args);
+    },
+    [handlePieceDrop],
+  );
+  const handleSquareClickTimed = useCallback(
+    (...args: Parameters<typeof handleSquareClick>) => {
+      markMoveInput();
+      return handleSquareClick(...args);
+    },
+    [handleSquareClick],
+  );
+
   // Load initial review game once if navigated from Home ("Open last review")
   useEffect(() => {
     if (initialReviewGame && !loadedInitialReviewRef.current) {
       loadedInitialReviewRef.current = true;
       loadSavedGameForReview(initialReviewGame);
-      setActiveSideTab('coach');
-      setMobileTab('coach');
+      setPanelView('coach');
     }
   }, [initialReviewGame, loadSavedGameForReview]);
 
@@ -182,13 +343,11 @@ export function PlayScreen({
         initialCustomBotSetup.startFen,
         {
           botRating: initialCustomBotSetup.botRating,
-          skillLevel: initialCustomBotSetup.skillLevel,
           coachMode: initialCustomBotSetup.coachMode,
           allowTakeBacks: initialCustomBotSetup.allowTakeBacks,
         },
       );
-      setActiveSideTab('coach');
-      setMobileTab('coach');
+      setPanelView('coach');
     }
   }, [initialCustomBotSetup, startNewGame]);
 
@@ -201,8 +360,7 @@ export function PlayScreen({
     ) {
       loadedInitialPracticeRef.current = true;
       startPracticeSession(initialPracticePositions);
-      setActiveSideTab('coach');
-      setMobileTab('coach');
+      setPanelView('coach');
     }
   }, [initialPracticePositions, startPracticeSession]);
 
@@ -227,10 +385,11 @@ export function PlayScreen({
 
   // Refresh local History tab state whenever background import analysis updates a game
   const importQueueState = useImportQueue();
+  const { refreshFromStorage: refreshHistoryFromStorage } = gameHistory;
   useEffect(() => {
-    gameHistory.refreshFromStorage();
+    refreshHistoryFromStorage();
   }, [
-    gameHistory,
+    refreshHistoryFromStorage,
     importQueueState.completedGamesInBatch,
     importQueueState.doneMoves,
   ]);
@@ -243,44 +402,7 @@ export function PlayScreen({
     if (!activeSavedGameId) return null;
     return gameHistory.games.find((g) => g.id === activeSavedGameId) ?? null;
   }, [activeSavedGameId, gameHistory.games]);
-
-  useEffect(() => {
-    const stage = boardStageRef.current;
-    if (!stage) return;
-
-    const computeSize = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const evalAllowance = game.showEvalBar ? 34 : 0;
-      const availW = Math.max(200, stage.clientWidth - evalAllowance);
-
-      if (vw < 600) {
-        const maxBoardH = Math.max(200, Math.floor(vh * 0.37));
-        setBoardSizePx(Math.floor(Math.min(availW, maxBoardH)));
-      } else if (vw < 900) {
-        const maxBoardH = Math.max(220, Math.floor(vh * 0.41));
-        setBoardSizePx(Math.floor(Math.min(availW, maxBoardH)));
-      } else {
-        const availH = Math.max(240, stage.clientHeight);
-        setBoardSizePx(Math.floor(Math.min(availW, availH)));
-      }
-    };
-
-    computeSize();
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', computeSize);
-      return () => window.removeEventListener('resize', computeSize);
-    }
-
-    const observer = new ResizeObserver(computeSize);
-    observer.observe(stage);
-    window.addEventListener('resize', computeSize);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', computeSize);
-    };
-  }, [game.showEvalBar]);
+  const { canUndo: gameCanUndo, flipBoard, undo: undoMove } = game;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -310,11 +432,6 @@ export function PlayScreen({
         lesson.status === 'playing' || lesson.status === 'paused';
 
       if (event.key === 'Escape') {
-        if (mobileMoreOpen) {
-          event.preventDefault();
-          setMobileMoreOpen(false);
-          return;
-        }
         if (lessonActive || lesson.isSpeaking) {
           event.preventDefault();
           lesson.skip();
@@ -358,7 +475,7 @@ export function PlayScreen({
 
       if (activeWarning && !event.ctrlKey && !event.metaKey && !event.altKey) {
         const keyLower = event.key.toLowerCase();
-        if (keyLower === 'z') {
+        if (keyLower === 'z' || event.key === 'Backspace') {
           event.preventDefault();
           takeBackFromWarning();
           return;
@@ -371,6 +488,30 @@ export function PlayScreen({
         if (event.key === 'Enter' && target?.tagName !== 'BUTTON') {
           event.preventDefault();
           continueAfterWarning();
+          return;
+        }
+      }
+
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+        const keyLower = event.key.toLowerCase();
+        if (keyLower === 'h' && canAskHint) {
+          event.preventDefault();
+          askHint();
+          return;
+        }
+        if (keyLower === 'b' && canAskBestMove) {
+          event.preventDefault();
+          revealBestMove();
+          return;
+        }
+        if (keyLower === 'f') {
+          event.preventDefault();
+          flipBoard();
+          return;
+        }
+        if (event.key === 'Backspace' && gameCanUndo) {
+          event.preventDefault();
+          undoMove();
           return;
         }
       }
@@ -389,16 +530,22 @@ export function PlayScreen({
   }, [
     activeWarning,
     advanceWarningHint,
+    askHint,
+    canAskBestMove,
+    canAskHint,
     continueAfterWarning,
     isNewGameDialogOpen,
     lesson,
-    mobileMoreOpen,
+    gameCanUndo,
+    flipBoard,
+    undoMove,
     pendingConfirm,
     pendingPromotion,
     showShortcuts,
     showWelcome,
     stepBack,
     stepForward,
+    revealBestMove,
     takeBackFromWarning,
     togglePlayVoice,
   ]);
@@ -414,30 +561,57 @@ export function PlayScreen({
       ? Math.max(0, game.capturedPieces.materialAdvantage)
       : Math.max(0, -game.capturedPieces.materialAdvantage);
 
-  const getRoleLabel = (side: 'w' | 'b') => {
+  const opponentRating = activeSavedGame ? savedBotRating(activeSavedGame) : game.botRating;
+
+  const getStripProps = (side: 'w' | 'b') => {
+    const isPlayer = side === game.playerColor;
+    const colorName = side === 'w' ? 'White' : 'Black';
+    let name: string;
+    let detail: string;
     if (game.practiceSession) {
-      return side === game.playerColor ? 'Practice' : 'Position';
+      name = isPlayer ? 'You' : 'Position';
+      detail = colorName;
+    } else if (game.engineStatus === 'error') {
+      name = colorName;
+      detail = 'Local play';
+    } else if (isPlayer) {
+      name = 'You';
+      detail = `${colorName}, coach ${coach.settings.enabled ? 'on' : 'off'}`;
+    } else {
+      name = 'Coach bot';
+      detail = `${colorName}, ${describeOpponent(opponentRating)}`;
     }
-    if (game.engineStatus === 'error') {
-      return 'Local';
+    const isOver = game.gameStatus.isGameOver;
+    const toMove = !isOver && game.turn === side;
+    const thinking = game.isEngineThinking && side === game.engineColor;
+    let plunger: PlungerState = 'off';
+    let plungerLabel = isOver ? 'Game over' : 'Waiting';
+    if (thinking) {
+      plunger = 'thinking';
+      plungerLabel = 'Thinking';
+    } else if (toMove) {
+      plunger = 'on';
+      if (game.gameStatus.isCheck) plungerLabel = 'Check';
+      else plungerLabel = isPlayer ? 'Your move' : 'To move';
     }
-    return side === game.playerColor
-      ? 'You'
-      : `Stockfish · Lvl ${activeSavedGame ? activeSavedGame.skillLevel : game.skillLevel}`;
+    return {
+      side,
+      name,
+      detail,
+      avatarLabel: name === 'Coach bot' ? 'CB' : name === 'You' ? 'You' : colorName[0],
+      capturedPieces: getCapturedForSide(side),
+      materialAdvantage: getAdvantageForSide(side),
+      plunger,
+      plungerLabel,
+    };
   };
 
-  const statusTone: 'default' | 'check' | 'gameover' | 'checkmate' = game
-    .gameStatus.isGameOver
-    ? game.gameStatus.outcome === 'checkmate' ||
-      game.gameStatus.outcome === 'resigned'
-      ? 'checkmate'
-      : 'gameover'
-    : game.gameStatus.isCheck
-      ? 'check'
-      : 'default';
+  // Home keeps the game alive (Continue game), so only leaving without that ends it.
+  const leaveEndsGame =
+    isLiveGameInProgress && (!onLiveGameChange || game.engineStatus === 'error');
 
   const handleRequestOpenImport = () => {
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'open-import' });
       return;
     }
@@ -445,7 +619,7 @@ export function PlayScreen({
   };
 
   const handleRequestGoHome = () => {
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'go-home' });
       return;
     }
@@ -454,7 +628,7 @@ export function PlayScreen({
 
   const handleRequestOpenPuzzles = (initialTheme?: string | null) => {
     if (!onOpenPuzzles) return;
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'open-puzzles', theme: initialTheme ?? null });
       return;
     }
@@ -463,11 +637,26 @@ export function PlayScreen({
 
   const handleRequestOpenEditor = (fen?: string | null) => {
     if (!onOpenEditor) return;
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'open-editor', fen: fen ?? null });
       return;
     }
     onOpenEditor(fen ?? null);
+  };
+
+  const handleRailSelect = (mode: RailMode) => {
+    if (mode === 'play') return;
+    if (!onOpenMode) return;
+    if (mode === 'settings' && leaveEndsGame) {
+      // Leaving would end the game, so the same settings open in the panel.
+      setPanelView('settings');
+      return;
+    }
+    if (leaveEndsGame) {
+      setPendingConfirm({ kind: 'open-mode', mode });
+      return;
+    }
+    onOpenMode(mode);
   };
 
   const handleRequestResign = () => {
@@ -513,11 +702,9 @@ export function PlayScreen({
       pgn: game.pgn,
       finalFen: game.fen,
       ...(game.isCustomStart ? { startFen: game.startingFen } : {}),
-      ...(game.customBotRating !== null
-        ? { customBotRating: game.customBotRating }
-        : {}),
+      customBotRating: game.botRating,
       playerColor: game.playerColor,
-      skillLevel: game.skillLevel,
+      skillLevel: legacyLevelForRating(game.botRating),
       mode: game.isCustomStart
         ? 'custom-bot'
         : coach.settings.enabled
@@ -540,7 +727,7 @@ export function PlayScreen({
   };
 
   const handleOpenSavedReview = (saved: SavedGame) => {
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'open-review', game: saved });
       return;
     }
@@ -548,7 +735,7 @@ export function PlayScreen({
   };
 
   const handleAnalyzeSaved = (saved: SavedGame) => {
-    if (isLiveGameInProgress) {
+    if (leaveEndsGame) {
       setPendingConfirm({ kind: 'analyze-review', game: saved });
       return;
     }
@@ -561,8 +748,7 @@ export function PlayScreen({
       return;
     }
     startPracticeSession(positions);
-    setActiveSideTab('coach');
-    setMobileTab('coach');
+    setPanelView('coach');
   };
 
   const handleConfirmAction = () => {
@@ -586,258 +772,372 @@ export function PlayScreen({
       onOpenInteractiveReview(action.game);
     } else if (action.kind === 'analyze-review') {
       onOpenInteractiveReview(action.game, { autoAnalyze: true });
+    } else if (action.kind === 'open-mode') {
+      onOpenMode?.(action.mode);
     } else if (action.kind === 'start-practice') {
       startPracticeSession(action.positions);
-      setActiveSideTab('coach');
-      setMobileTab('coach');
+      setPanelView('coach');
     }
   };
 
-  const sideTabs = useMemo<SideTabDefinition[]>(
-    () => [
-      {
-        id: 'coach',
-        label: 'Coach',
-        icon: 'coach',
-        badge: coach.activeWarning ? '!' : null,
-        render: () => (
-          <CoachPanel
-            settings={coach.settings}
-            isPlayerTurn={game.turn === game.playerColor}
-            isLive={game.isLive}
-            isGameOver={game.gameStatus.isGameOver}
-            gameOverMessage={game.gameStatus.message}
-            isCoachThinking={coach.isCoachThinking}
-            coachTimedOut={coach.coachTimedOut}
-            evalPlainSummary={coach.evalPlainSummary}
-            evalFormatted={coach.evalFormatted}
-            threat={coach.currentThreat}
-            isThreatGemini={coach.isThreatGemini}
-            bestMoveAdvice={coach.bestMoveAdvice}
-            isBestMoveGemini={coach.isBestMoveGemini}
-            isBestMoveVisible={coach.isBestMoveVisible}
-            isExtendingBestLine={coach.isExtendingBestLine}
-            liveFen={game.fen}
-            onUpdateSettings={coach.updateSettings}
-            onRevealBestMove={coach.revealBestMove}
-            onSpeakBestMove={coach.speakBestMove}
-            onReadWholeBestLine={coach.readWholeBestLine}
-            onSpeakThreat={coach.speakThreat}
-            onSpeakStrategy={coach.speakStrategy}
-            onSpeakWarning={coach.speakWarning}
-            strategyPlan={coach.strategyPlan}
-            isStrategyGemini={coach.isStrategyGemini}
-            linePreview={coach.linePreview}
-            onStartPreview={coach.startLinePreview}
-            onPrevPreviewStep={coach.prevPreviewStep}
-            onNextPreviewStep={coach.nextPreviewStep}
-            onExitPreview={coach.exitLinePreview}
-            activeWarning={coach.activeWarning}
-            warningExplanation={coach.warningExplanation}
-            warningHintExplanation={coach.warningHintExplanation}
-            carriedHint={coach.carriedHint}
-            onTakeBack={takeBackFromWarning}
-            onShowHint={coach.advanceWarningHint}
-            onContinueWarning={coach.continueAfterWarning}
-            praiseToast={coach.praiseToast}
-            stats={coach.stats}
-            lesson={lesson}
-            geminiCooldownNotice={coach.gemini.cooldownNotice}
-            reviewSummary={coach.reviewSummary}
-            selectedReviewMove={coach.selectedReviewMove}
-            onSpeakReviewMove={coach.speakReviewMove}
-            reviewableMistakeCount={coach.reviewableMistakeCount}
-            batchExplain={coach.batchExplain}
-            onExplainAllMistakes={coach.explainAllMistakes}
-            onCancelExplainAllMistakes={coach.cancelExplainAllMistakes}
-            activeSavedGame={activeSavedGame}
-            onAnalyzeSavedGame={handleAnalyzeSaved}
-            practiceSession={game.practiceSession}
-            onRetryPractice={game.retryPracticePosition}
-            onNextPractice={game.nextPracticePosition}
-            onPrevPractice={game.prevPracticePosition}
-            onRevealPracticeAnswer={game.revealPracticeAnswer}
-            onExitPractice={game.exitPracticeSession}
-          />
-        ),
-      },
-      {
-        id: 'history',
-        label: 'History',
-        icon: 'history',
-        badge: gameHistory.games.length > 0 ? gameHistory.games.length : null,
-        render: () => (
-          <Suspense fallback={<TabLoadingFallback label="History" />}>
-            <LazyHistoryTab
-              games={gameHistory.games}
-              activeReviewGameId={activeSavedGameId}
-              trimmedNotice={gameHistory.trimmedNotice}
-              quotaError={gameHistory.quotaError}
-              storageUsage={gameHistory.storageUsage}
-              onDismissNotices={gameHistory.dismissNotices}
-              onOpenReview={handleOpenSavedReview}
-              onAnalyzeGame={handleAnalyzeSaved}
-              onReanalyzeGame={onReanalyzeGame}
-              onOpenImport={handleRequestOpenImport}
-              onEditPosition={
-                onOpenEditor ? (fen) => handleRequestOpenEditor(fen) : undefined
-              }
-              onRenameGame={gameHistory.renameGame}
-              onDeleteGame={gameHistory.deleteGame}
-              onDeleteAllGames={gameHistory.deleteAllGames}
-              onStartNewGame={handleRequestNewGame}
-            />
-          </Suspense>
-        ),
-      },
-      {
-        id: 'stats',
-        label: 'Stats',
-        icon: 'barChart',
-        render: () => (
-          <Suspense fallback={<TabLoadingFallback label="Stats" />}>
-            <LazyStatsTab
-              games={gameHistory.games}
-              solvedPractice={gameHistory.solvedPractice}
-              geminiEnabled={coach.gemini.status.isActive}
-              geminiModel={coach.gemini.status.config.model}
-              onStartPractice={handleStartPractice}
-              onStartNewGame={handleRequestNewGame}
-              onPracticeTheme={
-                onOpenPuzzles
-                  ? (themeId) => handleRequestOpenPuzzles(themeId)
-                  : undefined
-              }
-            />
-          </Suspense>
-        ),
-      },
-      {
-        id: 'settings',
-        label: 'Settings',
-        icon: 'settings',
-        render: () => (
-          <Suspense fallback={<TabLoadingFallback label="Settings" />}>
-            <LazyCoachSettings
-              settings={coach.settings}
-              speechSupported={lesson.speechSupported}
-              voices={lesson.voices}
-              measuredWpm={lesson.measuredWpm}
-              isTestingSpeed={lesson.isTestingSpeed}
-              skillLevel={game.skillLevel}
-              engineDisabled={game.engineStatus === 'error'}
-              onSkillChange={game.setSkillLevel}
-              theme={theme}
-              boardTheme={boardTheme}
-              onThemeChange={(nextTheme) =>
-                onUpdateAppearance({ theme: nextTheme })
-              }
-              onBoardThemeChange={(nextBoardTheme) =>
-                onUpdateAppearance({ boardTheme: nextBoardTheme })
-              }
-              isMasterMuted={game.isMuted}
-              onToggleMasterMute={game.toggleMute}
-              soundSettings={game.soundSettings}
-              onUpdateSoundSettings={game.updateSoundSettings}
-              onToggleRankSound={game.toggleRankSound}
-              showDebug={game.showDebug}
-              onToggleDebug={game.toggleDebug}
-              onUpdate={coach.updateSettings}
-              onTestVoice={lesson.testVoice}
-              gemini={coach.gemini}
-              games={gameHistory.games}
-              storageUsage={gameHistory.storageUsage}
-              offlineReady={gameHistory.offlineReady}
-              watchAnalysisDepth={watchAnalysisDepth}
-              onWatchAnalysisDepthChange={onWatchAnalysisDepthChange}
-              watchDrawRules={watchDrawRules}
-              onWatchDrawRulesChange={onWatchDrawRulesChange}
-              watchCommentarySettings={watchCommentarySettings}
-              onUpdateWatchCommentarySettings={onUpdateWatchCommentarySettings}
-              onAfterImport={(mode) => {
-                gameHistory.refreshFromStorage();
-                onGamesChanged();
-                if (mode === 'replace') {
-                  window.location.reload();
-                }
-              }}
-              onAfterResetSettings={() => {
-                window.location.reload();
-              }}
-              onShowIntroAgain={onShowWelcome}
-            />
-          </Suspense>
-        ),
-      },
-    ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      activeSavedGame,
-      activeSavedGameId,
-      boardTheme,
-      coach,
-      game,
-      gameHistory,
-      lesson,
-      onGamesChanged,
-      onShowWelcome,
-      onUpdateAppearance,
-      onWatchAnalysisDepthChange,
-      openNewGameDialog,
-      takeBackFromWarning,
-      theme,
-      watchAnalysisDepth,
-    ],
+  const isReviewingSaved = activeSavedGame !== null;
+  const showClassicCoach = game.practiceSession !== null || isReviewingSaved;
+  const renderCoachPanel = (summaryOnly: boolean) => (
+    <CoachPanel
+      summaryOnly={summaryOnly}
+      settings={coach.settings}
+      isPlayerTurn={isPlayerTurn}
+      isLive={game.isLive}
+      isGameOver={game.gameStatus.isGameOver}
+      gameOverMessage={game.gameStatus.message}
+      isCoachThinking={coach.isCoachThinking}
+      coachTimedOut={coach.coachTimedOut}
+      evalPlainSummary={coach.evalPlainSummary}
+      evalFormatted={coach.evalFormatted}
+      threat={coach.currentThreat}
+      isThreatGemini={coach.isThreatGemini}
+      bestMoveAdvice={coach.bestMoveAdvice}
+      isBestMoveGemini={coach.isBestMoveGemini}
+      isBestMoveVisible={coach.isBestMoveVisible}
+      isExtendingBestLine={coach.isExtendingBestLine}
+      liveFen={game.fen}
+      onUpdateSettings={coach.updateSettings}
+      onRevealBestMove={coach.revealBestMove}
+      onSpeakBestMove={coach.speakBestMove}
+      onReadWholeBestLine={coach.readWholeBestLine}
+      onSpeakThreat={coach.speakThreat}
+      onSpeakStrategy={coach.speakStrategy}
+      onSpeakWarning={coach.speakWarning}
+      strategyPlan={coach.strategyPlan}
+      isStrategyGemini={coach.isStrategyGemini}
+      linePreview={coach.linePreview}
+      onStartPreview={coach.startLinePreview}
+      onPrevPreviewStep={coach.prevPreviewStep}
+      onNextPreviewStep={coach.nextPreviewStep}
+      onExitPreview={coach.exitLinePreview}
+      activeWarning={coach.activeWarning}
+      warningExplanation={coach.warningExplanation}
+      warningHintExplanation={coach.warningHintExplanation}
+      carriedHint={coach.carriedHint}
+      onTakeBack={takeBackFromWarning}
+      onShowHint={coach.advanceWarningHint}
+      onContinueWarning={coach.continueAfterWarning}
+      praiseToast={coach.praiseToast}
+      stats={coach.stats}
+      lesson={lesson}
+      geminiCooldownNotice={coach.gemini.cooldownNotice}
+      reviewSummary={coach.reviewSummary}
+      selectedReviewMove={coach.selectedReviewMove}
+      onSpeakReviewMove={coach.speakReviewMove}
+      reviewableMistakeCount={coach.reviewableMistakeCount}
+      batchExplain={coach.batchExplain}
+      onExplainAllMistakes={coach.explainAllMistakes}
+      onCancelExplainAllMistakes={coach.cancelExplainAllMistakes}
+      activeSavedGame={activeSavedGame}
+      onAnalyzeSavedGame={handleAnalyzeSaved}
+      practiceSession={game.practiceSession}
+      onRetryPractice={game.retryPracticePosition}
+      onNextPractice={game.nextPracticePosition}
+      onPrevPractice={game.prevPracticePosition}
+      onRevealPracticeAnswer={game.revealPracticeAnswer}
+      onExitPractice={game.exitPracticeSession}
+    />
   );
 
-  const railWidthPx = boardSizePx + (game.showEvalBar ? 34 : 0);
-  const railStyle = { width: `${railWidthPx}px`, maxWidth: '100%' };
+  const activeMomentId =
+    coach.settings.enabled && activeWarning
+      ? `moment-${activeWarning.ply}-${activeWarning.moveRecord.san}`
+      : null;
+  const momentHint =
+    activeWarning && activeWarning.hintLevel >= 1
+      ? (coach.warningHintExplanation ??
+        (activeWarning.bestMoveFrom
+          ? `look at your piece on ${activeWarning.bestMoveFrom}.`
+          : null))
+      : null;
+  const momentActions = activeWarning ? (
+    <>
+      <Button variant="primary" kbd="⌫" onClick={takeBackFromWarning}>
+        Take back
+      </Button>
+      <Button onClick={coach.speakWarning}>Show the line</Button>
+      <Button variant="link" onClick={continueAfterWarning}>
+        Keep playing
+      </Button>
+    </>
+  ) : null;
 
-  const handleSelectMobileTab = (tab: MobileTabId) => {
-    setMobileTab(tab);
-    setMobileMoreOpen(false);
-    if (
-      tab === 'coach' ||
-      tab === 'history' ||
-      tab === 'stats' ||
-      tab === 'settings'
-    ) {
-      setActiveSideTab(tab);
+  const renderHistoryPane = () => (
+    <ScreenBoundary>
+    <Suspense fallback={<TabLoading label="History" />}>
+      <LazyHistoryTab
+        games={gameHistory.games}
+        activeReviewGameId={activeSavedGameId}
+        trimmedNotice={gameHistory.trimmedNotice}
+        quotaError={gameHistory.quotaError}
+        storageUsage={gameHistory.storageUsage}
+        onDismissNotices={gameHistory.dismissNotices}
+        onOpenReview={handleOpenSavedReview}
+        onAnalyzeGame={handleAnalyzeSaved}
+        onReanalyzeGame={onReanalyzeGame}
+        onOpenImport={handleRequestOpenImport}
+        onEditPosition={
+          onOpenEditor ? (fen) => handleRequestOpenEditor(fen) : undefined
+        }
+        onRenameGame={gameHistory.renameGame}
+        onDeleteGame={gameHistory.deleteGame}
+        onDeleteAllGames={gameHistory.deleteAllGames}
+        onStartNewGame={handleRequestNewGame}
+      />
+    </Suspense>
+    </ScreenBoundary>
+  );
+
+  const renderStatsPane = () => (
+    <ScreenBoundary>
+    <Suspense fallback={<TabLoading label="Stats" />}>
+      <LazyStatsTab
+        games={gameHistory.games}
+        solvedPractice={gameHistory.solvedPractice}
+        geminiEnabled={coach.gemini.status.isActive}
+        geminiModel={coach.gemini.status.config.model}
+        onStartPractice={handleStartPractice}
+        onStartNewGame={handleRequestNewGame}
+        onPracticeTheme={
+          onOpenPuzzles
+            ? (themeId) => handleRequestOpenPuzzles(themeId)
+            : undefined
+        }
+      />
+    </Suspense>
+    </ScreenBoundary>
+  );
+
+  const renderSettingsPane = () => (
+    <ScreenBoundary>
+    <Suspense fallback={<TabLoading label="Settings" />}>
+      <LazyCoachSettings
+        settings={coach.settings}
+        speechSupported={lesson.speechSupported}
+        voices={lesson.voices}
+        measuredWpm={lesson.measuredWpm}
+        isTestingSpeed={lesson.isTestingSpeed}
+        botRating={game.botRating}
+        engineDisabled={game.engineStatus === 'error'}
+        onBotRatingChange={game.setBotRating}
+        theme={theme}
+        onThemeChange={(nextTheme) => onUpdateAppearance({ theme: nextTheme })}
+        isMasterMuted={game.isMuted}
+        onToggleMasterMute={game.toggleMute}
+        soundSettings={game.soundSettings}
+        onUpdateSoundSettings={game.updateSoundSettings}
+        onToggleRankSound={game.toggleRankSound}
+        onUpdate={coach.updateSettings}
+        onTestVoice={lesson.testVoice}
+        gemini={coach.gemini}
+        games={gameHistory.games}
+        storageUsage={gameHistory.storageUsage}
+        offlineReady={gameHistory.offlineReady}
+        watchAnalysisDepth={watchAnalysisDepth}
+        onWatchAnalysisDepthChange={onWatchAnalysisDepthChange}
+        watchDrawRules={watchDrawRules}
+        onWatchDrawRulesChange={onWatchDrawRulesChange}
+        watchCommentarySettings={watchCommentarySettings}
+        onUpdateWatchCommentarySettings={onUpdateWatchCommentarySettings}
+        onAfterImport={(mode) => {
+          gameHistory.refreshFromStorage();
+          onGamesChanged();
+          if (mode === 'replace') {
+            window.location.reload();
+          }
+        }}
+        onAfterResetSettings={() => {
+          window.location.reload();
+        }}
+        onShowIntroAgain={onShowWelcome}
+      />
+    </Suspense>
+    </ScreenBoundary>
+  );
+
+  const renderCoachPane = () =>
+    showClassicCoach ? (
+      renderCoachPanel(false)
+    ) : (
+      <Scoresheet
+        items={scoresheetItems}
+        viewPly={game.viewIndex}
+        onSelectPly={game.goToMove}
+        activeMomentId={activeMomentId}
+        momentActions={momentActions}
+        momentHint={momentHint}
+        emptyText={
+          game.gameStatus.isGameOver
+            ? null
+            : coach.settings.enabled
+            ? 'Make your move. Each move gets a line here, and the coach speaks up when it matters.'
+            : 'The coach is off. Moves still go on the scoresheet.'
+        }
+        footer={game.gameStatus.isGameOver ? renderCoachPanel(true) : null}
+      />
+    );
+
+  const renderMovesPane = () => (
+    <MoveList
+      movePairs={game.movePairs}
+      moveRecordsByPly={game.moveRecordsByPly}
+      bookPlies={bookPlies}
+      viewIndex={game.viewIndex}
+      isLive={game.isLive}
+      onSelectMove={game.goToMove}
+      onBackToLive={game.goToLive}
+    />
+  );
+
+  const openingTitle = useMemo(() => {
+    if (isReviewingSaved && activeSavedGame) {
+      return activeSavedGame.title || activeSavedGame.opening;
     }
-  };
+    if (game.practiceSession) return 'Practice';
+    if (game.history.length === 0) return 'New game';
+    if (game.isCustomStart) return 'Custom position';
+    const sans = game.history.map((m) => m.san);
+    return matchOpeningBook(sans).name ?? detectOpeningName(sans);
+  }, [activeSavedGame, game.history, game.isCustomStart, game.practiceSession, isReviewingSaved]);
+
+  const panelSubtitle = isReviewingSaved
+    ? 'Saved game'
+    : game.practiceSession
+      ? `Position ${game.practiceSession.index + 1} of ${game.practiceSession.positions.length}`
+      : game.engineStatus === 'error'
+        ? 'Engine unavailable, local play'
+        : `vs Coach bot, ${describeOpponent(game.botRating)}`;
+
+  const panelStatus =
+    lesson.speechBlocked && playVoiceEnabled ? (
+      <Button
+        variant="link"
+        size="sm"
+        onClick={() => {
+          lesson.dismissSpeechBlocked();
+          lesson.replay();
+        }}
+      >
+        Turn on voice
+      </Button>
+    ) : coach.gemini.cooldownNotice ? (
+      <span className="ppanel__status-text" title={coach.gemini.cooldownNotice}>
+        AI notes paused
+      </span>
+    ) : coach.stats.accuracy !== null ? (
+      <span className="ppanel__status-text" title="Average move accuracy this game">
+        Accuracy <b>{Math.round(coach.stats.accuracy)}%</b>
+      </span>
+    ) : null;
+
+  const takeBack = activeWarning
+    ? { enabled: true, onClick: takeBackFromWarning }
+    : { enabled: game.canUndo, onClick: game.undo };
+
+  const botLevelIndex = BOT_STRENGTH_LEVELS.indexOf(getNearestStrengthLevel(game.botRating));
+  const gameMenuItems: GameMenuItem[] = [
+    { kind: 'action', id: 'new', label: 'New game', onSelect: handleRequestNewGame },
+    { kind: 'action', id: 'takeback', label: 'Take back', kbd: '⌫', onSelect: takeBack.onClick, disabled: !takeBack.enabled },
+    { kind: 'action', id: 'flip', label: 'Flip board', kbd: 'F', onSelect: game.flipBoard },
+    {
+      kind: 'action',
+      id: 'plan',
+      label: 'Explain the plan',
+      onSelect: coach.speakStrategy,
+      disabled: !coach.settings.enabled || game.gameStatus.isGameOver,
+    },
+    { kind: 'action', id: 'resign', label: 'Resign', onSelect: handleRequestResign, disabled: !game.canResign, danger: true },
+    { kind: 'divider', id: 'd1' },
+    {
+      kind: 'stepper',
+      id: 'level',
+      label: 'Bot',
+      value: botLevelIndex,
+      display: formatApproxRating(game.botRating),
+      min: 0,
+      max: BOT_STRENGTH_LEVELS.length - 1,
+      onChange: (index) => game.setBotRating(BOT_STRENGTH_LEVELS[index].approxRating),
+      disabled: game.engineStatus === 'error',
+    },
+    {
+      kind: 'toggle',
+      id: 'coach',
+      label: 'Coach',
+      checked: coach.settings.enabled,
+      onToggle: () => coach.updateSettings({ enabled: !coach.settings.enabled }),
+    },
+    { kind: 'toggle', id: 'eval', label: 'Eval bar', checked: game.showEvalBar, onToggle: game.toggleEvalBar },
+    { kind: 'toggle', id: 'sound', label: 'Sound', checked: !game.isMuted, onToggle: game.toggleMute },
+    { kind: 'toggle', id: 'theme', label: 'Night', checked: theme === 'dark', onToggle: onToggleTheme },
+    { kind: 'divider', id: 'd2' },
+    { kind: 'action', id: 'history', label: 'Game history', onSelect: () => setPanelView('history') },
+    { kind: 'action', id: 'settings', label: 'All settings', onSelect: () => setPanelView('settings') },
+    ...(onOpenEditor
+      ? [{ kind: 'action' as const, id: 'edit', label: 'Edit this position', onSelect: () => handleRequestOpenEditor(game.displayedFen) }]
+      : []),
+    { kind: 'action', id: 'shortcuts', label: 'Keyboard shortcuts', kbd: '?', onSelect: onOpenShortcuts },
+  ];
+
+  const lcdEval = game.showEvalBar
+    ? formatLcdEval(game.evaluation, game.displayedCheckmateWinner)
+    : null;
+
+  const showLessonDock = lesson.status !== 'idle' && lesson.steps.length > 0;
+  const lessonControls = showLessonDock ? (
+    <LessonControls
+      status={lesson.status}
+      stepIndex={lesson.stepIndex}
+      totalSteps={lesson.steps.length}
+      isSpeaking={lesson.isSpeaking}
+      onPrev={lesson.prev}
+      onTogglePlayPause={lesson.togglePlayPause}
+      onNext={lesson.next}
+      onReplay={lesson.replay}
+      onSkip={lesson.skip}
+      onSelectStep={lesson.goToStep}
+    />
+  ) : null;
+  // Lesson steps: panel band on wide screens, board overlay on phones.
+  const boardDock = lessonControls ? (
+    <BoardActionDock label="Coach lesson" phoneOnly>{lessonControls}</BoardActionDock>
+  ) : null;
+
+  const evalAllowancePx = game.showEvalBar ? STILL_BOARD_LAYOUT.evalBarPx : 0;
+  const railStyle = { width: `${boardSizePx + evalAllowancePx}px`, maxWidth: '100%' };
+  const soundButton = <SoundButton muted={game.isMuted} onToggle={game.toggleMute} />;
 
   return (
-    <div className="app-shell" data-mobile-tab={mobileTab}>
-      <Header
-        statusMessage={
-          game.practiceSession
-            ? `Practice · Position ${game.practiceSession.index + 1}/${game.practiceSession.positions.length}`
-            : game.gameStatus.message
-        }
-        statusTone={statusTone}
-        turn={game.turn}
-        isGameOver={game.gameStatus.isGameOver}
-        engineLoading={game.engineStatus === 'loading'}
-        isEngineThinking={game.isEngineThinking}
-        skillLevel={game.skillLevel}
-        engineDisabled={game.engineStatus === 'error'}
-        onSkillChange={game.setSkillLevel}
-        coachSettings={coach.settings}
-        onUpdateCoachSettings={coach.updateSettings}
-        speechSupported={lesson.speechSupported}
-        theme={theme}
-        boardTheme={boardTheme}
-        onToggleTheme={onToggleTheme}
-        onBoardThemeChange={(nextBoardTheme) =>
-          onUpdateAppearance({ boardTheme: nextBoardTheme })
-        }
-        onOpenShortcuts={onOpenShortcuts}
-        onGoHome={handleRequestGoHome}
-        onOpenPuzzles={
-          onOpenPuzzles ? () => handleRequestOpenPuzzles() : undefined
-        }
-        onOpenEditor={
-          onOpenEditor ? () => handleRequestOpenEditor() : undefined
+    <div
+      className="app-shell app-shell--play play-shell"
+      style={{ '--board-px': `${boardSizePx}px` } as CSSProperties}
+    >
+      <ModeRail
+        current="play"
+        onSelect={handleRailSelect}
+        onPreload={onPreloadMode}
+        onHome={handleRequestGoHome}
+      />
+
+      <PlayTopBar
+        title={openingTitle}
+        subtitle={panelSubtitle}
+        evalLabel={lcdEval}
+        onBack={handleRequestGoHome}
+        tools={
+          <>
+            {soundButton}
+            <GameMenu
+              items={gameMenuItems}
+              placement="sheet"
+              triggerLabel="Game menu"
+              triggerContent={<MoreDots />}
+            />
+          </>
         }
       />
 
@@ -851,19 +1151,14 @@ export function PlayScreen({
         </div>
       )}
 
-      <main className="workspace">
-        <section className="board-column" aria-label="Chessboard">
+      <main ref={workspaceRef} className="workspace workspace--play">
+        <section
+          className="board-column board-column--still"
+          aria-label="Chessboard"
+          data-ply-count={game.history.length}
+        >
           <div className="board-rail" style={railStyle}>
-            <CapturedPieces
-              side={topSide}
-              roleLabel={getRoleLabel(topSide)}
-              capturedPieces={getCapturedForSide(topSide)}
-              materialAdvantage={getAdvantageForSide(topSide)}
-              isActiveTurn={!game.gameStatus.isGameOver && game.turn === topSide}
-              isThinking={
-                game.isEngineThinking && topSide === game.engineColor
-              }
-            />
+            <PlayerStrip {...getStripProps(topSide)} />
           </div>
 
           <div ref={boardStageRef} className="board-stage">
@@ -893,234 +1188,102 @@ export function PlayScreen({
                 selectedSquare={game.selectedSquare}
                 legalTargets={game.legalTargets}
                 badgeSquare={game.boardBadgeSquare}
-                badgeClass={game.boardBadgeRecord?.class ?? null}
+                badgeClass={game.boardBadgeRecord && markFor(game.boardBadgeRecord, bookPlies)}
                 arrows={coach.boardArrows}
                 hintFromSquare={coach.hintFromSquare}
                 lessonStep={lesson.currentStep}
-                lessonStepIndex={lesson.stepIndex}
-                lessonTotalSteps={lesson.steps.length}
-                isLessonSpeaking={lesson.isSpeaking}
-                showLessonBubble={coach.settings.showBoardBubble}
                 overlay={
                   game.showGameOverOverlay ? (
                     <GameOverOverlay
                       gameStatus={game.gameStatus}
                       playerColor={game.playerColor}
-                      skillLevel={game.skillLevel}
+                      botRating={game.botRating}
                       plyCount={game.history.length}
                       lastMoveNumber={
                         game.history[game.history.length - 1]?.moveNumber
                       }
-                      canUndo={game.canUndo}
+                      accuracy={coach.stats.accuracy}
                       onReviewGame={() =>
                         onOpenInteractiveReview(buildCurrentFinishedSavedGame())
                       }
                       onNewGame={game.openNewGameDialog}
-                      onReviewBoard={game.dismissGameOverOverlay}
-                      onUndo={game.undo}
+                      onRematch={() =>
+                        game.startNewGame(
+                          game.playerColor,
+                          game.isCustomStart ? game.startingFen : undefined,
+                        )
+                      }
+                      onViewBoard={game.dismissGameOverOverlay}
                     />
                   ) : null
                 }
                 canDragPiece={game.canDragPiece}
-                onPieceDrop={game.handlePieceDrop}
+                onPieceDrop={handlePieceDropTimed}
                 onPieceDragStart={game.handlePieceDragStart}
-                onSquareClick={game.handleSquareClick}
+                onSquareClick={handleSquareClickTimed}
               />
             </div>
           </div>
 
           <div className="board-rail" style={railStyle}>
-            <CapturedPieces
-              side={bottomSide}
-              roleLabel={getRoleLabel(bottomSide)}
-              capturedPieces={getCapturedForSide(bottomSide)}
-              materialAdvantage={getAdvantageForSide(bottomSide)}
-              isActiveTurn={
-                !game.gameStatus.isGameOver && game.turn === bottomSide
-              }
-              isThinking={
-                game.isEngineThinking && bottomSide === game.engineColor
-              }
-            />
+            <PlayerStrip {...getStripProps(bottomSide)} />
           </div>
 
-          {lesson.status !== 'idle' && lesson.steps.length > 0 && (
-            <div className="board-rail" style={railStyle}>
-              <LessonControls
-                status={lesson.status}
-                stepIndex={lesson.stepIndex}
-                totalSteps={lesson.steps.length}
-                isSpeaking={lesson.isSpeaking}
-                onPrev={lesson.prev}
-                onTogglePlayPause={lesson.togglePlayPause}
-                onNext={lesson.next}
-                onReplay={lesson.replay}
-                onSkip={lesson.skip}
-                onSelectStep={lesson.goToStep}
-              />
-            </div>
-          )}
-
-          <div className="board-rail" style={railStyle}>
-            <Controls
-              canUndo={game.canUndo}
-              canResign={game.canResign}
-              showEvalBar={game.showEvalBar}
-              isMuted={game.isMuted}
-              onNewGame={handleRequestNewGame}
-              onUndo={game.undo}
-              onFlipBoard={game.flipBoard}
-              onResign={handleRequestResign}
-              onToggleEvalBar={game.toggleEvalBar}
-              onToggleMute={game.toggleMute}
-              onEditPosition={
-                onOpenEditor
-                  ? () => handleRequestOpenEditor(game.displayedFen)
-                  : undefined
-              }
-            />
-          </div>
-
-          <div className="board-rail" style={railStyle}>
-            <LastMoveCard
-              move={game.activeCardMove}
-              record={game.activeCardRecord}
-              isAnalyzing={game.isActiveCardAnalyzing}
-              isUnclassified={game.isActiveCardUnclassified}
-              showDebug={game.showDebug}
-            />
-          </div>
+          {boardDock}
         </section>
 
-        <aside className="side-column">
-          <div className="side-slot side-slot--tabs">
-            <SidePanel
-              tabs={sideTabs}
-              activeTabId={activeSideTab}
-              onSelectTab={(id) => {
-                setActiveSideTab(id);
-                if (
-                  id === 'coach' ||
-                  id === 'history' ||
-                  id === 'stats' ||
-                  id === 'settings'
-                ) {
-                  setMobileTab(id);
-                }
-              }}
-            />
-          </div>
-
-          <div className="side-slot side-slot--moves">
-            <MoveList
-              movePairs={game.movePairs}
-              moveRecordsByPly={game.moveRecordsByPly}
-              viewIndex={game.viewIndex}
-              isLive={game.isLive}
-              onSelectMove={game.goToMove}
-              onBackToLive={game.goToLive}
-            />
-          </div>
+        <aside className="side-column side-column--panel">
+          <PlayPanel
+            title={openingTitle}
+            subtitle={panelSubtitle}
+            status={panelStatus}
+            tools={soundButton}
+            view={panelView}
+            onViewChange={setPanelView}
+            panes={{
+              coach: renderCoachPane,
+              moves: renderMovesPane,
+              stats: renderStatsPane,
+              history: renderHistoryPane,
+              settings: renderSettingsPane,
+            }}
+            nav={{
+              canBack: game.viewIndex > 0,
+              canForward: !game.isLive,
+              onFirst: () => game.goToMove(0),
+              onPrev: stepBack,
+              onNext: stepForward,
+              onLast: game.goToLive,
+            }}
+            hint={{ enabled: canAskHint, onClick: askHint }}
+            bestMove={{ enabled: canAskBestMove, onClick: revealBestMove }}
+            menuItems={gameMenuItems}
+            dock={lessonControls}
+          />
         </aside>
       </main>
 
-      {mobileMoreOpen && (
-        <div
-          className="mobile-more-sheet"
-          role="menu"
-          aria-label="More sections"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            className={`mobile-more-item ${
-              mobileTab === 'stats' ? 'mobile-more-item--active' : ''
-            }`}
-            onClick={() => handleSelectMobileTab('stats')}
-          >
-            <Icon name="barChart" size={15} />
-            <span>Stats</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={`mobile-more-item ${
-              mobileTab === 'settings' ? 'mobile-more-item--active' : ''
-            }`}
-            onClick={() => handleSelectMobileTab('settings')}
-          >
-            <Icon name="settings" size={15} />
-            <span>Settings</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="mobile-more-item"
-            onClick={() => {
-              setMobileMoreOpen(false);
-              onOpenShortcuts();
-            }}
-          >
-            <Icon name="help" size={15} />
-            <span>Shortcuts</span>
-          </button>
-        </div>
-      )}
-
-      <nav className="mobile-bottom-nav" aria-label="Mobile sections">
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobileTab === 'coach' ? 'mobile-nav-btn--active' : ''
-          }`}
-          aria-pressed={mobileTab === 'coach'}
-          onClick={() => handleSelectMobileTab('coach')}
-        >
-          <Icon name="coach" size={16} />
-          <span>Coach</span>
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobileTab === 'moves' ? 'mobile-nav-btn--active' : ''
-          }`}
-          aria-pressed={mobileTab === 'moves'}
-          onClick={() => handleSelectMobileTab('moves')}
-        >
-          <Icon name="list" size={16} />
-          <span>Moves</span>
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobileTab === 'history' ? 'mobile-nav-btn--active' : ''
-          }`}
-          aria-pressed={mobileTab === 'history'}
-          onClick={() => handleSelectMobileTab('history')}
-        >
-          <Icon name="history" size={16} />
-          <span>History</span>
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobileTab === 'stats' ||
-            mobileTab === 'settings' ||
-            mobileMoreOpen
-              ? 'mobile-nav-btn--active'
-              : ''
-          }`}
-          aria-expanded={mobileMoreOpen}
-          aria-haspopup="menu"
-          onClick={() => setMobileMoreOpen((prev) => !prev)}
-        >
-          <Icon name="more" size={16} />
-          <span>More</span>
-        </button>
-      </nav>
+      <PlayActionBar
+        hint={{ enabled: canAskHint, onClick: askHint }}
+        takeBack={takeBack}
+        bestMove={{ enabled: canAskBestMove, onClick: revealBestMove }}
+        more={
+          <GameMenu
+            items={gameMenuItems}
+            placement="sheet"
+            triggerLabel="More"
+            triggerClassName="pbar__btn"
+            triggerContent={
+              <>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+                <span>More</span>
+              </>
+            }
+          />
+        }
+      />
 
       {pendingConfirm && (
         <ConfirmDialog
@@ -1159,8 +1322,8 @@ export function PlayScreen({
         isOpen={game.isNewGameDialogOpen && !showWelcome}
         canDismiss={game.canDismissNewGameDialog}
         startingFen={pendingPlayFromFen}
-        skillLevel={game.skillLevel}
-        onSkillChange={game.setSkillLevel}
+        botRating={game.botRating}
+        onBotRatingChange={game.setBotRating}
         onStartGame={(color) => {
           const fenToUse = pendingPlayFromFen;
           setPendingPlayFromFen(null);

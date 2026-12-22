@@ -12,7 +12,7 @@ import type { WalkthroughStep } from './walkthrough';
 
 export type WalkthroughPlayback = 'playing' | 'paused';
 export type WalkthroughStatus = 'idle' | 'playing' | 'paused' | 'finished';
-export type OverlayOwner = LessonArrowOwner;
+type OverlayOwner = LessonArrowOwner;
 export type ReviewBoardViewFilter = 'game' | 'coach';
 
 export interface WalkthroughState {
@@ -335,11 +335,11 @@ export function walkthroughReducer(
   }
 }
 
-export interface OwnedArrow extends LessonArrow {
+interface OwnedArrow extends LessonArrow {
   owner: OverlayOwner;
 }
 
-export interface OwnedHighlight extends LessonHighlight {
+interface OwnedHighlight extends LessonHighlight {
   owner: OverlayOwner;
 }
 
@@ -353,12 +353,12 @@ export interface BestMoveArrowInput {
   ariaLabel?: string;
 }
 
-export interface TryBetterOverlayInput {
+interface TryBetterOverlayInput {
   arrows: LessonArrow[];
   highlights: LessonHighlight[];
 }
 
-export interface OverlayVisibilityFilter {
+interface OverlayVisibilityFilter {
   showPlayed: boolean;
   showCoach: boolean;
   showThreat: boolean;
@@ -383,10 +383,8 @@ export interface DeriveReviewOverlaysInput {
 export interface DerivedReviewOverlays {
   arrows: OwnedArrow[];
   highlights: OwnedHighlight[];
-  /** Unified LessonStep passed to Board/ArrowBubble (handles animated SVG arrows + highlights + optional bubble). */
+  /** Unified LessonStep passed to Board/LessonOverlay (animated SVG arrows + highlights; text goes to the side panel). */
   lessonStep: LessonStep | null;
-  /** Whether the cloud speech bubble should be rendered (true ONLY for walkthrough steps). */
-  hasWalkthroughBubble: boolean;
 }
 
 function effectiveStyleOf(arrow: LessonArrow): LessonArrowStyle {
@@ -471,14 +469,12 @@ export function deriveReviewOverlays({
           bubbleSquare: owned.to,
           bubbleColor: 'blue',
         },
-        hasWalkthroughBubble: false,
       };
     }
     return {
       arrows: [],
       highlights: [],
       lessonStep: null,
-      hasWalkthroughBubble: false,
     };
   }
 
@@ -499,7 +495,6 @@ export function deriveReviewOverlays({
         arrows: [],
         highlights: [],
         lessonStep: null,
-        hasWalkthroughBubble: false,
       };
     }
 
@@ -516,7 +511,6 @@ export function deriveReviewOverlays({
         bubbleSquare: anchor,
         bubbleColor: 'blue',
       },
-      hasWalkthroughBubble: false,
     };
   }
 
@@ -588,7 +582,6 @@ export function deriveReviewOverlays({
         arrows,
         highlights,
       },
-      hasWalkthroughBubble: true,
     };
   }
 
@@ -608,7 +601,6 @@ export function deriveReviewOverlays({
         bubbleSquare: first.to,
         bubbleColor: first.color,
       },
-      hasWalkthroughBubble: false,
     };
   }
 
@@ -616,6 +608,5 @@ export function deriveReviewOverlays({
     arrows: [],
     highlights: [],
     lessonStep: null,
-    hasWalkthroughBubble: false,
   };
 }

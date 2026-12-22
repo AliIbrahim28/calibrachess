@@ -1,3 +1,4 @@
+import { formatApproxRating } from '../engine/strength';
 import { useMemo, useState } from 'react';
 import type { SavedGame } from '../history/storage';
 import { AccuracyTrendChart } from '../stats/charts/AccuracyTrendChart';
@@ -24,7 +25,7 @@ import {
 } from '../puzzles/themes';
 import { Icon } from './Icons';
 
-export interface StatsTabProps {
+interface StatsTabProps {
   games: SavedGame[];
   solvedPractice: SolvedPracticeMap;
   geminiEnabled: boolean;
@@ -57,7 +58,7 @@ function loadIncludeCustomPref(): boolean {
   }
 }
 
-export function StatsTab({
+function StatsTab({
   games,
   solvedPractice,
   geminiEnabled,
@@ -341,18 +342,18 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.averageAccuracy !== null
                 ? `${Math.round(stats.averageAccuracy)}%`
-                : '—'}
+                : '–'}
             </span>
           </div>
         </div>
 
-        {(stats.avgLocalEngineLevel !== null ||
+        {(stats.avgLocalBotRating !== null ||
           stats.avgImportedOpponentRating !== null) && (
           <div className="stats-opponent-strip">
-            {stats.avgLocalEngineLevel !== null && (
+            {stats.avgLocalBotRating !== null && (
               <span className="stats-mono-badge">
-                Played here ({stats.localGamesCount}): Avg Stockfish Lvl{' '}
-                {stats.avgLocalEngineLevel.toFixed(1)}
+                Played here ({stats.localGamesCount}): Avg bot{' '}
+                {formatApproxRating(stats.avgLocalBotRating)}
               </span>
             )}
             {stats.avgImportedOpponentRating !== null && (
@@ -395,7 +396,7 @@ export function StatsTab({
                 <strong className="phase-stat-card__acc">
                   {p.averageAccuracy !== null
                     ? `${Math.round(p.averageAccuracy)}%`
-                    : '—'}
+                    : '–'}
                 </strong>
                 <span className="phase-stat-card__meta">
                   {p.moveCount > 0
@@ -447,7 +448,7 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.avgFirstMistakeMove !== null
                 ? `Move ${stats.avgFirstMistakeMove.toFixed(1)}`
-                : '—'}
+                : '–'}
             </span>
           </div>
           <div className="summary-stat">
@@ -455,7 +456,7 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.avgBiggestSwingMove !== null
                 ? `Move ${stats.avgBiggestSwingMove.toFixed(1)}`
-                : '—'}
+                : '–'}
             </span>
           </div>
           <div className="summary-stat">
@@ -465,7 +466,7 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.colorSplit.white.averageAccuracy !== null
                 ? `${Math.round(stats.colorSplit.white.averageAccuracy)}%`
-                : '—'}
+                : '–'}
             </span>
           </div>
           <div className="summary-stat">
@@ -475,7 +476,7 @@ export function StatsTab({
             <span className="summary-stat__value">
               {stats.colorSplit.black.averageAccuracy !== null
                 ? `${Math.round(stats.colorSplit.black.averageAccuracy)}%`
-                : '—'}
+                : '–'}
             </span>
           </div>
         </div>

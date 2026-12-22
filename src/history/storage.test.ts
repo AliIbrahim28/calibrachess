@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MoveRecord } from '../analysis/types';
 import { DEFAULT_HISTORY_FILTERS, filterAndSortGames } from './filters';
+import { clearSaveFailure, currentSaveFailure, dismissSaveFailure } from './saveFailure';
 import {
   formatGamePgn,
   HISTORY_SCHEMA_VERSION,
@@ -8,11 +9,14 @@ import {
   MAX_SAVED_GAMES,
   migrateHistoryPayload,
   persistSavedGames,
+  upsertSavedGame,
   type SavedGame,
 } from './storage';
 
 class MemoryStorage implements Storage {
   private map = new Map<string, string>();
+  /** Set to make every write fail the way a browser does. */
+  refuse: 'QuotaExceededError' | 'SecurityError' | null = null;
   get length(): number {
     return this.map.size;
   }
@@ -29,6 +33,7 @@ class MemoryStorage implements Storage {
     this.map.delete(key);
   }
   setItem(key: string, value: string): void {
+    if (this.refuse) throw new DOMException('refused', this.refuse);
     this.map.set(key, value);
   }
 }
@@ -91,6 +96,7 @@ describe('history/storage.ts & filters.ts', () => {
   let storage: MemoryStorage;
 
   beforeEach(() => {
+    clearSaveFailure();
     storage = new MemoryStorage();
     Object.defineProperty(globalThis, 'window', {
       value: { localStorage: storage },
@@ -158,6 +164,53 @@ describe('history/storage.ts & filters.ts', () => {
     expect(loaded.some((g) => g.id === 'game-0')).toBe(false);
   });
 
+  it('sets a damaged history aside instead of saving over it', () => {
+    const damaged = JSON.stringify({ version: 5, games: [makeGame({ id: 'old' })] }).slice(0, -10);
+    for (const raw of [damaged, '{"version":5}', 'null']) {
+      storage.setItem('test-damaged', raw);
+      expect(loadSavedGames('test-damaged')).toEqual([]);
+      expect(currentSaveFailure()).toContain('could not be read');
+      upsertSavedGame(makeGame({ id: 'new' }), 'test-damaged');
+      expect(storage.getItem('test-damaged-damaged')).toBe(raw);
+      expect(loadSavedGames('test-damaged').map((g) => g.id)).toEqual(['new']);
+    }
+  });
+
+  it('says so when a game cannot be saved, once per problem', () => {
+    for (const [reason, words] of [
+      ['QuotaExceededError', 'storage is full'],
+      ['SecurityError', 'blocking storage'],
+    ] as const) {
+      storage.refuse = reason;
+      expect(upsertSavedGame(makeGame({}), 'test-refused').result.saved).toBe(false);
+      expect(currentSaveFailure()).toContain(words);
+      dismissSaveFailure();
+      upsertSavedGame(makeGame({}), 'test-refused');
+      expect(currentSaveFailure()).toBeNull();
+      storage.refuse = null;
+      upsertSavedGame(makeGame({}), 'test-refused');
+    }
+  });
+
+  it('leaves out a damaged move rating and brings old ones up to date', () => {
+    // 'was lost anyway': walking into a mate used to be a Blunder whatever it cost.
+    const lost = { ...SAMPLE_RECORD, ply: 5, winPctBefore: 1, winPctAfter: 0, winPctLoss: 1 };
+    const noFlags = { ...SAMPLE_RECORD, ply: 7, class: 'mistake', flags: undefined };
+    const noScore = { ...SAMPLE_RECORD, ply: 9, evalAfterCp: undefined };
+    const game = makeGame({ blunders: 9 });
+    const { games } = migrateHistoryPayload({
+      version: 5,
+      games: [{ ...game, moveRecords: [SAMPLE_RECORD, lost, noFlags, noScore, null] }],
+    });
+    expect(games[0].moveRecords.map((r) => [r.ply, r.class])).toEqual([
+      [3, 'blunder'],
+      [5, 'good'],
+      [7, 'mistake'],
+    ]);
+    expect(games[0].moveRecords[2].flags.hungPiece).toBe(false);
+    expect([games[0].blunders, games[0].mistakes]).toEqual([1, 1]);
+  });
+
   it('filters by opening/title, result, color, mode, strength range and sorts accurately', () => {
     const games = [
       makeGame({
@@ -219,8 +272,8 @@ describe('history/storage.ts & filters.ts', () => {
     expect(
       filterAndSortGames(games, {
         ...DEFAULT_HISTORY_FILTERS,
-        minStrength: 10,
-        maxStrength: 15,
+        minStrength: 2700,
+        maxStrength: 2950,
       }).map((g) => g.id),
     ).toEqual(['c']);
 
@@ -251,7 +304,7 @@ describe('history/storage.ts & filters.ts', () => {
     );
     expect(pgn).toContain('[Event "Morning Practice"]');
     expect(pgn).toContain('[White "You"]');
-    expect(pgn).toContain('[Black "Stockfish Lvl 12"]');
+    expect(pgn).toContain('[Black "Stockfish ~2900"]');
     expect(pgn).toContain('[Result "1-0"]');
     expect(pgn).toContain('[Opening "Italian Game"]');
   });

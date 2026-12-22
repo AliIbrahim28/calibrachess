@@ -13,7 +13,7 @@ const inFlightLevels = new Map<PuzzleLevelId, Promise<PuzzleRecord[]>>();
  * Strips any control characters or HTML brackets so data-file strings always
  * render cleanly as safe plain text.
  */
-export function sanitizePuzzleText(value: unknown): string {
+function sanitizePuzzleText(value: unknown): string {
   const raw = String(value ?? '');
   let out = '';
   for (let i = 0; i < raw.length; i += 1) {
@@ -25,7 +25,7 @@ export function sanitizePuzzleText(value: unknown): string {
   return out.trim();
 }
 
-export function unpackCompactTuple(
+function unpackCompactTuple(
   tuple: CompactPuzzleTuple,
   level: PuzzleLevelId,
 ): PuzzleRecord | null {
@@ -112,16 +112,4 @@ export async function loadPuzzleLevel(
   } finally {
     inFlightLevels.delete(level);
   }
-}
-
-export function getCachedPuzzleLevel(
-  level: PuzzleLevelId,
-): PuzzleRecord[] | null {
-  return cachedLevels.get(level) ?? null;
-}
-
-export function clearPuzzleLoaderCache(): void {
-  cachedIndex = null;
-  cachedLevels.clear();
-  inFlightLevels.clear();
 }

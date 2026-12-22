@@ -13,11 +13,13 @@ import {
   type ChessboardOptions,
   type SquareRenderer,
 } from 'react-chessboard';
-import type { MoveClass } from '../analysis/types';
+import type { MoveMark } from '../analysis/types';
 import type { LessonStep } from '../coach/lessons';
 import type { BoardOrientation, LastMove, LegalTarget } from '../game/types';
-import { ArrowBubble } from './ArrowBubble';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { usePieceRenderers } from '../pieces/pieceSet';
 import { Icon } from './Icons';
+import { LessonOverlay } from './LessonOverlay';
 import { MoveBadge } from './MoveBadge';
 
 interface BoardProps {
@@ -30,14 +32,11 @@ interface BoardProps {
   selectedSquare: Square | null;
   legalTargets: LegalTarget[];
   badgeSquare: Square | null;
-  badgeClass: MoveClass | null;
+  badgeClass: MoveMark | null;
   arrows: Arrow[];
   hintFromSquare: Square | null;
+  /** Arrows, highlights and ghost pieces for the active coach lesson step (coach text is never drawn on the board). */
   lessonStep: LessonStep | null;
-  lessonStepIndex: number;
-  lessonTotalSteps: number;
-  isLessonSpeaking: boolean;
-  showLessonBubble: boolean;
   /** Keep the move-class badge visible even when an arrow/lesson overlay is active (used in Review). */
   showBadgeWithOverlay?: boolean;
   /** Highlight board with a dashed blue border and "Coach's idea, not the real game" banner during line previews. */
@@ -49,6 +48,9 @@ interface BoardProps {
   onPieceDragStart: (square: Square | null) => void;
   onSquareClick: (square: Square) => void;
 }
+
+/** Piece slide duration for every move on the board (player, bot, step-through). */
+const PIECE_ANIMATION_MS = 180;
 
 function mapArrowColorToToken(raw: string): string {
   const lower = raw.toLowerCase();
@@ -75,10 +77,6 @@ export function Board({
   arrows,
   hintFromSquare,
   lessonStep,
-  lessonStepIndex,
-  lessonTotalSteps,
-  isLessonSpeaking,
-  showLessonBubble,
   showBadgeWithOverlay = false,
   isCoachPreviewActive = false,
   onExitCoachPreview,
@@ -89,6 +87,8 @@ export function Board({
   onSquareClick,
 }: BoardProps) {
   const frameRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const pieces = usePieceRenderers();
   const [measuredSize, setMeasuredSize] = useState(0);
 
   useEffect(() => {
@@ -188,11 +188,13 @@ export function Board({
     [arrows],
   );
 
+  // react-chessboard only applies its own `squareStyles` option when there is
+  // no custom renderer, so the highlights are drawn here.
   const squareRenderer = useMemo<SquareRenderer>(() => {
     return ({ square, children }) => {
       const isCapture = legalTargetMap.get(square);
       return (
-        <div className="board-sq-inner">
+        <div className="board-sq-inner" style={squareStyles[square]}>
           {children}
           {isCapture !== undefined && (
             <span
@@ -205,38 +207,39 @@ export function Board({
         </div>
       );
     };
-  }, [legalTargetMap]);
+  }, [legalTargetMap, squareStyles]);
 
   const options = useMemo<ChessboardOptions>(
     () => ({
       id: 'chess-coach-board',
       position: fen,
+      pieces,
       boardOrientation,
-      squareStyles,
       arrows: themedArrows,
       allowDragging: isInteractive,
       allowDrawingArrows: false,
       dragActivationDistance: 4,
-      animationDurationInMs: 140,
+      animationDurationInMs: PIECE_ANIMATION_MS,
+      showAnimations: !prefersReducedMotion,
       lightSquareStyle: { backgroundColor: 'var(--board-light)' },
       darkSquareStyle: { backgroundColor: 'var(--board-dark)' },
       lightSquareNotationStyle: {
         color: 'var(--board-coord-light)',
-        fontWeight: 600,
+        fontWeight: 700,
         fontSize: '10px',
       },
       darkSquareNotationStyle: {
         color: 'var(--board-coord-dark)',
-        fontWeight: 600,
+        fontWeight: 700,
         fontSize: '10px',
       },
       dropSquareStyle: {
         boxShadow: 'inset 0 0 0 2px var(--sq-drop-ring)',
       },
       boardStyle: {
-        borderRadius: 'var(--radius-sm)',
+        borderRadius: 'var(--board-radius)',
         overflow: 'hidden',
-        border: '1px solid var(--border-strong)',
+        boxShadow: 'var(--board-case)',
       },
       squareRenderer,
       canDragPiece: ({ square }) => canDragPiece(square as Square | null),
@@ -253,8 +256,9 @@ export function Board({
       onPieceDragStart,
       onPieceDrop,
       onSquareClick,
+      pieces,
+      prefersReducedMotion,
       squareRenderer,
-      squareStyles,
       themedArrows,
     ],
   );
@@ -299,6 +303,7 @@ export function Board({
       )}
       {badgeSquare && badgeClass && (showBadgeWithOverlay || !lessonStep) && (
         <MoveBadge
+          key={`${badgeSquare}-${badgeClass}`}
           square={badgeSquare}
           moveClass={badgeClass}
           boardOrientation={boardOrientation}
@@ -306,14 +311,10 @@ export function Board({
         />
       )}
       {lessonStep && (
-        <ArrowBubble
+        <LessonOverlay
           step={lessonStep}
           boardOrientation={boardOrientation}
           boardSize={effectiveSize}
-          isSpeaking={isLessonSpeaking}
-          showBubble={showLessonBubble}
-          stepIndex={lessonStepIndex}
-          totalSteps={lessonTotalSteps}
         />
       )}
       {overlay}

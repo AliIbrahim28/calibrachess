@@ -72,8 +72,6 @@ export function EvalBar({
       label = formatScore(myCp, null);
     }
 
-    const playerAhead = myPercent >= 50;
-
     return (
       <div
         className="eval-bar eval-bar--green-red"
@@ -92,15 +90,6 @@ export function EvalBar({
           style={{ height: `${myPercent}%` }}
         />
         <span className="eval-bar__center-line" aria-hidden="true" />
-        <span
-          className={`eval-bar__label ${
-            playerAhead
-              ? 'eval-bar__label--bottom eval-bar__label--on-green'
-              : 'eval-bar__label--top eval-bar__label--on-red'
-          }`}
-        >
-          {label}
-        </span>
       </div>
     );
   }
@@ -131,11 +120,6 @@ export function EvalBar({
   }
 
   const isFlipped = boardOrientation === 'black';
-  const whiteAdvantage = whitePercent >= 50;
-  const labelAtBottom = isFlipped ? !whiteAdvantage : whiteAdvantage;
-  const labelTone = whiteAdvantage
-    ? 'eval-bar__label--on-white'
-    : 'eval-bar__label--on-black';
 
   return (
     <div
@@ -155,13 +139,6 @@ export function EvalBar({
         style={{ height: `${whitePercent}%` }}
       />
       <span className="eval-bar__center-line" aria-hidden="true" />
-      <span
-        className={`eval-bar__label ${labelTone} ${
-          labelAtBottom ? 'eval-bar__label--bottom' : 'eval-bar__label--top'
-        }`}
-      >
-        {label}
-      </span>
     </div>
   );
 }

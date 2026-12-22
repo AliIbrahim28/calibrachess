@@ -77,14 +77,10 @@ export function useGameHistory(): UseGameHistoryResult {
     (game: SavedGame) => {
       const { games: next, result } = upsertSavedGame(game);
       setGames(next);
-      if (result.quotaExceeded && result.errorMessage) {
-        setQuotaError(result.errorMessage);
-      } else {
-        setQuotaError(null);
-      }
+      setQuotaError(result.errorMessage);
       if (result.trimmedCount > 0) {
         setTrimmedNotice(
-          `History limit reached (200 games) — removed ${result.trimmedCount} oldest ${result.trimmedCount === 1 ? 'game' : 'games'}.`,
+          `History limit reached (200 games). Removed ${result.trimmedCount} oldest ${result.trimmedCount === 1 ? 'game' : 'games'}.`,
         );
       }
       refreshUsage();
@@ -100,7 +96,7 @@ export function useGameHistory(): UseGameHistoryResult {
         accuracy,
       );
       setGames(next);
-      if (result.quotaExceeded && result.errorMessage) {
+      if (result.errorMessage) {
         setQuotaError(result.errorMessage);
       }
       refreshUsage();
@@ -112,7 +108,7 @@ export function useGameHistory(): UseGameHistoryResult {
     (id: string, title: string) => {
       const { games: next, result } = renameSavedGame(id, title);
       setGames(next);
-      if (result.quotaExceeded && result.errorMessage) {
+      if (result.errorMessage) {
         setQuotaError(result.errorMessage);
       }
       refreshUsage();

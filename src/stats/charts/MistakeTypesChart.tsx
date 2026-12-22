@@ -9,7 +9,7 @@ export function MistakeTypesChart({ items }: MistakeTypesChartProps) {
   if (nonZero.length === 0) {
     return (
       <p className="stats-muted">
-        No categorized mistakes yet — keep playing clean games.
+        No categorized mistakes yet. Keep playing clean games.
       </p>
     );
   }
@@ -71,7 +71,7 @@ export function MistakeTypesChart({ items }: MistakeTypesChartProps) {
                 y={y + 12}
                 fill="var(--text-primary)"
                 fontSize="9"
-                fontFamily="var(--font-mono)"
+                fontFamily="var(--font-sans)"
               >
                 {`${item.count} (${Math.round(item.percent)}%)`}
               </text>

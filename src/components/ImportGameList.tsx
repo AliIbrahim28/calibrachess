@@ -8,6 +8,7 @@ import {
   type ParsedImportGame,
 } from '../import/pgnParser';
 import { Icon } from './Icons';
+import { Select } from './ui/Select';
 
 interface ImportGameListProps {
   username: string;
@@ -149,7 +150,7 @@ export function ImportGameList({
           />
         </div>
 
-        <select
+        <Select
           id="import-filter-result"
           className="select-input"
           aria-label="Filter by result"
@@ -164,9 +165,9 @@ export function ImportGameList({
           <option value="win">Wins</option>
           <option value="loss">Losses</option>
           <option value="draw">Draws</option>
-        </select>
+        </Select>
 
-        <select
+        <Select
           id="import-filter-color"
           className="select-input"
           aria-label="Filter by color"
@@ -176,9 +177,9 @@ export function ImportGameList({
           <option value="all">Both colors</option>
           <option value="w">White</option>
           <option value="b">Black</option>
-        </select>
+        </Select>
 
-        <select
+        <Select
           id="import-filter-time"
           className="select-input"
           aria-label="Filter by time class"
@@ -192,7 +193,7 @@ export function ImportGameList({
           <option value="blitz">Blitz</option>
           <option value="rapid">Rapid</option>
           <option value="daily">Daily</option>
-        </select>
+        </Select>
       </div>
 
       {/* Batch selection toolbar */}

@@ -7,19 +7,21 @@ interface ShortcutsDialogProps {
 }
 
 const SHORTCUT_ITEMS: { keys: string[]; description: string }[] = [
-  { keys: ['←', '→'], description: 'Browse move history (or lesson steps while playing)' },
+  { keys: ['H'], description: 'Hint in a game or puzzle (press again for more)' },
+  { keys: ['B'], description: 'Show the best move in a game or in review' },
+  { keys: ['Backspace'], description: 'Take back your last move in a game' },
+  { keys: ['←', '→'], description: 'Step through the moves (or lesson steps while playing)' },
+  { keys: ['F'], description: 'Flip the board in a game' },
   { keys: ['Z'], description: 'Take back your move during a coach warning' },
-  { keys: ['H'], description: 'Show the next progressive hint (warning or puzzle)' },
+  { keys: ['Enter'], description: 'Keep playing past a coach warning' },
   { keys: ['S'], description: 'Show the puzzle solution' },
   { keys: ['R'], description: 'Retry the current puzzle' },
-  { keys: ['Enter'], description: 'Continue anyway past a coach warning' },
   { keys: ['Space'], description: 'Play/pause lesson or review, or continue to next puzzle' },
   { keys: ['N', 'P'], description: 'Next/previous mistake in review, or next puzzle (N)' },
-  { keys: ['B'], description: 'Show the best move for the current position in review' },
   { keys: ['M'], description: 'Mute or unmute voice for the current screen' },
   { keys: ['Ctrl+Z', 'Ctrl+Y'], description: 'Undo or redo edits in the Board Editor' },
   { keys: ['Delete'], description: 'Remove piece on selected square in the Board Editor' },
-  { keys: ['Escape'], description: 'Stop the active lesson or close open dialogs' },
+  { keys: ['Escape'], description: 'Stop the active lesson or close open dialogs and menus' },
   { keys: ['?'], description: 'Open this keyboard shortcuts guide' },
 ];
 

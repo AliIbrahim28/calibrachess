@@ -1,0 +1,541 @@
+/* ==========================================================================
+   Puzzles: Puzzles home on one desktop screen (level row,
+   theme families, daily puzzle beside the setup) and the solving screen in
+   the same shell as Play.
+   ========================================================================== */
+
+/* ---------- Puzzles home ---------- */
+.puzzle-home-stage .puzzle-home-columns {
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+}
+
+.puzzle-home-stage .puzzle-home-stats .puzzle-quick-row {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.puzzle-home-stage .puzzle-home-stats .puzzle-quick-card {
+  padding: 10px 12px;
+}
+
+/* Daily puzzle: the primary key of the column. */
+.puzzle-home-stage #puzzle-daily-btn:not(.puzzle-quick-card--done) {
+  background: var(--ivory);
+  border-color: var(--ivory-edge);
+  color: var(--ivory-ink);
+  box-shadow: 0 var(--key-depth) 0 var(--ivory-edge);
+}
+
+.puzzle-home-stage #puzzle-daily-btn:not(.puzzle-quick-card--done) .puzzle-quick-card__desc,
+.puzzle-home-stage #puzzle-daily-btn:not(.puzzle-quick-card--done) .puzzle-quick-card__badge {
+  color: var(--ivory-ink);
+}
+
+.puzzle-home-stage #puzzle-daily-btn:not(.puzzle-quick-card--done):hover {
+  background: var(--ivory-hover);
+}
+
+/* Level: one row of keys + one line. */
+.plevel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plevel__row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.plevel__key {
+  height: 32px;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color var(--dur-hover) ease, color var(--dur-hover) ease;
+}
+
+.plevel__key:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.plevel__key[aria-checked='true'] {
+  background: var(--key);
+  color: var(--key-ink);
+  box-shadow: 0 2px 0 var(--key-edge);
+}
+
+.plevel__key:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.plevel__detail {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Theme families */
+.pthemes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pthemes__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pthemes__search {
+  flex: 0 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.pthemes__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.pthemes__search:focus-within {
+  outline: 2px solid var(--focus-ring, var(--text));
+  outline-offset: 1px;
+}
+
+.pthemes__picked {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pthemes__families {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pthemes__family {
+  position: relative;
+  padding: 6px 0 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pthemes__family:hover {
+  color: var(--text);
+}
+
+.pthemes__family[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+.pthemes__dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--ink-red);
+  vertical-align: 2px;
+}
+
+.pthemes__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  min-height: 70px;
+}
+
+.pthemes__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) ease;
+}
+
+.pthemes__chip:hover {
+  background: var(--surface-2);
+}
+
+.pthemes__chip--on,
+.pthemes__chip--on:hover {
+  background: var(--ivory);
+  border-color: var(--ivory-edge);
+  color: var(--ivory-ink);
+  box-shadow: 0 2px 0 var(--ivory-edge);
+}
+
+.pthemes__count {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pthemes__chip--on .pthemes__count {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.pthemes__weak {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-red-text);
+}
+
+.pthemes__chip--on .pthemes__weak {
+  color: inherit;
+}
+
+.pthemes__empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.plevel__key:focus-visible,
+.pthemes__family:focus-visible,
+.pthemes__chip:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--text));
+  outline-offset: 2px;
+}
+
+@media (max-width: 899px) {
+  /* Phone: the daily puzzle stays on top whichever pane is open. */
+  .puzzle-home-stage .puzzle-home-columns {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .puzzle-home-stage .puzzle-home-stats {
+    display: flex;
+    order: -1;
+    height: auto;
+    overflow: visible;
+    flex: none;
+  }
+
+  .puzzle-home-stage .puzzle-home-stats:not(.puzzle-home-pane--active) > :not(.puzzle-quick-row) {
+    display: none;
+  }
+
+  .puzzle-home-stage .puzzle-home-setup.puzzle-home-pane--active {
+    height: auto;
+    overflow: visible;
+    flex: none;
+  }
+
+  .plevel__row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pthemes__picked {
+    display: none;
+  }
+}
+
+/* Mode and set size: the same key row as the level picker. */
+.puzzle-home-stage .segmented {
+  gap: 3px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.puzzle-home-stage .segmented__btn {
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.puzzle-home-stage .segmented__btn--active,
+.puzzle-home-stage .segmented__btn--active:hover {
+  background: var(--key);
+  color: var(--key-ink);
+  box-shadow: 0 2px 0 var(--key-edge);
+}
+
+.puzzle-home-stage #puzzle-daily-btn:not(.puzzle-quick-card--done) .puzzle-quick-card__badge {
+  background: transparent;
+  border: 1px solid currentColor;
+}
+
+/* ==========================================================================
+   Puzzle solving: the Play shell without its own rail (the app
+   frame draws the rail), the Puzzles panel header and its LCD clock, and the
+   coach feed. The board size comes from useStillBoardSize, as on Play.
+   ========================================================================== */
+
+.play-shell--framed {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'banner'
+    'main';
+}
+
+.ppanel__kicker {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ppanel--puzzle .ppanel__title {
+  align-items: center;
+}
+
+.ppanel--puzzle .ppanel__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ppanel__clock {
+  position: relative;
+  margin-left: 0;
+  min-width: 84px;
+  padding: 8px 10px 7px;
+  font-size: 26px;
+  text-align: right;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 2px var(--case-dark);
+}
+
+.ppanel__clock--warn {
+  color: var(--ink-red-text);
+}
+
+.ppanel__penalty {
+  position: absolute;
+  right: 4px;
+  top: -18px;
+  font: 700 12px/1 var(--font-sans);
+  color: var(--ink-red-text);
+  pointer-events: none;
+  animation: ppanel-penalty 900ms ease-out both;
+}
+
+@keyframes ppanel-penalty {
+  from {
+    opacity: 1;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+.ppanel__seg--two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.ppanel__foot--puzzle {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ppanel__acts--puzzle {
+  justify-content: space-between;
+}
+
+.ppanel--puzzle .ppanel__pane--coach > .puzzle-coach-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 16px;
+}
+
+.puzzle-meta-card--slim {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* ---------- Coach feed ---------- */
+.pfeed {
+  display: grid;
+  gap: 0;
+}
+
+.pfeed__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfeed__row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13.5px;
+  line-height: 1.45;
+  animation: sheet-arrive 220ms ease-out both;
+}
+
+.pfeed__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.pfeed__tag::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pfeed__text {
+  color: var(--text-2);
+}
+
+[data-kind='progress'] > .pfeed__tag {
+  color: var(--muted);
+}
+
+[data-kind='good'] > .pfeed__tag,
+[data-kind='solved'] > .pfeed__tag {
+  color: var(--best);
+}
+
+[data-kind='info'] > .pfeed__tag {
+  color: var(--good);
+}
+
+[data-kind='hint'] > .pfeed__tag {
+  color: var(--book);
+}
+
+[data-kind='wrong'] > .pfeed__tag,
+[data-kind='failed'] > .pfeed__tag {
+  color: var(--ink-red-text);
+}
+
+.pfeed__moment {
+  padding: 16px 0 8px;
+  animation: sheet-arrive 220ms ease-out both;
+}
+
+.pfeed__verdict {
+  margin: 10px 0 0;
+  font-family: var(--font-verdict, var(--font-display));
+  font-weight: var(--verdict-weight, var(--display-weight));
+  font-size: 40px;
+  line-height: 0.95;
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.pfeed__moment[data-kind='wrong'] .pfeed__verdict {
+  color: var(--ink-red-text);
+}
+
+.pfeed__note {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.pbar__btn--primary:not(:disabled) {
+  color: var(--text);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfeed__row,
+  .pfeed__moment,
+  .ppanel__penalty {
+    animation: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .play-shell--framed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'top'
+      'banner'
+      'main'
+      'bar';
+  }
+
+  .ppanel--puzzle .ppanel__pane--coach > .puzzle-coach-panel {
+    padding: 8px 12px 12px;
+  }
+}

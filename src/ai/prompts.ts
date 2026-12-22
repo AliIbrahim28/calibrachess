@@ -59,8 +59,10 @@ export interface ReviewSummaryPromptData {
   accuracy: number | null;
   totalPlayerMoves: number;
   counts: {
+    brilliant: number;
     great: number;
     best: number;
+    excellent: number;
     good: number;
     inaccuracies: number;
     mistakes: number;
@@ -339,7 +341,7 @@ export function buildReviewSummaryPrompt(data: ReviewSummaryPromptData): string 
     `- Explanation style: ${styleLabel}`,
     `- Player moves analyzed: ${data.totalPlayerMoves}`,
     `- Average accuracy: ${accuracyStr}`,
-    `- Great moves: ${data.counts.great}, Best moves: ${data.counts.best}, Good moves: ${data.counts.good}`,
+    `- Brilliant moves: ${data.counts.brilliant}, Great moves: ${data.counts.great}, Best moves: ${data.counts.best}, Excellent moves: ${data.counts.excellent}, Good moves: ${data.counts.good}`,
     `- Inaccuracies: ${data.counts.inaccuracies}, Mistakes: ${data.counts.mistakes}, Blunders: ${data.counts.blunders}`,
     `- Longest clean streak: ${data.counts.longestCleanStreak}, Take-backs: ${data.counts.takeBacks}`,
     `- Detected mistake patterns: ${patternsStr}`,

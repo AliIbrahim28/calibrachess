@@ -13,7 +13,7 @@ import {
 import { buildBestMoveAdvice } from '../coach/explain';
 import type { LessonStep } from '../coach/lessons';
 import { loadCoachSettings } from '../coach/types';
-import { ArrowBubble } from '../components/ArrowBubble';
+import { LessonOverlay } from '../components/LessonOverlay';
 import {
   BotSetupDialog,
   type CustomBotGameSetup,
@@ -420,7 +420,7 @@ export default function EditorScreen({
     ],
   );
 
-  // Lazy Stockfish analysis for "Analyze this position"
+  // Lazy Stockfish analysis for "Analyze with engine"
   const getLazyEngine = useCallback(async (): Promise<Engine | null> => {
     if (engineRef.current) return engineRef.current;
     if (engineInitRef.current) return engineInitRef.current;
@@ -624,7 +624,7 @@ export default function EditorScreen({
     return set;
   }, [focusedIssueId, validation.errors, validation.issues]);
 
-  // Active ArrowBubble step when inline Analyze is showing a best move
+  // Active LessonOverlay step when inline Analyze is showing a best move
   const analysisLessonStep = useMemo<LessonStep | null>(() => {
     if (
       !analyzeOpen ||
@@ -952,14 +952,10 @@ export default function EditorScreen({
                 )}
 
                 {analysisLessonStep && (
-                  <ArrowBubble
+                  <LessonOverlay
                     step={analysisLessonStep}
                     boardOrientation={orientation}
                     boardSize={boardSizePx}
-                    isSpeaking={false}
-                    showBubble={false}
-                    stepIndex={0}
-                    totalSteps={1}
                   />
                 )}
               </div>
@@ -1066,7 +1062,7 @@ export default function EditorScreen({
                   }}
                 />
 
-                {/* Inline Analysis Card (when "Analyze this position" is open) */}
+                {/* Inline Analysis Card (when "Analyze with engine" is open) */}
                 {analyzeOpen && (
                   <section
                     id="editor-analysis-card"

@@ -7,6 +7,7 @@ import {
 } from 'react';
 import {
   Chess,
+  DEFAULT_POSITION,
   type Color,
   type Move,
   type PieceSymbol,
@@ -17,10 +18,11 @@ import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
+import { endedByRepetition } from '../analysis/repetition';
 import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { findCheckedKing, PIECE_NAMES } from '../chess/pieces';
 import { buildBestMoveAdvice } from '../coach/explain';
 import type { LessonArrow, LessonStep } from '../coach/lessons';
-import { PIECE_NAMES } from '../coach/patterns';
 import { buildNullMoveFen } from '../coach/threats';
 import { loadCoachSettings } from '../coach/types';
 import type { LinePreviewState } from '../coach/useCoach';
@@ -187,19 +189,6 @@ function describeIdeaLine(
   }
 }
 
-function getCheckedKingSquare(chess: Chess): Square | null {
-  if (!chess.inCheck()) return null;
-  const turn = chess.turn();
-  const board = chess.board();
-  for (let r = 0; r < 8; r += 1) {
-    for (let c = 0; c < 8; c += 1) {
-      const p = board[r][c];
-      if (p && p.type === 'k' && p.color === turn) return p.square;
-    }
-  }
-  return null;
-}
-
 function getLegalTargets(chess: Chess, square: Square): LegalTarget[] {
   try {
     const moves = chess.moves({ square, verbose: true });
@@ -240,7 +229,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'checkmate',
       result: winner === 'w' ? 'win' : 'loss',
       winner,
-      message: `Checkmate — ${winner === 'w' ? 'White' : 'Black'} wins`,
+      message: `Checkmate. ${winner === 'w' ? 'White' : 'Black'} wins`,
     };
   }
   if (chess.isStalemate()) {
@@ -249,7 +238,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'stalemate',
       result: 'draw',
       winner: null,
-      message: 'Draw — Stalemate',
+      message: 'Draw by stalemate',
     };
   }
   if (chess.isInsufficientMaterial()) {
@@ -258,7 +247,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'draw_insufficient',
       result: 'draw',
       winner: null,
-      message: 'Draw — Insufficient material',
+      message: 'Draw by insufficient material',
     };
   }
   if (chess.isThreefoldRepetition()) {
@@ -267,7 +256,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'draw_threefold',
       result: 'draw',
       winner: null,
-      message: 'Draw — Threefold repetition',
+      message: 'Draw by threefold repetition',
     };
   }
   if (chess.isDrawByFiftyMoves()) {
@@ -276,7 +265,7 @@ function getGameEndState(chess: Chess): {
       outcome: 'draw_fifty_move',
       result: 'draw',
       winner: null,
-      message: 'Draw — 50-move rule',
+      message: 'Draw by the 50-move rule',
     };
   }
   return {
@@ -619,7 +608,8 @@ export default function SandboxScreen({
         const depth = Math.min(14, coachSettings.analysisDepth);
         void (async () => {
           const linesBefore = await analyzeFenLazy(beforeFen, depth, 3);
-          const linesAfter = c.isGameOver()
+          const drewByRepetition = endedByRepetition([...moves.slice(0, cursor), entry], ply);
+          const linesAfter = drewByRepetition || c.isGameOver()
             ? []
             : ((await analyzeFenLazy(afterFen, depth, 1)) ?? []);
           if (!linesBefore || linesBefore.length === 0) return;
@@ -632,6 +622,8 @@ export default function SandboxScreen({
             fenAfter: afterFen,
             linesBefore,
             linesAfter,
+            skipOpeningLeniency: safeStartFen !== DEFAULT_POSITION,
+            drewByRepetition,
           });
           if (record) {
             setMoveRecordsByPly((prev) => ({ ...prev, [ply]: record }));
@@ -648,6 +640,7 @@ export default function SandboxScreen({
       gameEnd.isOver,
       initialStartMoveNum,
       linePreview,
+      moves,
       rateMoves,
       safeStartFen,
       soundSettings,
@@ -758,7 +751,7 @@ export default function SandboxScreen({
         setIdeasPanel({
           fen: targetFen,
           kind: 'in-check-replies',
-          title: `${c.turn() === 'w' ? 'White' : 'Black'} is in check — legal replies`,
+          title: `${c.turn() === 'w' ? 'White' : 'Black'} is in check: legal replies`,
           items,
         });
         return;
@@ -871,7 +864,7 @@ export default function SandboxScreen({
     return getLegalTargets(chess, selectedSquare);
   }, [boardInteractive, chess, selectedSquare]);
 
-  // Derived ArrowBubble overlay (never stale!)
+  // Derived LessonOverlay (never stale!)
   const activeLessonStep = useMemo<LessonStep | null>(() => {
     if (bestMoveInfo && bestMoveInfo.fen === currentFen && !linePreview) {
       return {
@@ -1005,7 +998,7 @@ export default function SandboxScreen({
                 isInteractive={boardInteractive}
                 lastMove={linePreview ? null : lastMove}
                 checkedKingSquare={
-                  linePreview ? null : getCheckedKingSquare(chess)
+                  linePreview ? null : findCheckedKing(chess)
                 }
                 selectedSquare={selectedSquare}
                 legalTargets={legalTargets}
@@ -1014,10 +1007,6 @@ export default function SandboxScreen({
                 arrows={[]}
                 hintFromSquare={null}
                 lessonStep={activeLessonStep}
-                lessonStepIndex={0}
-                lessonTotalSteps={1}
-                isLessonSpeaking={false}
-                showLessonBubble={false}
                 showBadgeWithOverlay
                 isCoachPreviewActive={Boolean(linePreview)}
                 onExitCoachPreview={() => setLinePreview(null)}

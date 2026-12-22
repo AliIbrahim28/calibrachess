@@ -1,12 +1,10 @@
 import { Chess, type Square } from 'chess.js';
 import { scoreToCp } from '../analysis/classify';
+import { oppositeColor, PIECE_NAMES } from '../chess/pieces';
 import type { AnalysisLine } from '../engine/types';
-import {
-  detectFork,
-  oppositeColor,
-  PIECE_NAMES,
-  PIECE_VALUES,
-} from './patterns';
+import { netOf } from '../analysis/exchange';
+import { describeSwing, swingOfLine } from './material';
+import { detectFork } from './patterns';
 import type { DetectedThreat } from './types';
 
 const THREAT_CP_THRESHOLD = 150;
@@ -82,8 +80,7 @@ export function detectThreat(
 
   let moveSan = top.move;
   let capturedPiece: ReturnType<Chess['move']>['captured'];
-  let movingPieceValue = 0;
-  let capturedUndefended = false;
+  let winsCapture = false;
   let givesCheck = false;
   let fenAfterThreat = '';
   const currentChess = new Chess(currentFen);
@@ -92,16 +89,10 @@ export function detectThreat(
 
   try {
     const nullChess = new Chess(nullFen);
-    const targetBefore = nullChess.get(to);
-    if (targetBefore && targetBefore.color === playerColor) {
-      capturedUndefended =
-        nullChess.attackers(to, playerColor).length === 0;
-    }
-
+    winsCapture = nullChess.get(to) !== undefined && (netOf(nullChess, from, to) ?? 0) > 0;
     const executed = nullChess.move({ from, to, promotion });
     moveSan = executed.san;
     capturedPiece = executed.captured;
-    movingPieceValue = PIECE_VALUES[executed.piece];
     givesCheck = nullChess.isCheck();
     fenAfterThreat = nullChess.fen();
   } catch {
@@ -125,30 +116,21 @@ export function detectThreat(
     };
   }
 
-  // 2. Capture of an undefended or higher-value piece
-  if (capturedPiece) {
-    const capturedVal = PIECE_VALUES[capturedPiece];
-    const winsExchange = capturedVal > movingPieceValue;
-    const capturesUndefended = capturedUndefended && capturedVal >= 1;
-    const significantCapture =
-      capturedVal >= 3 && (cpGain >= THREAT_CP_THRESHOLD || topCp >= THREAT_CP_THRESHOLD);
-
-    if (winsExchange || capturesUndefended || significantCapture) {
-      const pieceName = PIECE_NAMES[capturedPiece];
-      return {
-        hasThreat: true,
-        moveUci: top.move,
-        moveSan,
-        from,
-        to,
-        targetPiece: capturedPiece,
-        targetSquare: to,
-        kind: 'capture',
-        cpGain,
-        mateIn: null,
-        summary: `Threat: your ${pieceName} on ${to} can be captured by ${moveSan}`,
-      };
-    }
+  // 2. A capture that wins something
+  if (capturedPiece && winsCapture) {
+    return {
+      hasThreat: true,
+      moveUci: top.move,
+      moveSan,
+      from,
+      to,
+      targetPiece: capturedPiece,
+      targetSquare: to,
+      kind: 'capture',
+      cpGain,
+      mateIn: null,
+      summary: `Threat: your ${PIECE_NAMES[capturedPiece]} on ${to} can be captured by ${moveSan}`,
+    };
   }
 
   // 3. Fork threat
@@ -182,7 +164,9 @@ export function detectThreat(
       kind: 'check-win',
       cpGain,
       mateIn: null,
-      summary: `Threat: ${moveSan} gives check and wins material`,
+      summary: describeSwing(swingOfLine(nullFen, top.pv, opponentColor))
+        ? `Threat: ${moveSan} gives check and wins material`
+        : `Threat: your opponent has a strong check with ${moveSan}`,
     };
   }
 
@@ -194,14 +178,12 @@ export function detectThreat(
       moveSan,
       from,
       to,
-      targetPiece: capturedPiece ?? null,
-      targetSquare: capturedPiece ? to : null,
+      targetPiece: null,
+      targetSquare: null,
       kind: 'tactical',
       cpGain,
       mateIn: null,
-      summary: capturedPiece
-        ? `Threat: your ${PIECE_NAMES[capturedPiece]} on ${to} can be captured by ${moveSan}`
-        : `Threat: your opponent has a strong tactical threat with ${moveSan}`,
+      summary: `Threat: your opponent has a strong tactical threat with ${moveSan}`,
     };
   }
 

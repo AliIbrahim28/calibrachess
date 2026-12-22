@@ -3,7 +3,7 @@ import type { PuzzleLevelId, PuzzleSolveOutcome } from './types';
 export const SPACED_STAGE_0_PUZZLES = 3;
 export const SPACED_STAGE_1_PUZZLES = 10;
 export const SPACED_STAGE_2_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
-export const CLEAN_SOLVES_TO_GRADUATE = 2;
+const CLEAN_SOLVES_TO_GRADUATE = 2;
 
 export interface FailedPuzzleEntry {
   puzzleId: string;

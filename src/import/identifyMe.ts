@@ -1,7 +1,7 @@
 import type { Color } from 'chess.js';
 import type { ParsedImportGame } from './pgnParser';
 
-export const IMPORT_IDENTITY_STORAGE_KEY = 'chess-coach-import-identities-v1';
+const IMPORT_IDENTITY_STORAGE_KEY = 'chess-coach-import-identities-v1';
 
 export type ExternalSite = 'chess.com' | 'lichess';
 
@@ -13,7 +13,7 @@ export interface SavedImportIdentities {
   lastLichessUsername: string;
 }
 
-export const DEFAULT_IMPORT_IDENTITIES: SavedImportIdentities = {
+const DEFAULT_IMPORT_IDENTITIES: SavedImportIdentities = {
   chesscomNames: [],
   lichessNames: [],
   otherNames: [],
@@ -88,7 +88,7 @@ export function loadImportIdentities(
   }
 }
 
-export function saveImportIdentities(
+function saveImportIdentities(
   identities: SavedImportIdentities,
   storageKey: string = IMPORT_IDENTITY_STORAGE_KEY,
 ): void {

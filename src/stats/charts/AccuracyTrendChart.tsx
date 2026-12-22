@@ -62,7 +62,7 @@ export function AccuracyTrendChart({ points }: AccuracyTrendChartProps) {
                 textAnchor="end"
                 fill="var(--text-muted)"
                 fontSize="8"
-                fontFamily="var(--font-mono)"
+                fontFamily="var(--font-sans)"
               >
                 {val}
               </text>

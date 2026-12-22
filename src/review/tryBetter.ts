@@ -1,16 +1,17 @@
 import { Chess, type Square } from 'chess.js';
 import { classifyMove } from '../analysis/classify';
-import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { isGoodOrBetter, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { PIECE_NAMES } from '../chess/pieces';
 import {
   buildBestMoveAdvice,
   buildWarningExplanation,
 } from '../coach/explain';
 import type { LessonArrow, LessonHighlight } from '../coach/lessons';
-import { detectPrimaryPattern, PIECE_NAMES } from '../coach/patterns';
+import { detectPrimaryPattern } from '../coach/patterns';
 import type { ExplanationStyle } from '../coach/types';
 import type { AnalysisLine } from '../engine/types';
 
-export type TryBetterOutcomeKind =
+type TryBetterOutcomeKind =
   | 'better'
   | 'same-mistake'
   | 'worse'
@@ -87,7 +88,7 @@ export function judgeTryBetterAttempt(params: {
       attemptSan,
       attemptUci,
       headline: `That is the same mistake (${attemptSan}).`,
-      detail: 'Try a different move — or press Hint for a nudge.',
+      detail: 'Try a different move, or press Hint for a nudge.',
       engineBestSan: record.bestMoveSan,
       engineBestUci: record.bestMoveUci,
       hasEngineAlternative: false,
@@ -104,13 +105,13 @@ export function judgeTryBetterAttempt(params: {
     fenAfter: chess.fen(),
     linesBefore,
     linesAfter,
+    // The point is to find a good move, so no first-moves discount.
+    skipOpeningLeniency: true,
   });
 
   if (
     classified &&
-    (classified.class === 'best' ||
-      classified.class === 'great' ||
-      classified.class === 'good')
+    isGoodOrBetter(classified.class)
   ) {
     const matchedEngineTop =
       attemptUci.toLowerCase() === record.bestMoveUci.toLowerCase();
@@ -140,13 +141,7 @@ export function judgeTryBetterAttempt(params: {
 
   // Worse / still a mistake
   if (classified) {
-    const pattern = detectPrimaryPattern({
-      fenAfter: classified.fenAfter,
-      playerColor: classified.color,
-      opponentReplyUci: classified.opponentReplyUci ?? null,
-      isMateFlag: classified.flags.allowedMate || classified.flags.missedMate,
-      isHungPiece: classified.flags.hungPiece,
-    });
+    const pattern = detectPrimaryPattern(classified);
     const explanation = buildWarningExplanation({
       record: classified,
       opponentReplySan: null,
@@ -159,7 +154,7 @@ export function judgeTryBetterAttempt(params: {
       kind: 'worse',
       attemptSan,
       attemptUci,
-      headline: `${attemptSan} — ${explanation.headline}.`,
+      headline: `${attemptSan}: ${explanation.headline}.`,
       detail: `${explanation.body} Try another move or press Hint.`,
       engineBestSan: record.bestMoveSan,
       engineBestUci: record.bestMoveUci,
@@ -233,7 +228,7 @@ export function buildTryBetterHint(
 
   return {
     level: 3,
-    text: `Hint 3/3: ${record.bestMoveSan} — ${advice?.explanation ?? 'keeps your pieces coordinated and safe.'}`,
+    text: `Hint 3/3: ${record.bestMoveSan}. ${advice?.explanation ?? 'keeps your pieces coordinated and safe.'}`,
     arrows: [{ from, to, color: 'blue' }],
     highlights: [
       { square: from, color: 'blue' },

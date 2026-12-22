@@ -14,7 +14,7 @@ export function getLocalDateKey(date: Date = new Date()): string {
 /**
  * Deterministic 32-bit FNV-1a hash of a string.
  */
-export function hashStringDeterministic(input: string): number {
+function hashStringDeterministic(input: string): number {
   let hash = 2166136261;
   for (let i = 0; i < input.length; i += 1) {
     hash ^= input.charCodeAt(i);

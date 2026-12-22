@@ -51,7 +51,7 @@ const PIECE_CHAR_MAP: Record<string, PieceOnSquare> = {
   k: { type: 'k', color: 'b' },
 };
 
-export function pieceToFenChar(piece: PieceOnSquare): string {
+function pieceToFenChar(piece: PieceOnSquare): string {
   return piece.color === 'w'
     ? piece.type.toUpperCase()
     : piece.type.toLowerCase();
@@ -69,7 +69,7 @@ export function coordsToSquare(file: number, rank: number): Square | null {
   return `${FILES[file]}${rank + 1}` as Square;
 }
 
-export function clonePieces(pieces: BoardPiecesMap): BoardPiecesMap {
+function clonePieces(pieces: BoardPiecesMap): BoardPiecesMap {
   const copy: BoardPiecesMap = {};
   for (const [sq, p] of Object.entries(pieces)) {
     if (p) {

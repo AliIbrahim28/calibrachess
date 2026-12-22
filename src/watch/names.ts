@@ -7,7 +7,7 @@ export const DEFAULT_BLACK_BOT_NAME = 'Black';
 
 export type SayNamesMode = 'name' | 'color' | 'never';
 
-export const SUGGESTED_BOT_NAMES: readonly string[] = [
+const SUGGESTED_BOT_NAMES: readonly string[] = [
   'Ada',
   'Bruno',
   'Cleo',

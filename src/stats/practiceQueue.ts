@@ -7,9 +7,9 @@ import {
 } from './computeStats';
 
 export const PRACTICE_SOLVED_STORAGE_KEY = 'chess-coach-practice-solved-v1';
-export const MAX_PRACTICE_POSITIONS = 20;
+const MAX_PRACTICE_POSITIONS = 20;
 
-export interface SolvedPracticeEntry {
+interface SolvedPracticeEntry {
   solvedAt: string;
   foundMoveSan: string;
 }
@@ -75,12 +75,13 @@ export function loadSolvedPracticeMap(
 export function saveSolvedPracticeMap(
   map: SolvedPracticeMap,
   storageKey: string = PRACTICE_SOLVED_STORAGE_KEY,
-): void {
-  if (typeof window === 'undefined') return;
+): boolean {
+  if (typeof window === 'undefined') return true;
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(map));
+    return true;
   } catch {
-    // Ignore storage quota / private mode failures
+    return false;
   }
 }
 

@@ -1,0 +1,173 @@
+/* ---------- Shared buttons: physical keys ----------
+   One button system for the whole app, rendered by components/ui/Button
+   (older markup uses the same classes). Primary = the --ivory key,
+   secondary = plain key, link = text link. The bottom edge is a shadow,
+   so pressing never moves anything around the key. */
+
+.btn {
+  --btn-depth: var(--key-depth);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--key-edge);
+  border-radius: var(--radius-md);
+  background-color: var(--key);
+  color: var(--key-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 var(--btn-depth) 0 var(--key-edge);
+  transition:
+    background-color var(--dur-hover) ease,
+    color var(--dur-hover) ease,
+    transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key);
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--key-hover);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(var(--btn-depth));
+  box-shadow: 0 0 0 var(--key-edge);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn--sm {
+  --btn-depth: 3px;
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.btn--xs {
+  --btn-depth: 2px;
+  min-height: 24px;
+  padding: 3px 8px;
+  font-size: 12.5px;
+}
+
+/* Primary: the --ivory key. Older markup calls it btn--accent. */
+.btn--primary,
+.btn--accent {
+  background-color: var(--ivory);
+  border-color: var(--ivory-edge);
+  color: var(--ivory-ink);
+  box-shadow: 0 var(--btn-depth) 0 var(--ivory-edge);
+}
+
+.btn--primary:hover:not(:disabled),
+.btn--accent:hover:not(:disabled) {
+  background-color: var(--ivory-hover);
+  border-color: var(--ivory-edge);
+}
+
+/* A toggle that is on: the key stays pressed. */
+.btn--active,
+.btn--active:hover:not(:disabled) {
+  transform: translateY(var(--btn-depth));
+  box-shadow: 0 0 0 var(--key-edge);
+  background-color: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.btn--accent.btn--active {
+  background-color: var(--ivory);
+  border-color: var(--ivory-edge);
+  color: var(--ivory-ink);
+}
+
+.btn--ghost {
+  background-color: transparent;
+  border-color: var(--line);
+  color: var(--text-2);
+  box-shadow: none;
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background-color: var(--surface-2);
+  color: var(--text);
+}
+
+.btn--ghost:active:not(:disabled) {
+  transform: none;
+}
+
+.btn--danger {
+  color: var(--ink-red-text);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background-color: var(--key-hover);
+  color: var(--ink-red-text);
+}
+
+.btn--link {
+  min-height: 32px;
+  padding: 0 6px;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--text-2);
+  box-shadow: none;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+
+.btn--link:hover:not(:disabled) {
+  background-color: transparent;
+  color: var(--text);
+  text-decoration-color: var(--text-2);
+}
+
+.btn--link:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.btn--icon {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+
+.btn--icon.btn--sm {
+  width: 28px;
+  min-height: 28px;
+}
+
+.btn__kbd,
+.btn kbd {
+  padding: 2px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 600 10.5px/1 var(--font-sans);
+  opacity: 0.72;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: background-color 80ms linear, color 80ms linear;
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}

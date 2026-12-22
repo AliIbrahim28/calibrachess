@@ -8,7 +8,7 @@ interface BotComparisonProps {
 }
 
 function fmtAcc(val: number | null): string {
-  return val !== null ? `${Math.round(val)}%` : '—';
+  return val !== null ? `${Math.round(val)}%` : '–';
 }
 
 function SideComparisonCard({
@@ -65,7 +65,7 @@ function SideComparisonCard({
       <dl className="bot-compare-stats">
         <div className="bot-compare-stats__row">
           <dt>Avg CP loss</dt>
-          <dd>{side.avgCpLoss !== null ? `${side.avgCpLoss} cp` : '—'}</dd>
+          <dd>{side.avgCpLoss !== null ? `${side.avgCpLoss} cp` : '–'}</dd>
         </div>
 
         <div className="bot-compare-stats__row">
@@ -100,7 +100,7 @@ function SideComparisonCard({
                 {side.bestFind.san}
               </button>
             ) : (
-              '—'
+              '–'
             )}
           </dd>
         </div>

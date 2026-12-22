@@ -242,7 +242,6 @@ describe('Overlay ownership & arrow derivation (Bug 1 + Best Move Here)', () => 
       tryBetter: null,
       isLinePreviewActive: false,
     });
-    expect(out.hasWalkthroughBubble).toBe(true);
     expect(out.arrows).toMatchObject([
       { from: 'd8', to: 'h4', color: 'red', owner: 'walkthrough', style: 'threat' },
     ]);
@@ -255,7 +254,6 @@ describe('Overlay ownership & arrow derivation (Bug 1 + Best Move Here)', () => 
       tryBetter: null,
       isLinePreviewActive: false,
     });
-    expect(out.hasWalkthroughBubble).toBe(false);
     expect(out.arrows).toMatchObject([
       { from: 'g1', to: 'f3', color: 'blue', owner: 'bestMove', style: 'coach' },
     ]);
@@ -289,7 +287,6 @@ describe('Overlay ownership & arrow derivation (Bug 1 + Best Move Here)', () => 
       owner: 'bestMove',
       style: 'coach',
     });
-    expect(out.hasWalkthroughBubble).toBe(true);
   });
 
   it('deduplicates when walkthrough arrow and best-move arrow point to the exact same squares', () => {

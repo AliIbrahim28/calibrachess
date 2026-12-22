@@ -2,8 +2,10 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
+  type CSSProperties,
 } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import {
@@ -11,19 +13,25 @@ import {
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
 import type { MoveClass } from '../analysis/types';
+import { findCheckedKing, PIECE_NAMES } from '../chess/pieces';
 import type { LessonArrow, LessonStep } from '../coach/lessons';
-import { PIECE_NAMES } from '../coach/patterns';
 import { loadCoachSettings } from '../coach/types';
 import type { LinePreviewState } from '../coach/useCoach';
 import { Board } from '../components/Board';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Icon } from '../components/Icons';
 import { PromotionDialog } from '../components/PromotionDialog';
-import { PuzzleHints } from '../components/PuzzleHints';
 import { PuzzleResultCard } from '../components/PuzzleResultCard';
 import { PuzzleSettingsSection } from '../components/PuzzleSettingsSection';
-import { RushTimer } from '../components/RushTimer';
-import { SidePanel, type SideTabDefinition } from '../components/SidePanel';
+import { GameMenu, MoreDots, type GameMenuItem } from '../components/play/GameMenu';
+import { PlayerStrip } from '../components/play/PlayerStrip';
+import { PlayTopBar } from '../components/play/PlayTopBar';
+import { SoundButton } from '../components/play/SoundButton';
+import { PuzzleActionBar } from '../components/puzzle/PuzzleActionBar';
+import { PuzzleFeed } from '../components/puzzle/PuzzleFeed';
+import { PuzzlePanel, type PuzzlePanelView } from '../components/puzzle/PuzzlePanel';
+import { formatRushClock, puzzleStatusTitle } from '../components/puzzle/puzzlePanelModel';
+import { puzzleFeedReducer, startPuzzleFeed } from '../components/puzzle/puzzleFeedModel';
 import { Engine } from '../engine/Engine';
 import {
   toWhitePerspective,
@@ -37,8 +45,9 @@ import type {
   PendingPromotion,
   PromotionPiece,
 } from '../game/types';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import { otherSchemeLabel, type UiTheme } from '../hooks/appearanceModel';
 import { useSoundSettings } from '../hooks/useSoundSettings';
+import { useStillBoardSize } from '../hooks/useStillBoardSize';
 import {
   checkPuzzleMove,
   doesPuzzleSolutionEndInMate,
@@ -89,7 +98,6 @@ import { useVoiceChannels } from '../voice/voiceStore';
 interface PuzzleScreenProps {
   config: PuzzleSessionConfig;
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onToggleTheme: () => void;
   onOpenShortcuts: () => void;
   onGoHome: () => void;
@@ -134,24 +142,6 @@ interface AnalyzeBestMoveInfo {
   pieceColor: Color;
 }
 
-const SOUND_MUTED_KEY = 'chess-coach-sound-muted-v1';
-
-function loadMasterSoundMuted(): boolean {
-  try {
-    return window.localStorage.getItem(SOUND_MUTED_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
-
-function saveMasterSoundMuted(muted: boolean): void {
-  try {
-    window.localStorage.setItem(SOUND_MUTED_KEY, String(muted));
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 function formatEvalScore(evaluation: {
   cp: number | null;
   mate: number | null;
@@ -162,21 +152,6 @@ function formatEvalScore(evaluation: {
   }
   const pawns = (evaluation.cp ?? 0) / 100;
   return `${pawns >= 0 ? '+' : ''}${pawns.toFixed(1)}`;
-}
-
-function getCheckedKingSquare(chess: Chess): Square | null {
-  if (!chess.inCheck()) return null;
-  const turn = chess.turn();
-  const board = chess.board();
-  for (let r = 0; r < 8; r += 1) {
-    for (let c = 0; c < 8; c += 1) {
-      const piece = board[r][c];
-      if (piece && piece.type === 'k' && piece.color === turn) {
-        return piece.square;
-      }
-    }
-  }
-  return null;
 }
 
 function getLegalTargetsForSquare(chess: Chess, square: Square): LegalTarget[] {
@@ -237,10 +212,8 @@ export default function PuzzleScreen({
   onStartNewConfig,
   onEditPosition,
 }: PuzzleScreenProps) {
-  const { soundSettings } = useSoundSettings();
-  const [soundMuted, setSoundMuted] = useState<boolean>(() =>
-    loadMasterSoundMuted(),
-  );
+  const { soundSettings, updateSoundSettings } = useSoundSettings();
+  const soundMuted = soundSettings.muted;
   const { puzzleVoiceEnabled, togglePuzzleVoice } = useVoiceChannels();
   const [puzzleSettings, setPuzzleSettings] = useState<PuzzleSettings>(() =>
     loadPuzzleSettings(),
@@ -284,10 +257,11 @@ export default function PuzzleScreen({
   const [hintFromSquare, setHintFromSquare] = useState<Square | null>(null);
   const [hintArrow, setHintArrow] = useState<LessonArrow | null>(null);
   const [themesRevealed, setThemesRevealed] = useState(false);
-  const [feedbackBanner, setFeedbackBanner] = useState<{
-    tone: 'neutral' | 'good' | 'wrong' | 'info';
-    text: string;
-  }>({ tone: 'neutral', text: 'Watch the opponent’s move…' });
+  const [feed, dispatchFeed] = useReducer(
+    puzzleFeedReducer,
+    'Watch the opponent’s move…',
+    startPuzzleFeed,
+  );
 
   // Post-puzzle explanation, line preview, board animation & analyze mode
   const [finishedSummary, setFinishedSummary] =
@@ -320,17 +294,14 @@ export default function PuzzleScreen({
   const [mistakesCursor, setMistakesCursor] = useState(0);
 
   // UI tabs & leave confirmation
-  const [activeSideTab, setActiveSideTab] = useState<string>('coach');
-  const [mobilePane, setMobilePane] = useState<'board' | 'coach' | 'settings'>(
-    'board',
-  );
+  const [panelView, setPanelView] = useState<PuzzlePanelView>('coach');
   const [leaveConfirmTarget, setLeaveConfirmTarget] = useState<
     'home' | 'puzzles' | null
   >(null);
 
   // Refs for timers, lazy engine, abort controllers, and session-seen IDs
-  const boardStageRef = useRef<HTMLDivElement | null>(null);
-  const [boardSizePx, setBoardSizePx] = useState<number>(480);
+  const workspaceRef = useRef<HTMLElement | null>(null);
+  const boardSizePx = useStillBoardSize(workspaceRef, false);
   const timersRef = useRef<number[]>([]);
   const engineRef = useRef<Engine | null>(null);
   const engineReadyRef = useRef<Promise<Engine | null> | null>(null);
@@ -424,44 +395,6 @@ export default function PuzzleScreen({
     [getLazyEngine],
   );
 
-  // Keep board square and fitting inside 100dvh without page scroll
-  useEffect(() => {
-    const stage = boardStageRef.current;
-    if (!stage) return;
-
-    const computeSize = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const availW = Math.max(200, stage.clientWidth);
-
-      if (vw < 600) {
-        const maxBoardH = Math.max(220, Math.floor(vh * 0.44));
-        setBoardSizePx(Math.floor(Math.min(availW, maxBoardH)));
-      } else if (vw < 900) {
-        const maxBoardH = Math.max(240, Math.floor(vh * 0.48));
-        setBoardSizePx(Math.floor(Math.min(availW, maxBoardH)));
-      } else {
-        const availH = Math.max(240, stage.clientHeight);
-        setBoardSizePx(Math.floor(Math.min(availW, availH)));
-      }
-    };
-
-    computeSize();
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', computeSize);
-      return () => window.removeEventListener('resize', computeSize);
-    }
-
-    const observer = new ResizeObserver(computeSize);
-    observer.observe(stage);
-    window.addEventListener('resize', computeSize);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', computeSize);
-    };
-  }, []);
-
   // Cleanup engine, speech, abort controllers, and timers on unmount
   useEffect(() => {
     return () => {
@@ -477,12 +410,8 @@ export default function PuzzleScreen({
   }, [clearAllTimers]);
 
   const handleToggleMasterSound = useCallback(() => {
-    setSoundMuted((prev) => {
-      const next = !prev;
-      saveMasterSoundMuted(next);
-      return next;
-    });
-  }, []);
+    updateSoundSettings({ muted: !soundMuted });
+  }, [soundMuted, updateSoundSettings]);
 
   const handleUpdatePuzzleSettings = useCallback(
     (patch: Partial<PuzzleSettings>) => {
@@ -577,10 +506,7 @@ export default function PuzzleScreen({
       setSolverColor(nextSolver);
       setBoardOrientation(nextSolver === 'w' ? 'white' : 'black');
       setPhase('setup-move');
-      setFeedbackBanner({
-        tone: 'neutral',
-        text: 'Watch the opponent’s move…',
-      });
+      dispatchFeed({ type: 'reset', text: 'Watch the opponent’s move…' });
 
       // Wait ~500 ms then animate the opponent's setup move
       scheduleTimer(() => {
@@ -603,7 +529,8 @@ export default function PuzzleScreen({
         }
         puzzleStartMsRef.current = Date.now();
         setPhase('solving');
-        setFeedbackBanner({
+        dispatchFeed({
+          type: 'banner',
           tone: 'neutral',
           text: `${nextSolver === 'w' ? 'White' : 'Black'} to move. Find the best tactic.`,
         });
@@ -936,11 +863,8 @@ export default function PuzzleScreen({
           ? 'Solved cleanly! Well found.'
           : outcome === 'solved-help'
             ? 'Solved with help.'
-            : 'Solution shown. Review the key idea on the right.');
-      setFeedbackBanner({
-        tone: outcome === 'failed' ? 'wrong' : 'good',
-        text: bannerText,
-      });
+            : 'Solution shown. Read the key idea to see what you missed.');
+      dispatchFeed({ type: 'finish', failed: outcome === 'failed', text: bannerText });
 
       // Build deterministic "What to learn" explanation immediately (0ms)
       const baseExplanation = buildPuzzleLearningExplanation({
@@ -1127,7 +1051,8 @@ export default function PuzzleScreen({
 
       if (needsEngine) {
         setPhase('checking');
-        setFeedbackBanner({
+        dispatchFeed({
+          type: 'banner',
           tone: 'info',
           text: 'Checking alternative move…',
         });
@@ -1180,7 +1105,8 @@ export default function PuzzleScreen({
         }, RANK_SOUND_DELAY_MS);
 
         setPhase('opponent-reply');
-        setFeedbackBanner({
+        dispatchFeed({
+          type: 'banner',
           tone: 'good',
           text: `Good move (${result.playedSan}). Keep going!`,
         });
@@ -1215,7 +1141,8 @@ export default function PuzzleScreen({
               setBadgeClass(null);
               setPlyIndex(nextOpponentIdx + 1);
               setPhase('solving');
-              setFeedbackBanner({
+              dispatchFeed({
+                type: 'banner',
                 tone: 'neutral',
                 text: `Opponent replied ${mv.san}. Find the next move.`,
               });
@@ -1260,7 +1187,8 @@ export default function PuzzleScreen({
         setAltBranchActive(true);
         setAltPliesRemaining(remainingPlies);
         setPhase('opponent-reply');
-        setFeedbackBanner({
+        dispatchFeed({
+          type: 'banner',
           tone: 'good',
           text: result.note,
         });
@@ -1285,7 +1213,8 @@ export default function PuzzleScreen({
               setBadgeSquare(null);
               setBadgeClass(null);
               setPhase('solving');
-              setFeedbackBanner({
+              dispatchFeed({
+                type: 'banner',
                 tone: 'info',
                 text: `${result.note} Continue the winning attack.`,
               });
@@ -1357,7 +1286,8 @@ export default function PuzzleScreen({
       }
 
       setPhase('solving');
-      setFeedbackBanner({
+      dispatchFeed({
+        type: 'banner',
         tone: 'wrong',
         text: 'That is not the best move. Try again.',
       });
@@ -1527,6 +1457,11 @@ export default function PuzzleScreen({
     const pieceName = piece ? PIECE_NAMES[piece.type] : 'piece';
     const nextLevel = (hintLevel + 1) as 1 | 2 | 3;
 
+    const sayHint = (text: string) => {
+      setHintText(text);
+      dispatchFeed({ type: 'hint', level: nextLevel, text });
+    };
+
     setSetupArrow(null);
     setHintLevel(nextLevel);
     setHintsUsed((h) => h + 1);
@@ -1534,7 +1469,7 @@ export default function PuzzleScreen({
     if (nextLevel === 1) {
       setHintFromSquare(from);
       setHintArrow(null);
-      setHintText(`Look closely at your ${pieceName} on ${from}.`);
+      sayHint(`Look closely at your ${pieceName} on ${from}.`);
     } else if (nextLevel === 2) {
       setHintFromSquare(from);
       setHintArrow({
@@ -1546,7 +1481,7 @@ export default function PuzzleScreen({
         label: `Coach suggests ${uciToSanInFen(fen, targetUci)}`,
         ariaLabel: `Coach suggestion from ${from} to ${to}`,
       });
-      setHintText(
+      sayHint(
         `Move your ${pieceName} from ${from} to ${to} (${uciToSanInFen(fen, targetUci)}).`,
       );
     } else {
@@ -1562,7 +1497,7 @@ export default function PuzzleScreen({
         ghostPiece: buildGhostForUci(fen, targetUci),
         ariaLabel: `Coach suggestion ${uciToSanInFen(fen, targetUci)}`,
       });
-      setHintText(
+      sayHint(
         themesRevealed
           ? `${primary.name}: ${primary.hintIdea}`
           : primary.hintIdea,
@@ -2114,7 +2049,7 @@ export default function PuzzleScreen({
   ]);
 
   const checkedKingSquare = useMemo(
-    () => getCheckedKingSquare(activeChess),
+    () => findCheckedKing(activeChess),
     [activeChess],
   );
 
@@ -2144,15 +2079,8 @@ export default function PuzzleScreen({
     streakRunCount,
   ]);
 
-  const sideTabs = useMemo<SideTabDefinition[]>(
-    () => [
-      {
-        id: 'coach',
-        label: 'Coach',
-        icon: 'coach',
-        render: () => (
+  const renderCoachPane = () => (
           <div className="puzzle-coach-panel">
-            {/* Voice status pill when muted */}
             {!puzzleVoiceEnabled && (
               <div className="voice-off-chip" role="status">
                 <Icon name="volumeOff" size={12} />
@@ -2160,32 +2088,11 @@ export default function PuzzleScreen({
               </div>
             )}
 
-            {/* Puzzle metadata card */}
             {currentPuzzle && (
-              <div className="puzzle-meta-card">
-                <div className="puzzle-meta-card__row">
-                  <span className="puzzle-meta-card__turn">
-                    <span
-                      className={`turn-dot turn-dot--${solverColor}`}
-                      aria-hidden="true"
-                    />
-                    <strong id="puzzle-to-move-label">
-                      {solverColor === 'w' ? 'White to move' : 'Black to move'}
-                    </strong>
-                  </span>
-                  <span className="puzzle-meta-card__rating">
-                    {getPuzzleLevelLabel(currentPuzzle.level)} ·{' '}
-                    {currentPuzzle.rating}
-                  </span>
-                </div>
-
-                {/* Theme chips: hidden while solving by default */}
+              <div className="puzzle-meta-card puzzle-meta-card--slim">
                 <div className="puzzle-meta-card__themes">
                   {themesRevealed || phase === 'finished' ? (
-                    <div
-                      id="puzzle-revealed-themes"
-                      className="puzzle-theme-tags"
-                    >
+                    <div id="puzzle-revealed-themes" className="puzzle-theme-tags">
                       {currentPuzzle.themes.slice(0, 4).map((tag) => (
                         <span key={tag} className="puzzle-theme-tag">
                           {getThemeInfo(tag).name}
@@ -2204,7 +2111,6 @@ export default function PuzzleScreen({
                     </button>
                   )}
                 </div>
-
                 {reshuffleNotice && (
                   <p className="puzzle-reshuffle-note" role="status">
                     {reshuffleNotice}
@@ -2213,35 +2119,7 @@ export default function PuzzleScreen({
               </div>
             )}
 
-            {/* Fixed-height feedback banner (prevents layout shift!) */}
-            <div
-              id="puzzle-feedback-banner"
-              className={`puzzle-feedback-banner puzzle-feedback-banner--${feedbackBanner.tone}`}
-              role="status"
-              aria-live="polite"
-            >
-              <Icon
-                name={
-                  feedbackBanner.tone === 'good'
-                    ? 'check'
-                    : feedbackBanner.tone === 'wrong'
-                      ? 'alert'
-                      : 'target'
-                }
-                size={14}
-              />
-              <span>{feedbackBanner.text}</span>
-            </div>
-
-            {/* Rush Timer (visible during Timed Rush) */}
-            {config.mode === 'rush' && !config.special && (
-              <RushTimer
-                remainingSec={rushRemainingSec}
-                isPaused={rushPaused}
-                score={rushScore}
-                lastPenaltyNonce={rushPenaltyNonce}
-              />
-            )}
+            <PuzzleFeed rows={feed.rows} />
 
             {/* Analyze toolbar when Analyze mode is active */}
             {isAnalyzing && (
@@ -2300,18 +2178,6 @@ export default function PuzzleScreen({
               </div>
             )}
 
-            {/* Progressive Hints slot while solving */}
-            {phase !== 'finished' && phase !== 'run-ended' && (
-              <PuzzleHints
-                hintLevel={hintLevel}
-                hintText={hintText}
-                wrongAttempts={wrongAttempts}
-                isFinished={false}
-                isSolutionPlaying={isPlayingLineOnBoard}
-                onRequestHint={() => void handleRequestHint()}
-              />
-            )}
-
             {/* Finished puzzle result card & "What to learn" */}
             {phase === 'finished' && finishedSummary && (
               <PuzzleResultCard
@@ -2356,7 +2222,6 @@ export default function PuzzleScreen({
                 onSpeakExplanation={() => {
                   if (explanation) speakPuzzleText(explanation.spokenSummary);
                 }}
-                onNextPuzzle={handleNextPuzzle}
                 onRetryPuzzle={handleRetryPuzzle}
                 onAnalyzePosition={handleToggleAnalyze}
                 onEditPosition={
@@ -2500,387 +2365,191 @@ export default function PuzzleScreen({
               </div>
             )}
           </div>
-        ),
-      },
-      {
-        id: 'settings',
-        label: 'Settings',
-        icon: 'settings',
-        render: () => (
-          <div className="settings-panel">
-            <PuzzleSettingsSection
-              idPrefix="puzzle-side-settings"
-              settings={puzzleSettings}
-              onUpdateSettings={handleUpdatePuzzleSettings}
-              showVoiceToggle
-              onAfterResetProgress={() => {
-                const fresh = loadPuzzleProgress();
-                progressRef.current = fresh;
-                setProgress(fresh);
-              }}
-            />
-          </div>
-        ),
-      },
-    ],
-    [
-      analyzeBestInfo,
-      analyzeBestLoading,
-      coachSettings.movesAhead,
-      config,
-      currentPuzzle,
-      explanation,
-      feedbackBanner.text,
-      feedbackBanner.tone,
-      fen,
-      finishedSummary,
-      handleAnalyzeBestMove,
-      handleExitLinePreview,
-      handleNextPuzzle,
-      handleRequestHint,
-      handleRetryPuzzle,
-      handleStartLinePreview,
-      handleToggleAnalyze,
-      handleUpdatePuzzleSettings,
-      hintLevel,
-      hintText,
-      isAnalyzing,
-      isPlayingLineOnBoard,
-      linePreview,
-      loadError,
-      onBackToPuzzleHome,
-      onEditPosition,
-      onStartNewConfig,
-      phase,
-      playSolutionOnBoard,
-      progress.bestRush,
-      progress.bestStreak,
-      progress.rating,
-      puzzleSettings,
-      puzzleVoiceEnabled,
-      reshuffleNotice,
-      rushPaused,
-      rushPenaltyNonce,
-      rushRemainingSec,
-      rushScore,
-      sessionAttemptedCount,
-      sessionRatingDelta,
-      sessionSolvedCount,
-      solverColor,
-      speakPuzzleText,
-      streakRunCount,
-      themesRevealed,
-      wrongAttempts,
-    ],
   );
 
+  const renderSettingsPane = () => (
+    <div className="settings-panel">
+      <PuzzleSettingsSection
+        idPrefix="puzzle-side-settings"
+        settings={puzzleSettings}
+        onUpdateSettings={handleUpdatePuzzleSettings}
+        showVoiceToggle
+        onAfterResetProgress={() => {
+          const fresh = loadPuzzleProgress();
+          progressRef.current = fresh;
+          setProgress(fresh);
+        }}
+      />
+    </div>
+  );
+
+  const isRush = config.mode === 'rush' && !config.special;
+  const isStreak = config.mode === 'streak' && !config.special;
+  const panelLcd = isRush
+    ? {
+        value: formatRushClock(rushRemainingSec),
+        label: `Time left ${formatRushClock(rushRemainingSec)}${rushPaused ? ', paused' : ''}`,
+        warn: rushRemainingSec <= 20,
+      }
+    : isStreak
+      ? { value: String(streakRunCount), label: `Streak ${streakRunCount}` }
+      : null;
+  const statusTitle = puzzleStatusTitle(phase, solverColor, finishedSummary?.outcome ?? null);
+  const levelLine = currentPuzzle
+    ? `${getPuzzleLevelLabel(currentPuzzle.level)} · ${currentPuzzle.rating}`
+    : 'Puzzle';
+  const panelSubtitle = isRush
+    ? `${levelLine} · ${rushScore} solved`
+    : `${levelLine} · Your rating ${progress.rating}`;
+  const canHint = phase === 'solving' && hintLevel < 3;
+  const canSolution = phase === 'solving';
+  const canSkip = phase === 'solving' || phase === 'setup-move';
+  const isOver = phase === 'finished';
+  const solverToMove = phase === 'solving' || phase === 'checking';
+  const opponentToMove = phase === 'setup-move' || phase === 'opponent-reply';
+  const solverSide: Color = solverColor;
+  const opponentSide: Color = solverColor === 'w' ? 'b' : 'w';
+  const youOnTop = (boardOrientation === 'white') !== (solverSide === 'w');
+  const youStrip = {
+    side: solverSide,
+    name: 'You',
+    detail: `${solverSide === 'w' ? 'White' : 'Black'} · rating ${progress.rating}`,
+    avatarLabel: 'Y',
+    capturedPieces: [] as PieceSymbol[],
+    materialAdvantage: 0,
+    plunger: (solverToMove ? 'on' : 'off') as 'on' | 'off',
+    plungerLabel: solverToMove ? 'Your move' : 'Waiting',
+  };
+  const puzzleStrip = {
+    side: opponentSide,
+    name: 'Puzzle',
+    detail: currentPuzzle ? `#${currentPuzzle.id} · ${levelLine}` : 'Loading',
+    avatarLabel: 'P',
+    capturedPieces: [] as PieceSymbol[],
+    materialAdvantage: 0,
+    plunger: (opponentToMove ? 'thinking' : 'off') as 'thinking' | 'off',
+    plungerLabel: opponentToMove ? 'Playing a move' : 'Waiting',
+  };
+
+  const menuItems: GameMenuItem[] = [
+    { kind: 'action', id: 'retry', label: 'Retry puzzle', kbd: 'R', disabled: !currentPuzzle || phase === 'loading', onSelect: handleRetryPuzzle },
+    { kind: 'action', id: 'flip', label: 'Flip board', onSelect: () => setBoardOrientation((o) => (o === 'white' ? 'black' : 'white')) },
+    { kind: 'action', id: 'analyze', label: isAnalyzing ? 'Exit analyze' : 'Analyze position', disabled: !isOver, onSelect: handleToggleAnalyze },
+    { kind: 'action', id: 'theme-tags', label: 'Show theme', disabled: themesRevealed || isOver || !currentPuzzle, onSelect: () => setThemesRevealed(true) },
+    { kind: 'divider', id: 'd1' },
+    { kind: 'toggle', id: 'voice', label: 'Coach voice', checked: puzzleVoiceEnabled, onToggle: togglePuzzleVoice },
+    { kind: 'toggle', id: 'sound', label: 'Sounds', checked: !soundMuted, onToggle: handleToggleMasterSound },
+    { kind: 'action', id: 'day-hall', label: otherSchemeLabel(theme), onSelect: onToggleTheme },
+    { kind: 'action', id: 'shortcuts', label: 'Keyboard shortcuts', kbd: '?', onSelect: onOpenShortcuts },
+    { kind: 'divider', id: 'd2' },
+    { kind: 'action', id: 'setup', label: 'Back to puzzle setup', onSelect: () => requestLeave('puzzles') },
+  ];
+  const soundButton = <SoundButton muted={soundMuted} onToggle={handleToggleMasterSound} />;
+
   return (
-    <div className="app-shell app-shell--puzzles">
-      {/* Puzzle Screen Header */}
-      <header className="app-header">
-        <div className="app-header__left">
-          <button
-            id="header-home-btn"
-            type="button"
-            className="header-btn header-btn--home"
-            onClick={() => requestLeave('home')}
-            title="Home"
-          >
-            <Icon name="home" size={14} />
-            <span className="header-btn__label">Home</span>
-          </button>
+    <div
+      className="app-shell play-shell play-shell--framed puzzle-shell"
+      style={{ '--board-px': `${boardSizePx}px` } as CSSProperties}
+    >
+      <PlayTopBar
+        title={modeHeaderLabel}
+        subtitle={`${statusTitle} · ${levelLine}`}
+        evalLabel={panelLcd ? panelLcd.value : null}
+        onBack={() => requestLeave('home')}
+        tools={
+          <>
+            {soundButton}
+            <GameMenu items={menuItems} placement="sheet" triggerLabel="Puzzle menu" triggerContent={<MoreDots />} />
+          </>
+        }
+      />
 
-          <button
-            id="header-puzzles-back-btn"
-            type="button"
-            className="header-btn header-btn--active"
-            onClick={() => requestLeave('puzzles')}
-            title="Puzzle setup and stats"
-          >
-            <Icon name="target" size={14} />
-            <span className="header-btn__label">Puzzles</span>
-          </button>
-
-          <div className="status-chip" role="status" aria-live="polite">
-            <span className="status-chip__text">{modeHeaderLabel}</span>
+      <main ref={workspaceRef} className="workspace workspace--play workspace--puzzles">
+        <section className="board-column board-column--still" aria-label="Puzzle board">
+          <div className="board-rail">
+            <PlayerStrip {...(youOnTop ? youStrip : puzzleStrip)} />
           </div>
-
-          <span id="puzzle-header-rating" className="header-meta-pill">
-            Rating {progress.rating}
-          </span>
-        </div>
-
-        <div className="app-header__right">
-          <button
-            id="puzzle-voice-btn"
-            type="button"
-            className={`header-icon-btn ${
-              !puzzleVoiceEnabled ? 'header-icon-btn--muted' : ''
-            }`}
-            aria-pressed={!puzzleVoiceEnabled}
-            aria-label={
-              puzzleVoiceEnabled
-                ? 'Mute coach voice (Puzzles)'
-                : 'Unmute coach voice (Puzzles)'
-            }
-            title={
-              puzzleVoiceEnabled
-                ? 'Mute puzzle voice (M)'
-                : 'Unmute puzzle voice (M)'
-            }
-            onClick={togglePuzzleVoice}
-          >
-            <Icon
-              name={puzzleVoiceEnabled ? 'volumeOn' : 'volumeOff'}
-              size={15}
-            />
-          </button>
-
-          <button
-            id="puzzle-sound-btn"
-            type="button"
-            className={`header-icon-btn ${
-              soundMuted ? 'header-icon-btn--muted' : ''
-            }`}
-            aria-pressed={soundMuted}
-            aria-label={
-              soundMuted ? 'Unmute sound effects' : 'Mute sound effects'
-            }
-            title={soundMuted ? 'Sound effects OFF' : 'Sound effects ON'}
-            onClick={handleToggleMasterSound}
-          >
-            <Icon name={soundMuted ? 'micOff' : 'zap'} size={15} />
-          </button>
-
-          <button
-            id="header-shortcuts-btn"
-            type="button"
-            className="header-icon-btn"
-            aria-label="Keyboard shortcuts"
-            title="Keyboard shortcuts (?)"
-            onClick={onOpenShortcuts}
-          >
-            <Icon name="help" size={15} />
-          </button>
-
-          <button
-            type="button"
-            className="header-icon-btn"
-            aria-label={
-              theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-            }
-            title={
-              theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-            }
-            onClick={onToggleTheme}
-          >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
-          </button>
-        </div>
-      </header>
-
-      {/* Main 2-column Desktop Workspace (Board left, Coach/Settings right) */}
-      <main className="workspace workspace--puzzles">
-        <section
-          className={`board-column ${
-            mobilePane === 'board' ? 'mobile-pane--active' : ''
-          }`}
-          aria-label="Puzzle board"
-        >
-          <div ref={boardStageRef} className="board-stage board-stage--no-eval">
-            <Board
-              fen={activeBoardFen}
-              boardOrientation={boardOrientation}
-              boardSizePx={boardSizePx}
-              isInteractive={boardInteractive}
-              lastMove={lastMove}
-              checkedKingSquare={checkedKingSquare}
-              selectedSquare={selectedSquare}
-              legalTargets={legalTargets}
-              badgeSquare={badgeSquare}
-              badgeClass={badgeClass}
-              arrows={[]}
-              hintFromSquare={hintFromSquare}
-              lessonStep={activeLessonStep}
-              lessonStepIndex={0}
-              lessonTotalSteps={1}
-              isLessonSpeaking={false}
-              showLessonBubble={
-                coachSettings.showBoardBubble &&
-                Boolean(activeLessonStep?.text)
-              }
-              showBadgeWithOverlay
-              isCoachPreviewActive={
-                Boolean(linePreview) || isPlayingLineOnBoard
-              }
-              onExitCoachPreview={() => {
-                setLinePreview(null);
-                clearAllTimers();
-                setSolutionPlaybackStep(null);
-                setIsPlayingLineOnBoard(false);
-              }}
-              canDragPiece={canDragPiece}
-              onPieceDrop={handlePieceDrop}
-              onPieceDragStart={handlePieceDragStart}
-              onSquareClick={handleSquareClick}
-            />
+          <div className="board-stage">
+            <div className="board-row">
+              <Board
+                fen={activeBoardFen}
+                boardOrientation={boardOrientation}
+                boardSizePx={boardSizePx}
+                isInteractive={boardInteractive}
+                lastMove={lastMove}
+                checkedKingSquare={checkedKingSquare}
+                selectedSquare={selectedSquare}
+                legalTargets={legalTargets}
+                badgeSquare={badgeSquare}
+                badgeClass={badgeClass}
+                arrows={[]}
+                hintFromSquare={hintFromSquare}
+                lessonStep={activeLessonStep}
+                showBadgeWithOverlay
+                isCoachPreviewActive={Boolean(linePreview) || isPlayingLineOnBoard}
+                onExitCoachPreview={() => {
+                  setLinePreview(null);
+                  clearAllTimers();
+                  setSolutionPlaybackStep(null);
+                  setIsPlayingLineOnBoard(false);
+                }}
+                canDragPiece={canDragPiece}
+                onPieceDrop={handlePieceDrop}
+                onPieceDragStart={handlePieceDragStart}
+                onSquareClick={handleSquareClick}
+              />
+            </div>
           </div>
-
-          {/* Controls row under the board */}
-          <div
-            className="board-controls puzzle-board-controls"
-            role="toolbar"
-            aria-label="Puzzle controls"
-          >
-            <button
-              id="puzzle-hint-btn"
-              type="button"
-              className="ctrl-btn"
-              disabled={phase !== 'solving' || hintLevel >= 3}
-              title="Progressive hint (H)"
-              onClick={() => void handleRequestHint()}
-            >
-              <Icon name="lightbulb" size={14} />
-              <span>Hint{hintLevel > 0 ? ` (${hintLevel}/3)` : ''}</span>
-            </button>
-
-            <button
-              id="puzzle-solution-btn"
-              type="button"
-              className="ctrl-btn"
-              disabled={phase !== 'solving'}
-              title="Show solution (S)"
-              onClick={handleShowSolution}
-            >
-              <Icon name="eye" size={14} />
-              <span>Solution</span>
-            </button>
-
-            <button
-              id="puzzle-skip-btn"
-              type="button"
-              className="ctrl-btn"
-              disabled={phase !== 'solving' && phase !== 'setup-move'}
-              title="Skip puzzle (no rating change)"
-              onClick={handleSkipPuzzle}
-            >
-              <Icon name="skipForward" size={14} />
-              <span>Skip</span>
-            </button>
-
-            <button
-              id="puzzle-next-btn"
-              type="button"
-              className={`ctrl-btn ${
-                phase === 'finished' ? 'ctrl-btn--accent' : ''
-              }`}
-              disabled={phase !== 'finished'}
-              title="Next puzzle (N or Space)"
-              onClick={handleNextPuzzle}
-            >
-              <Icon name="chevronRight" size={14} />
-              <span>Next</span>
-            </button>
-
-            <button
-              id="puzzle-retry-btn"
-              type="button"
-              className="ctrl-btn"
-              disabled={!currentPuzzle || phase === 'loading'}
-              title="Retry this puzzle (R)"
-              onClick={handleRetryPuzzle}
-            >
-              <Icon name="replay" size={14} />
-              <span>Retry</span>
-            </button>
-
-            <button
-              id="puzzle-flip-btn"
-              type="button"
-              className="ctrl-btn"
-              title="Flip board"
-              onClick={() =>
-                setBoardOrientation((o) => (o === 'white' ? 'black' : 'white'))
-              }
-            >
-              <Icon name="flip" size={14} />
-              <span>Flip</span>
-            </button>
-
-            <button
-              id="puzzle-analyze-btn"
-              type="button"
-              className={`ctrl-btn ${isAnalyzing ? 'ctrl-btn--active' : ''}`}
-              disabled={phase !== 'finished'}
-              title="Explore this position with Stockfish"
-              onClick={handleToggleAnalyze}
-            >
-              <Icon name="compass" size={14} />
-              <span>Analyze</span>
-            </button>
+          <div className="board-rail">
+            <PlayerStrip {...(youOnTop ? puzzleStrip : youStrip)} />
           </div>
         </section>
 
-        <aside
-          className={`side-column side-column--single ${
-            mobilePane !== 'board' ? 'mobile-pane--active' : ''
-          }`}
-          aria-label="Puzzle coach and settings"
-        >
-          <SidePanel
-            tabs={sideTabs}
-            activeTabId={activeSideTab}
-            onSelectTab={(id) => {
-              setActiveSideTab(id);
-              if (id === 'settings') setMobilePane('settings');
-              else setMobilePane('coach');
-            }}
+        <aside className="side-column side-column--panel">
+          <PuzzlePanel
+            kicker={modeHeaderLabel}
+            title={statusTitle}
+            subtitle={panelSubtitle}
+            lcd={panelLcd}
+            penaltyNonce={isRush ? rushPenaltyNonce : 0}
+            tools={soundButton}
+            view={panelView}
+            onViewChange={setPanelView}
+            panes={{ coach: renderCoachPane, settings: renderSettingsPane }}
+            hint={{ enabled: canHint, level: hintLevel, onClick: () => void handleRequestHint() }}
+            solution={{ enabled: canSolution, onClick: handleShowSolution }}
+            skip={{ enabled: canSkip, onClick: handleSkipPuzzle }}
+            next={{ enabled: isOver, primary: isOver, onClick: handleNextPuzzle }}
+            menuItems={menuItems}
           />
         </aside>
       </main>
 
-      {/* Mobile bottom tab bar (< 600px) */}
-      <nav
-        className="mobile-bottom-nav mobile-bottom-nav--three"
-        aria-label="Mobile puzzle navigation"
-      >
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobilePane === 'board' ? 'mobile-nav-btn--active' : ''
-          }`}
-          onClick={() => setMobilePane('board')}
-        >
-          <Icon name="target" size={16} />
-          <span>Board</span>
-        </button>
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobilePane === 'coach' ? 'mobile-nav-btn--active' : ''
-          }`}
-          onClick={() => {
-            setActiveSideTab('coach');
-            setMobilePane('coach');
-          }}
-        >
-          <Icon name="coach" size={16} />
-          <span>Coach</span>
-        </button>
-        <button
-          type="button"
-          className={`mobile-nav-btn ${
-            mobilePane === 'settings' ? 'mobile-nav-btn--active' : ''
-          }`}
-          onClick={() => {
-            setActiveSideTab('settings');
-            setMobilePane('settings');
-          }}
-        >
-          <Icon name="settings" size={16} />
-          <span>Settings</span>
-        </button>
-      </nav>
+      <PuzzleActionBar
+        hint={{ enabled: canHint, level: hintLevel, onClick: () => void handleRequestHint() }}
+        solution={{ enabled: canSolution, onClick: handleShowSolution }}
+        advance={
+          isOver
+            ? { mode: 'next', enabled: true, onClick: handleNextPuzzle }
+            : { mode: 'skip', enabled: canSkip, onClick: handleSkipPuzzle }
+        }
+        more={
+          <GameMenu
+            items={menuItems}
+            placement="sheet"
+            triggerLabel="More"
+            triggerClassName="pbar__btn"
+            triggerContent={
+              <>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+                <span>More</span>
+              </>
+            }
+          />
+        }
+      />
 
       {/* Promotion dialog */}
       <PromotionDialog

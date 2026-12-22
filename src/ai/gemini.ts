@@ -10,7 +10,7 @@ const REQUEST_TIMEOUT_MS = 8000;
 const COOLDOWN_MS = 60_000;
 const MAX_CONCURRENT = 2;
 
-export type GeminiKeySource = 'custom' | 'env' | 'none';
+type GeminiKeySource = 'custom' | 'env' | 'none';
 
 export type GeminiErrorKind =
   | 'disabled'
@@ -81,7 +81,7 @@ function readEnvString(key: 'VITE_GEMINI_API_KEY' | 'VITE_GEMINI_MODEL'): string
   }
 }
 
-export function loadStoredGeminiConfig(): StoredGeminiConfig {
+function loadStoredGeminiConfig(): StoredGeminiConfig {
   if (typeof window === 'undefined') return {};
   try {
     const raw = window.localStorage.getItem(GEMINI_CONFIG_STORAGE_KEY);
@@ -109,7 +109,7 @@ function saveStoredGeminiConfig(stored: StoredGeminiConfig): void {
   }
 }
 
-export function resolveGeminiConfig(
+function resolveGeminiConfig(
   stored: StoredGeminiConfig = loadStoredGeminiConfig(),
 ): ResolvedGeminiConfig {
   const envKey = readEnvString('VITE_GEMINI_API_KEY');

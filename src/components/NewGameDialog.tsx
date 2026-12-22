@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react';
 import type { Color } from 'chess.js';
-import { defaultPieces } from 'react-chessboard';
-import { getStrengthLabel } from '../engine/types';
+import { usePieceRenderers } from '../pieces/pieceSet';
+import { BOT_STRENGTH_LEVELS, getNearestStrengthLevel } from '../engine/strength';
 
 interface NewGameDialogProps {
   isOpen: boolean;
   canDismiss: boolean;
   startingFen?: string | null;
-  skillLevel?: number;
-  onSkillChange?: (level: number) => void;
+  botRating: number;
+  onBotRatingChange: (rating: number) => void;
   onStartGame: (color: Color) => void;
   onClose: () => void;
 }
@@ -17,11 +17,12 @@ export function NewGameDialog({
   isOpen,
   canDismiss,
   startingFen = null,
-  skillLevel,
-  onSkillChange,
+  botRating,
+  onBotRatingChange,
   onStartGame,
   onClose,
 }: NewGameDialogProps) {
+  const pieces = usePieceRenderers();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const pickedRef = useRef(false);
 
@@ -90,8 +91,8 @@ export function NewGameDialog({
     onStartGame(color);
   };
 
-  const WhiteKing = defaultPieces.wK;
-  const BlackKing = defaultPieces.bK;
+  const WhiteKing = pieces.wK;
+  const BlackKing = pieces.bK;
 
   return (
     <dialog
@@ -108,38 +109,28 @@ export function NewGameDialog({
           </h1>
           <p className="new-game-dialog__subtitle">
             {startingFen
-              ? 'Choose your side and opponent strength to continue from this board.'
-              : 'Choose your side against Stockfish'}
+              ? 'Pick a bot and your side to continue from this board.'
+              : 'Pick a bot, then your side.'}
           </p>
         </div>
 
-        {startingFen &&
-          typeof skillLevel === 'number' &&
-          onSkillChange && (
-            <div className="new-game-dialog__strength">
-              <div className="setting-row__slider-head">
-                <label
-                  htmlFor="play-from-here-skill-slider"
-                  className="setting-row__label"
-                >
-                  Opponent strength
-                </label>
-                <span className="setting-row__val">
-                  {getStrengthLabel(skillLevel)} · Lvl {skillLevel}
-                </span>
-              </div>
-              <input
-                id="play-from-here-skill-slider"
-                type="range"
-                className="range-input"
-                min={0}
-                max={20}
-                step={1}
-                value={skillLevel}
-                onChange={(e) => onSkillChange(Number(e.target.value))}
-              />
-            </div>
-          )}
+        <div className="bot-setup-levels" role="group" aria-label="Bot strength">
+          {BOT_STRENGTH_LEVELS.map((level) => {
+            const active = getNearestStrengthLevel(botRating).id === level.id;
+            return (
+              <button
+                key={level.id}
+                type="button"
+                className={`bot-setup-level-btn ${active ? 'bot-setup-level-btn--active' : ''}`}
+                aria-pressed={active}
+                onClick={() => onBotRatingChange(level.approxRating)}
+              >
+                <span className="bot-setup-level-btn__name">{level.label}</span>
+                <span className="bot-setup-level-btn__elo">{level.ratingDisplay}</span>
+              </button>
+            );
+          })}
+        </div>
 
         <div className="new-game-dialog__choices">
           <button
@@ -175,7 +166,7 @@ export function NewGameDialog({
               ) : null}
             </span>
             <span className="side-choice-btn__label">Play as Black</span>
-            <span className="side-choice-btn__hint">Engine moves first</span>
+            <span className="side-choice-btn__hint">Bot moves first</span>
           </button>
         </div>
 

@@ -4,13 +4,14 @@ import { sharedGeminiClient } from '../ai/gemini';
 import type { GeminiReviewSummaryFields } from '../ai/prompts';
 import { validateReviewSummaryResponse } from '../ai/validate';
 import {
-  MOVE_CLASS_META,
+  MOVE_CLASSES,
+  MOVE_MARK_META,
   type MoveClass,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
+import { PIECE_VALUES } from '../chess/pieces';
 import { computeAverageAccuracy, formatEvalNumber } from '../coach/explain';
 import type { LessonStep } from '../coach/lessons';
-import { PIECE_VALUES } from '../coach/patterns';
 import { detectGamePhase } from '../coach/strategy';
 import type { ExplanationStyle, GamePhase } from '../coach/types';
 import type { GameStatus, MoveRecord as GameMove } from '../game/types';
@@ -24,7 +25,7 @@ import {
 } from './names';
 import { detectPunishment } from './punish';
 
-export interface BotBiggestMistake {
+interface BotBiggestMistake {
   ply: number;
   moveNumber: number;
   san: string;
@@ -34,7 +35,7 @@ export interface BotBiggestMistake {
   bestMoveSan: string;
 }
 
-export interface BotBestFind {
+interface BotBestFind {
   ply: number;
   moveNumber: number;
   san: string;
@@ -98,15 +99,11 @@ export interface WatchMatchReport {
   keyMoments: KeyMomentTourItem[];
 }
 
+/** Which moves can be a side's "best find", and which one wins. */
+const FIND_SCORE: Partial<Record<MoveClass, number>> = { brilliant: 3, great: 2, best: 1 };
+
 function emptyClassCounts(): Record<MoveClass, number> {
-  return {
-    great: 0,
-    best: 0,
-    good: 0,
-    inaccuracy: 0,
-    mistake: 0,
-    blunder: 0,
-  };
+  return Object.fromEntries(MOVE_CLASSES.map((c) => [c, 0])) as Record<MoveClass, number>;
 }
 
 function computeSideReport(params: {
@@ -157,13 +154,11 @@ function computeSideReport(params: {
       }
     }
 
-    if (rec.class === 'great' || rec.class === 'best') {
-      const rankScore = rec.class === 'great' ? 2 : 1;
-      const prevScore = bestFind
-        ? bestFind.moveClass === 'great'
-          ? 2
-          : 1
-        : 0;
+    // Finding the top move in a game that is already won or lost is no find.
+    const wasOpen = Math.abs(rec.evalBeforeCp) <= 800;
+    const rankScore = FIND_SCORE[rec.class] ?? 0;
+    if (rankScore > 1 || (rankScore === 1 && wasOpen)) {
+      const prevScore = bestFind ? (FIND_SCORE[bestFind.moveClass] ?? 0) : 0;
       if (
         !bestFind ||
         rankScore > prevScore ||
@@ -511,7 +506,7 @@ export function buildWatchMatchReport(params: {
         moveClass: rec.class,
         swingWinPct: Math.round(swing),
         headline: cleanCommentary(
-          `${moveNotation} · ${MOVE_CLASS_META[rec.class].label} (${shortName})`,
+          `${moveNotation} · ${MOVE_MARK_META[rec.class].label} (${shortName})`,
           { botRatings },
         ),
         lessonSteps,
@@ -595,8 +590,8 @@ export function buildAnnotatedWatchPgn(params: {
   const datePart = dateIso.slice(0, 10).replace(/-/g, '.');
 
   const headers = [
-    `[Event "Chess Coach Watch Match"]`,
-    `[Site "Chess Coach"]`,
+    `[Event "calibrachess Watch Match"]`,
+    `[Site "calibrachess"]`,
     `[Date "${datePart}"]`,
     `[White "${whiteBotName}"]`,
     `[Black "${blackBotName}"]`,
@@ -631,7 +626,7 @@ export function buildAnnotatedWatchPgn(params: {
     ) {
       const ev = formatEvalNumber(rec.evalAfterCp, rec.mateAfter);
       tokens.push(
-        `{${MOVE_CLASS_META[rec.class].label}, eval ${ev}, best ${rec.bestMoveSan}}`,
+        `{${MOVE_MARK_META[rec.class].label}, eval ${ev}, best ${rec.bestMoveSan}}`,
       );
     }
   }
@@ -646,7 +641,7 @@ export function buildAnnotatedWatchPgn(params: {
 
 /**
  * Optional Gemini rewrite for the Match Report verdict paragraph.
- * Validated with Stage 6 rules; returns null on failure so template stays.
+ * Checked by the same rules as every AI text; returns null on failure so template stays.
  */
 export async function requestWatchGeminiVerdict(params: {
   report: WatchMatchReport;

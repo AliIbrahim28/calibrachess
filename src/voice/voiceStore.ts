@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { sharedSpeaker } from './speech';
 
 export type VoiceChannel = 'play' | 'watch' | 'review' | 'puzzle';
@@ -14,7 +14,7 @@ export const LEGACY_VOICE_MUTED_KEY = 'chess-coach-voice-muted';
 const LEGACY_COACH_SETTINGS_KEY = 'chess-coach-settings-v1';
 const LEGACY_WATCH_COMMENTARY_KEY = 'chess-coach-watch-commentary-v1';
 
-export interface VoiceChannelsSnapshot {
+interface VoiceChannelsSnapshot {
   playVoiceEnabled: boolean;
   watchVoiceEnabled: boolean;
   reviewVoiceEnabled: boolean;
@@ -90,7 +90,7 @@ function storageKeyForChannel(channel: VoiceChannel): string {
  * IMPORTANT: Never copy any legacy mute value into `reviewVoiceEnabled` or
  * `puzzleVoiceEnabled` — users always start with Review and Puzzles voice ON.
  */
-export function migrateLegacyVoiceStorage(): VoiceChannelsSnapshot {
+function migrateLegacyVoiceStorage(): VoiceChannelsSnapshot {
   let playVal = readBoolKey(PLAY_VOICE_STORAGE_KEY);
   let watchVal = readBoolKey(WATCH_VOICE_STORAGE_KEY);
   const reviewVal = readBoolKey(REVIEW_VOICE_STORAGE_KEY);
@@ -213,7 +213,7 @@ function emitChange(): void {
   }
 }
 
-export function getVoiceChannelsSnapshot(): VoiceChannelsSnapshot {
+function getVoiceChannelsSnapshot(): VoiceChannelsSnapshot {
   ensureInitialized();
   return snapshot;
 }
@@ -326,5 +326,34 @@ export function resetVoiceStoreForTests(): void {
   emitChange();
 }
 
+// A screen kept mounted behind another (Play behind Home) must stay quiet:
+// its channel is put in the background, which silences and stops it without
+// touching the user's own voice setting.
+const backgroundChannels = new Set<VoiceChannel>();
+
+export function setVoiceChannelInBackground(
+  channel: VoiceChannel,
+  inBackground: boolean,
+): void {
+  if (inBackground) {
+    backgroundChannels.add(channel);
+    sharedSpeaker.stop(channel);
+  } else {
+    backgroundChannels.delete(channel);
+  }
+}
+
+/** Keeps a channel in the background while its screen is not in front. */
+export function useBackgroundVoice(channel: VoiceChannel, inBackground: boolean): void {
+  useEffect(() => {
+    setVoiceChannelInBackground(channel, inBackground);
+    return () => setVoiceChannelInBackground(channel, false);
+  }, [channel, inBackground]);
+}
+
+export function isVoiceChannelAudible(channel: VoiceChannel): boolean {
+  return getVoiceChannelEnabled(channel) && !backgroundChannels.has(channel);
+}
+
 // Wire the shared Speaker to check per-channel mute state directly from this store.
-sharedSpeaker.setChannelEnabledChecker(getVoiceChannelEnabled);
+sharedSpeaker.setChannelEnabledChecker(isVoiceChannelAudible);

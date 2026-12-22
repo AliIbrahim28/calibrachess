@@ -24,21 +24,6 @@ export interface AnalyzeOptions {
 
 export type EngineLifecycleStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-export type StrengthTier =
-  | 'Beginner'
-  | 'Casual'
-  | 'Club'
-  | 'Strong'
-  | 'Maximum';
-
-export function getStrengthLabel(skillLevel: number): StrengthTier {
-  if (skillLevel <= 4) return 'Beginner';
-  if (skillLevel <= 9) return 'Casual';
-  if (skillLevel <= 14) return 'Club';
-  if (skillLevel <= 19) return 'Strong';
-  return 'Maximum';
-}
-
 /**
  * Converts a side-to-move evaluation from UCI into White's perspective:
  * positive favors White, negative favors Black.

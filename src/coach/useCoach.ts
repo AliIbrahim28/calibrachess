@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCoachSettings } from './coachSettingsStore';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import {
   buildTemplateReviewSummary,
@@ -20,7 +21,13 @@ import type {
 } from '../ai/prompts';
 import { useGeminiStatus } from '../ai/useGeminiStatus';
 import { scoreToCp } from '../analysis/classify';
-import type { MoveClass, MoveRecord } from '../analysis/types';
+import {
+  MOVE_CLASSES,
+  isGoodOrBetter,
+  isStandout,
+  type MoveClass,
+  type MoveRecord,
+} from '../analysis/types';
 import type {
   AnalysisLine,
   AnalyzeOptions,
@@ -56,10 +63,7 @@ import { detectPrimaryPattern, PATTERN_LABELS } from './patterns';
 import { generateStrategyPlan } from './strategy';
 import { buildNullMoveFen, createNoThreat, detectThreat } from './threats';
 import {
-  loadCoachSettings,
-  saveCoachSettings,
   type BestMoveAdvice,
-  type CoachSettings,
   type CoachStats,
   type CoachWarning,
   type DetectedThreat,
@@ -73,7 +77,7 @@ const THREAT_DEPTH = 12;
 const COACH_TIMEOUT_MS = 5000;
 const WARNING_VOICE_WAIT_MS = 2000;
 
-export function shouldTriggerWarning(
+function shouldTriggerWarning(
   moveClass: MoveClass,
   warnFor: WarnThreshold,
 ): boolean {
@@ -97,10 +101,7 @@ interface MoveRefutationInfo {
   pattern: TacticalPattern | null;
 }
 
-function extractMoveRefutation(
-  record: MoveRecord,
-  playerColor: Color,
-): MoveRefutationInfo {
+function extractMoveRefutation(record: MoveRecord): MoveRefutationInfo {
   let opponentReplySan: string | null = null;
   let opponentReplyTargetPiece: PieceSymbol | null = null;
   let opponentReplyTargetSquare: Square | null = null;
@@ -124,13 +125,7 @@ function extractMoveRefutation(
     }
   }
 
-  const pattern = detectPrimaryPattern({
-    fenAfter: record.fenAfter,
-    playerColor,
-    opponentReplyUci: record.opponentReplyUci,
-    isMateFlag: record.flags.allowedMate || record.flags.missedMate,
-    isHungPiece: record.flags.hungPiece,
-  });
+  const pattern = detectPrimaryPattern(record);
 
   return {
     opponentReplySan,
@@ -205,6 +200,8 @@ interface UseCoachParams {
     fen: string,
     options?: AnalyzeOptions,
   ) => Promise<AnalysisLine[] | null>;
+  /** Take-backs already used in a game restored after a refresh. */
+  initialTakeBacks?: number;
 }
 
 export function useCoach({
@@ -224,18 +221,9 @@ export function useCoach({
   analyzingPlies,
   unclassifiedPlies,
   analyzeFen,
+  initialTakeBacks = 0,
 }: UseCoachParams) {
-  const [settings, setSettings] = useState<CoachSettings>(() =>
-    loadCoachSettings(),
-  );
-
-  const updateSettings = useCallback((patch: Partial<CoachSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      saveCoachSettings(next);
-      return next;
-    });
-  }, []);
+  const [settings, updateSettings] = useCoachSettings();
 
   const gemini = useGeminiStatus();
   const geminiActive = gemini.status.isActive;
@@ -282,7 +270,7 @@ export function useCoach({
     level: 0 | 1 | 2 | 3;
   }>({ ply: -1, level: 0 });
   const [carriedHint, setCarriedHint] = useState<CarriedHint | null>(null);
-  const [takeBacks, setTakeBacks] = useState(0);
+  const [takeBacks, setTakeBacks] = useState(initialTakeBacks);
 
   // Praise toast state
   const [praiseToast, setPraiseToast] = useState<{
@@ -423,7 +411,7 @@ export function useCoach({
       return null;
     }
 
-    const refutation = extractMoveRefutation(record, playerColor);
+    const refutation = extractMoveRefutation(record);
 
     const bestFrom =
       record.bestMoveUci.length >= 4
@@ -633,7 +621,7 @@ export function useCoach({
     warningStateKey,
   ]);
 
-  // Show brief praise toast (and call Gemini ONLY for Great moves, never ordinary Good moves)
+  // Show brief praise toast (and call Gemini ONLY for Brilliant and Great moves, never ordinary Good moves)
   useEffect(() => {
     if (!settings.enabled || latestMovePly <= 0) {
       return;
@@ -645,9 +633,7 @@ export function useCoach({
     }
 
     if (
-      (record.class === 'great' ||
-        record.class === 'best' ||
-        record.class === 'good') &&
+      isGoodOrBetter(record.class) &&
       lastToastedPlyRef.current !== latestMovePly
     ) {
       lastToastedPlyRef.current = latestMovePly;
@@ -678,8 +664,8 @@ export function useCoach({
         setPraiseToast(null);
       }, 2800);
 
-      // Only call Gemini for Great moves (never ordinary Good moves or engine moves)
-      if (record.class === 'great' && geminiActive) {
+      // Only call Gemini for Brilliant and Great moves (never ordinary Good moves or engine moves)
+      if (isStandout(record.class) && geminiActive) {
         const key = `${record.fenBefore}|${record.uci}|${settings.style}|${geminiModel}`;
         void explainMoveWithGemini({
           record,
@@ -1169,11 +1155,7 @@ export function useCoach({
       else if (rec.class === 'mistake') mistakes += 1;
       else if (rec.class === 'inaccuracy') inaccuracies += 1;
 
-      if (
-        rec.class === 'great' ||
-        rec.class === 'best' ||
-        rec.class === 'good'
-      ) {
+      if (isGoodOrBetter(rec.class)) {
         currentStreak += 1;
         if (currentStreak > longestStreak) {
           longestStreak = currentStreak;
@@ -1203,9 +1185,10 @@ export function useCoach({
   const reviewSummaryInput = useMemo<ReviewSummaryPromptData | null>(() => {
     if (!isGameOver) return null;
 
-    let great = 0;
-    let best = 0;
-    let good = 0;
+    const ratings = Object.fromEntries(MOVE_CLASSES.map((c) => [c, 0])) as Record<
+      MoveClass,
+      number
+    >;
     const patternsSet = new Set<string>();
     const flagCounts = {
       hungPiece: 0,
@@ -1215,9 +1198,7 @@ export function useCoach({
     };
 
     for (const rec of orderedPlayerRecords) {
-      if (rec.class === 'great') great += 1;
-      else if (rec.class === 'best') best += 1;
-      else if (rec.class === 'good') good += 1;
+      ratings[rec.class] += 1;
 
       if (rec.flags.hungPiece) flagCounts.hungPiece += 1;
       if (rec.flags.missedMate) flagCounts.missedMate += 1;
@@ -1225,7 +1206,7 @@ export function useCoach({
       if (rec.flags.missedOpportunity) flagCounts.missedOpportunity += 1;
 
       if (isMistakeForBatchExplain(rec)) {
-        const refutation = extractMoveRefutation(rec, playerColor);
+        const refutation = extractMoveRefutation(rec);
         if (refutation.pattern) {
           patternsSet.add(PATTERN_LABELS[refutation.pattern]);
         }
@@ -1237,9 +1218,11 @@ export function useCoach({
       accuracy: stats.accuracy,
       totalPlayerMoves: orderedPlayerRecords.length,
       counts: {
-        great,
-        best,
-        good,
+        brilliant: ratings.brilliant,
+        great: ratings.great,
+        best: ratings.best,
+        excellent: ratings.excellent,
+        good: ratings.good,
         inaccuracies: stats.inaccuracies,
         mistakes: stats.mistakes,
         blunders: stats.blunders,
@@ -1255,7 +1238,6 @@ export function useCoach({
     gameOverMessage,
     isGameOver,
     orderedPlayerRecords,
-    playerColor,
     settings.style,
     stats,
   ]);
@@ -1339,8 +1321,8 @@ export function useCoach({
 
   const selectedReviewRefutation = useMemo<MoveRefutationInfo | null>(() => {
     if (!selectedReviewRecord) return null;
-    return extractMoveRefutation(selectedReviewRecord, playerColor);
-  }, [playerColor, selectedReviewRecord]);
+    return extractMoveRefutation(selectedReviewRecord);
+  }, [selectedReviewRecord]);
 
   const selectedReviewKey = selectedReviewRecord
     ? `${selectedReviewRecord.fenBefore}|${selectedReviewRecord.uci}|${settings.style}|${geminiModel}`
@@ -1556,7 +1538,7 @@ export function useCoach({
           finished: false,
         });
 
-        const refutation = extractMoveRefutation(rec, playerColor);
+        const refutation = extractMoveRefutation(rec);
         const key = `${rec.fenBefore}|${rec.uci}|${settings.style}|${geminiModel}`;
 
         const outcome = await explainMoveWithGemini({
@@ -1610,7 +1592,7 @@ export function useCoach({
     };
 
     void runBatch();
-  }, [geminiModel, playerColor, reviewableMistakes, settings.style]);
+  }, [geminiModel, reviewableMistakes, settings.style]);
 
   const speakReviewMove = useCallback(() => {
     if (!selectedReviewRecord || !selectedReviewRefutation) return;
@@ -1990,7 +1972,7 @@ export function useCoach({
         arrows.push({
           startSquare: activeWarning.bestMoveFrom,
           endSquare: activeWarning.bestMoveTo,
-          color: 'rgba(74, 163, 255, 0.88)',
+          color: 'var(--arrow-blue)',
         });
       }
       return { boardArrows: arrows, hintFromSquare: fromSq };
@@ -2004,7 +1986,7 @@ export function useCoach({
         arrows.push({
           startSquare: activeCarriedHint.from,
           endSquare: activeCarriedHint.to,
-          color: 'rgba(74, 163, 255, 0.88)',
+          color: 'var(--arrow-blue)',
         });
       }
       return { boardArrows: arrows, hintFromSquare: activeCarriedHint.from };
@@ -2022,7 +2004,7 @@ export function useCoach({
       arrows.push({
         startSquare: currentThreat.from,
         endSquare: currentThreat.to,
-        color: 'rgba(235, 87, 87, 0.85)',
+        color: 'var(--arrow-red)',
       });
     }
 
@@ -2031,7 +2013,7 @@ export function useCoach({
       arrows.push({
         startSquare: bestMoveAdvice.from,
         endSquare: bestMoveAdvice.to,
-        color: 'rgba(74, 163, 255, 0.88)',
+        color: 'var(--arrow-blue)',
       });
     }
 

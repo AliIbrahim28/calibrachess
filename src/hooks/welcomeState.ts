@@ -1,4 +1,4 @@
-export const WELCOME_SEEN_STORAGE_KEY = 'chess-coach-welcome-seen-v1';
+const WELCOME_SEEN_STORAGE_KEY = 'chess-coach-welcome-seen-v1';
 
 export function hasSeenWelcome(): boolean {
   if (typeof window === 'undefined') return true;

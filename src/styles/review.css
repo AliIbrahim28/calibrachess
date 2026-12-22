@@ -1,0 +1,304 @@
+/* ==========================================================================
+   Review: the Play shell inside the app frame, the Review
+   panel (Moments, Moves, Settings) and the key-moments scoresheet. The board
+   size comes from useStillBoardSize, as on Play and Puzzles, and nothing
+   under or around the board changes size while moving through the game.
+   ========================================================================== */
+
+.ppanel--review .ppanel__title {
+  align-items: center;
+}
+
+.ppanel--review .ppanel__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ppanel--review .ppanel__pane--moments > .rmoments {
+  padding: 12px;
+}
+
+.ppanel--review .ppanel__pane--moves > .review-moves-stack {
+  overflow: visible;
+}
+
+/* ---------- Footer: move keys and mistake jumps ---------- */
+.ppanel__foot--review {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.rnav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.rnav--mistakes {
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rnav__play {
+  margin: 0 2px;
+  background: var(--key);
+  color: var(--key-ink);
+  box-shadow: 0 2px 0 var(--key-edge);
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 140ms ease;
+}
+
+.rnav__play:hover:not(:disabled) {
+  background: var(--key);
+  color: var(--key-ink);
+}
+
+.rnav__play:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--key-edge);
+}
+
+.rnav__play[aria-pressed='true'] {
+  background: var(--ivory);
+  color: var(--ivory-ink);
+  box-shadow: 0 2px 0 var(--ivory-edge);
+}
+
+.rnav__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.rnav__jump-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  padding: 0 2px;
+}
+
+.rmoments__row:focus-visible,
+.rwalk__voice:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Walkthrough bar ---------- */
+.rwalk {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rwalk__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rwalk__status {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rwalk__voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+}
+
+.rwalk__voice[aria-pressed='true'] {
+  color: var(--text);
+}
+
+/* ---------- Key moments scoresheet ---------- */
+.rmoments__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--rule);
+}
+
+.rmoments__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.rmoments__counts {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.rmoments__start {
+  padding-top: 12px;
+}
+
+.rmoments__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rmoments__item {
+  border-bottom: 1px solid var(--rule);
+}
+
+.rmoments__row {
+  display: grid;
+  grid-template-columns: 36px 60px 100px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.rmoments__row:hover {
+  background: var(--surface-2);
+}
+
+.rmoments__item[data-active='true'] > .rmoments__row {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--ink-red);
+}
+
+.rmoments__item[data-kind='current'] > .rmoments__row .rmoments__no,
+.rmoments__item[data-kind='current'] > .rmoments__row .rmoments__san {
+  color: var(--text-2);
+}
+
+.rmoments__no {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-align: right;
+}
+
+.rmoments__san {
+  font-weight: 700;
+}
+
+.rmoments__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.rmoments__tag::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.rmoments__tag:has(.move-class-glyph)::before {
+  display: none;
+}
+
+.rmoments__tag[data-tone='brilliant'] { color: var(--class-brilliant); }
+.rmoments__tag[data-tone='great'] { color: var(--class-great); }
+.rmoments__tag[data-tone='best'] { color: var(--class-best); }
+.rmoments__tag[data-tone='excellent'] { color: var(--class-excellent); }
+.rmoments__tag[data-tone='book'] { color: var(--class-book); }
+.rmoments__tag[data-tone='good'] { color: var(--class-good); }
+.rmoments__tag[data-tone='inaccuracy'] { color: var(--class-inaccuracy); }
+.rmoments__tag[data-tone='mistake'] { color: var(--class-mistake); }
+.rmoments__tag[data-tone='blunder'] { color: var(--class-blunder); }
+.rmoments__tag[data-tone='turning'] { color: var(--ink-red-text); }
+.rmoments__tag[data-tone='none'] { color: var(--muted); }
+
+.rmoments__reason {
+  min-width: 0;
+  color: var(--text-2);
+}
+
+.rmoments__body {
+  padding: 4px 0 14px;
+  animation: sheet-arrive 220ms ease-out both;
+}
+
+.rmoments__empty {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Walkthrough step inside an open moment */
+.rmoments__body .review-walkthrough-card__active {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rmoments__body {
+    animation: none;
+  }
+
+  .rnav__play {
+    transition: none;
+  }
+}
+
+@media (max-width: 1200px) {
+  .rnav__edge {
+    display: none;
+  }
+
+  .rmoments__row {
+    grid-template-columns: 34px 56px 96px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 899px) {
+  .ppanel--review .ppanel__pane--moments > .rmoments {
+    padding: 8px 12px 12px;
+  }
+
+  .rmoments__row {
+    grid-template-columns: 32px 56px minmax(0, 1fr);
+  }
+
+  .rmoments__reason {
+    grid-column: 2 / -1;
+  }
+}
+
+.rmoments__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}

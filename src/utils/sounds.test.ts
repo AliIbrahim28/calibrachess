@@ -7,19 +7,31 @@ import {
   type SoundSettings,
 } from './sounds';
 
+const ALL_ON: SoundSettings = {
+  ...DEFAULT_SOUND_SETTINGS,
+  ranks: {
+    brilliant: true,
+    excellent: true,
+    great: true,
+    best: true,
+    good: true,
+    inaccuracy: true,
+    mistake: true,
+    blunder: true,
+  },
+};
+
 describe('sound settings gating', () => {
-  it('enables all sound categories by default when master is unmuted', () => {
+  it('plays board, game and coach-moment sounds by default', () => {
     const events = [
       'move',
       'capture',
+      'castle',
       'check',
       'win',
       'loss',
       'draw',
       'great',
-      'best',
-      'good',
-      'inaccuracy',
       'mistake',
       'blunder',
     ] as const;
@@ -29,6 +41,20 @@ describe('sound settings gating', () => {
         isSoundEnabledForEvent(event, DEFAULT_SOUND_SETTINGS, false),
       ).toBe(true);
     }
+  });
+
+  it('keeps ordinary move grades quiet by default (chimes only for coach moments)', () => {
+    for (const event of ['best', 'good', 'inaccuracy'] as const) {
+      expect(
+        isSoundEnabledForEvent(event, DEFAULT_SOUND_SETTINGS, false),
+      ).toBe(false);
+    }
+  });
+
+  it('honours the saved mute in the settings as well as the master flag', () => {
+    const muted: SoundSettings = { ...DEFAULT_SOUND_SETTINGS, muted: true };
+    expect(isSoundEnabledForEvent('move', muted, false)).toBe(false);
+    expect(isSoundEnabledForEvent('blunder', muted, false)).toBe(false);
   });
 
   it('silences every sound when master mute is ON regardless of per-sound settings', () => {
@@ -53,10 +79,12 @@ describe('sound settings gating', () => {
       gameOver: false,
       moveRanks: true,
       ranks: {
-        ...DEFAULT_SOUND_SETTINGS.ranks,
+        ...ALL_ON.ranks,
         good: false,
         blunder: true,
       },
+      volume: 0.6,
+      muted: false,
     };
 
     expect(isSoundEnabledForEvent('move', custom, false)).toBe(false);
@@ -155,6 +183,7 @@ describe('Web Audio sound synthesis', () => {
     const events: AnySoundEvent[] = [
       'move',
       'capture',
+      'castle',
       'check',
       'win',
       'loss',
@@ -169,7 +198,7 @@ describe('Web Audio sound synthesis', () => {
 
     for (const event of events) {
       currentLog = [];
-      const played = playSound(event, DEFAULT_SOUND_SETTINGS, false);
+      const played = playSound(event, ALL_ON, false);
       expect(played).toBe(true);
       expect(currentLog.length).toBeGreaterThan(0);
       callsByEvent[event] = currentLog;

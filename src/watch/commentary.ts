@@ -8,26 +8,29 @@ import type {
 import { validateMoveExplanationResponse } from '../ai/validate';
 import { scoreToCp, uciPvToSan, winPct } from '../analysis/classify';
 import {
-  MOVE_CLASS_META,
+  MOVE_MARK_META,
   type MoveClass,
   type MoveRecord as ClassifiedMoveRecord,
 } from '../analysis/types';
+import { PIECE_NAMES } from '../chess/pieces';
 import {
   buildBestMoveAdvice,
   buildWarningExplanation,
   formatEvalNumber,
 } from '../coach/explain';
-import type { LessonArrow, LessonColor, LessonStep } from '../coach/lessons';
 import {
-  detectPrimaryPattern,
-  PATTERN_LABELS,
-  PIECE_NAMES,
-} from '../coach/patterns';
+  classToLessonColor,
+  type LessonArrow,
+  type LessonColor,
+  type LessonStep,
+} from '../coach/lessons';
+import { detectPrimaryPattern, PATTERN_LABELS } from '../coach/patterns';
 import {
   SPOKEN_LINE_PREVIEW_PLIES,
   summarizeSpokenLine,
   truncateLineAtLimitAndTerminal,
 } from '../coach/lineExtend';
+import { isDeveloping } from '../coach/moveFacts';
 import { detectGamePhase } from '../coach/strategy';
 import {
   clampMovesAhead,
@@ -53,7 +56,7 @@ export interface WatchCommentarySettings {
   sayNamesMode: SayNamesMode;
 }
 
-export const DEFAULT_WATCH_COMMENTARY_SETTINGS: WatchCommentarySettings = {
+const DEFAULT_WATCH_COMMENTARY_SETTINGS: WatchCommentarySettings = {
   mode: 'key-moments',
   waitForCoach: true,
   sayNamesMode: 'name',
@@ -102,8 +105,9 @@ export function saveWatchCommentarySettings(
   }
 }
 
-export type KeyMomentReason =
+type KeyMomentReason =
   | 'only-move'
+  | 'sacrifice'
   | 'error'
   | 'missed-opportunity'
   | 'major-capture'
@@ -126,8 +130,8 @@ export interface DetectKeyMomentInput {
 }
 
 /**
- * Detects whether a move in a Watch match is a Key Moment according to all
- * Part B rules.
+ * Detects whether a move in a Watch match is worth a comment, by
+ * the rules below.
  */
 export function detectKeyMoment(
   input: DetectKeyMomentInput,
@@ -136,7 +140,9 @@ export function detectKeyMoment(
   const reasons: KeyMomentReason[] = [];
 
   // 1. Great or Best finds that are only-moves
-  if (record.class === 'great' || record.class === 'best') {
+  if (record.class === 'brilliant') {
+    reasons.push('sacrifice');
+  } else if (record.class === 'great' || record.class === 'best') {
     const first = record.topLines[0];
     const second = record.topLines[1];
     if (first && second) {
@@ -213,14 +219,6 @@ export function detectKeyMoment(
   };
 }
 
-function classToLessonColor(moveClass: MoveClass): LessonColor {
-  if (moveClass === 'blunder') return 'red';
-  if (moveClass === 'mistake') return 'orange';
-  if (moveClass === 'inaccuracy') return 'yellow';
-  if (moveClass === 'good') return 'green';
-  return 'blue';
-}
-
 function isPassedPawnMove(fenAfter: string, toSquare: Square, color: 'w' | 'b'): boolean {
   try {
     const chess = new Chess(fenAfter);
@@ -247,7 +245,11 @@ function isPassedPawnMove(fenAfter: string, toSquare: Square, color: 'w' | 'b'):
   }
 }
 
-function describeWhatMoveDoes(move: GameMove, record: ClassifiedMoveRecord): string {
+function describeWhatMoveDoes(
+  move: GameMove,
+  record: ClassifiedMoveRecord,
+  isError: boolean,
+): string {
   if (move.san.includes('#')) return 'delivers checkmate';
   if (move.san === 'O-O' || move.san === 'O-O-O') {
     return 'castles to keep the king safe';
@@ -269,24 +271,23 @@ function describeWhatMoveDoes(move: GameMove, record: ClassifiedMoveRecord): str
   if (move.piece === 'p' && isPassedPawnMove(record.fenAfter, move.to, move.color)) {
     return 'pushes a passed pawn';
   }
-  if (
-    (move.piece === 'n' || move.piece === 'b') &&
-    ((move.color === 'w' && move.from[1] === '1') ||
-      (move.color === 'b' && move.from[1] === '8'))
-  ) {
-    return `develops the ${PIECE_NAMES[move.piece]} toward the center`;
-  }
+  if (isDeveloping(move)) return `develops the ${PIECE_NAMES[move.piece]}`;
   if (move.piece === 'p' && ['d4', 'e4', 'd5', 'e5', 'c4', 'c5'].includes(move.to)) {
     return 'claims central space';
   }
-  if (move.piece === 'r') {
-    return 'activates the rook';
-  }
-  if (move.piece === 'q') {
-    return 'repositions the queen to add pressure';
-  }
+  // Kind words like these don't fit a mistake.
+  if (move.piece === 'r' && !isError) return 'activates the rook';
+  if (move.piece === 'q' && !isError) return 'repositions the queen to add pressure';
   return `moves the ${PIECE_NAMES[move.piece]} to ${move.to}`;
 }
+
+/** The coach's reasons talk to the player. In Watch nobody is "you". */
+function aboutThePlayer(reason: string): string {
+  return reason.replace(/\byour\b/g, 'the').replace(/\bYour\b/g, 'The');
+}
+
+/** Reasons that add something to "develops the knight" or "captures a pawn". */
+const TELLING_REASON = /^(wins |places |is )/;
 
 export interface WatchCommentaryItem {
   ply: number;
@@ -360,13 +361,13 @@ export function buildWatchMoveCommentary(
     customName: botName,
     mode: sayNamesMode,
   });
-  const meta = MOVE_CLASS_META[record.class];
-  const whatItDoes = describeWhatMoveDoes(move, record);
+  const meta = MOVE_MARK_META[record.class];
   const opponentReplySan = getOpponentReplySan(record);
   const isError =
     record.class === 'inaccuracy' ||
     record.class === 'mistake' ||
     record.class === 'blunder';
+  const whatItDoes = describeWhatMoveDoes(move, record, isError);
 
   const includeName =
     actorName !== null &&
@@ -407,13 +408,7 @@ export function buildWatchMoveCommentary(
       : null;
 
   const pattern = isError
-    ? detectPrimaryPattern({
-        fenAfter: record.fenAfter,
-        playerColor: record.color,
-        opponentReplyUci: record.opponentReplyUci,
-        isMateFlag: record.flags.allowedMate,
-        isHungPiece: record.flags.hungPiece,
-      })
+    ? detectPrimaryPattern(record)
     : null;
 
   const sentences: string[] = [];
@@ -450,11 +445,10 @@ export function buildWatchMoveCommentary(
         );
       }
       if (betterSan && betterSan !== move.san) {
-        const whyBetter =
-          bestAdvice?.reasons[0] ?? 'kept the pieces better coordinated';
-        sentences.push(
-          `${betterSan} was better because it ${whyBetter.charAt(0).toLowerCase()}${whyBetter.slice(1)}.`,
+        const whyBetter = aboutThePlayer(
+          bestAdvice?.reasons[0] ?? 'keeps the pieces better coordinated',
         );
+        sentences.push(`${betterSan} was better because it ${whyBetter}.`);
       }
       if (punishResult) {
         sentences.push(punishResult.sentence);
@@ -474,8 +468,11 @@ export function buildWatchMoveCommentary(
         ? ' as the game leaves the opening'
         : '';
 
+    const gift = record.sacrificed ? PIECE_NAMES[record.sacrificed] : null;
     if (style === 'simple') {
-      if (includeName && actorName && keyInfo.reasons.includes('only-move')) {
+      if (gift) {
+        sentences.push(`${move.san} gives up a ${gift}, and it works.`);
+      } else if (includeName && actorName && keyInfo.reasons.includes('only-move')) {
         sentences.push(
           `${actorName} finds ${move.san}, which ${whatItDoes}${phaseNote}.`,
         );
@@ -492,12 +489,17 @@ export function buildWatchMoveCommentary(
       }
       if (punishResult) {
         sentences.push(punishResult.sentence);
+      } else if (gift) {
+        sentences.push(`It gives up a ${gift}, and it works.`);
       } else if (keyInfo.reasons.includes('only-move')) {
         sentences.push(
           `This was the only strong move, holding the evaluation at ${formatEvalNumber(record.evalAfterCp, record.mateAfter)}.`,
         );
-      } else if (bestAdvice?.reasons[0] && record.uci === record.bestMoveUci) {
-        sentences.push(`${bestAdvice.reasons[0]}.`);
+      } else if (bestAdvice && record.uci === record.bestMoveUci) {
+        const news = bestAdvice.reasons.find(
+          (reason) => TELLING_REASON.test(reason) && !(move.captured && reason === `wins a ${PIECE_NAMES[move.captured]}`),
+        );
+        if (news) sentences.push(`It ${aboutThePlayer(news)}.`);
       }
     }
   }
@@ -576,7 +578,7 @@ export function buildWhyThisMoveLesson(params: {
     });
 
   const classColor = classToLessonColor(record.class);
-  const meta = MOVE_CLASS_META[record.class];
+  const meta = MOVE_MARK_META[record.class];
   const steps: LessonStep[] = [];
 
   const isError =
@@ -596,13 +598,7 @@ export function buildWhyThisMoveLesson(params: {
       : null;
 
   const pattern = isError
-    ? detectPrimaryPattern({
-        fenAfter: record.fenAfter,
-        playerColor: record.color,
-        opponentReplyUci: record.opponentReplyUci,
-        isMateFlag: record.flags.allowedMate,
-        isHungPiece: record.flags.hungPiece,
-      })
+    ? detectPrimaryPattern(record)
     : null;
   const opponentReplySan = getOpponentReplySan(record);
 
@@ -647,7 +643,9 @@ export function buildWhyThisMoveLesson(params: {
     });
     steps.push({
       id: `why-${record.ply}-reply`,
-      text: sanitize(`${opponentReplySan} is the strongest reply. ${warnExpl.body}`),
+      text: sanitize(
+        `${opponentReplySan} is the strongest reply. ${aboutThePlayer(warnExpl.body)}`,
+      ),
       arrows: [{ from: replyFrom, to: replyTo, color: 'red' }],
       highlights: [{ square: replyTo, color: 'red' }],
       bubbleSquare: replyTo,
@@ -667,8 +665,9 @@ export function buildWhyThisMoveLesson(params: {
       : null;
 
   if (bestFrom && bestTo && (isError || record.bestMoveUci !== record.uci)) {
-    const whyBetter =
-      bestAdvice?.explanation || 'It kept the position better coordinated.';
+    const whyBetter = aboutThePlayer(
+      bestAdvice?.explanation || 'It kept the position better coordinated.',
+    );
     steps.push({
       id: `why-${record.ply}-best`,
       text: sanitize(`Best move was ${record.bestMoveSan}. ${whyBetter}`),
@@ -682,7 +681,7 @@ export function buildWhyThisMoveLesson(params: {
     steps.push({
       id: `why-${record.ply}-confirm-best`,
       text: sanitize(
-        `${move.san} matched the top choice (${meta.label}). ${bestAdvice.explanation}`,
+        `${move.san} matched the top choice (${meta.label}). ${aboutThePlayer(bestAdvice.explanation)}`,
       ),
       arrows: [{ from: bestFrom, to: bestTo, color: 'blue' }],
       highlights: [{ square: bestTo, color: 'blue' }],
@@ -814,7 +813,7 @@ export async function requestWatchGeminiCommentary(params: {
     '',
     'Facts:',
     ...(actorName ? [`- Player: ${actorName}`] : ['- Do not use player names.']),
-    `- Played move: ${record.san} (${MOVE_CLASS_META[record.class].label})`,
+    `- Played move: ${record.san} (${MOVE_MARK_META[record.class].label})`,
     `- Best move: ${record.bestMoveSan}`,
     ...(opponentReplySan
       ? [`- Opponent best reply: ${opponentReplySan}`]

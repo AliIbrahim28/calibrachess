@@ -28,9 +28,9 @@ import {
  * allowing unusual-but-legal positions with an informational notice.
  */
 
-export type ValidationSeverity = 'error' | 'notice';
+type ValidationSeverity = 'error' | 'notice';
 
-export type ValidationFixKind =
+type ValidationFixKind =
   | 'switch-turn'
   | 'clear-ep'
   | 'fix-castling'
@@ -49,7 +49,7 @@ export interface ValidationIssue {
   fixColor?: Color;
 }
 
-export type TerminalPositionReason =
+type TerminalPositionReason =
   | 'checkmate'
   | 'stalemate'
   | 'insufficient'
@@ -91,7 +91,7 @@ function getSquareColor(square: Square): 'light' | 'dark' {
  * Pure attack detector on a raw BoardPiecesMap (works even when the board is illegal
  * and chess.js would refuse to load it).
  */
-export function findAttackersOfSquare(
+function findAttackersOfSquare(
   pieces: BoardPiecesMap,
   target: Square,
   attackerColor: Color,

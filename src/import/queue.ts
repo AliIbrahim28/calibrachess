@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import { Chess } from 'chess.js';
+import { Chess, DEFAULT_POSITION } from 'chess.js';
 import { classifyMove } from '../analysis/classify';
 import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
 } from '../analysis/fenCache';
+import { endedByRepetition } from '../analysis/repetition';
 import type { MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import { computeAverageAccuracy } from '../coach/explain';
 import { ANALYSIS_DEPTH_DEFAULT, clampAnalysisDepth } from '../coach/types';
@@ -19,12 +20,12 @@ import { parseSavedGameMoves } from '../review/walkthrough';
 
 const ANALYSIS_TIMEOUT_MS = 5000;
 
-export type ImportQueueStatus =
+type ImportQueueStatus =
   | 'idle'
   | 'waiting-for-game'
   | 'analyzing';
 
-export interface ImportQueueJob {
+interface ImportQueueJob {
   game: SavedGame;
   depth: number;
   forceReanalyze: boolean;
@@ -65,16 +66,6 @@ class ImportAnalysisQueue {
     totalGamesInBatch: 0,
     errorMessage: null,
   };
-
-  constructor() {
-    if (typeof window !== 'undefined') {
-      const cleanup = () => {
-        this.destroyEngine();
-      };
-      window.addEventListener('pagehide', cleanup);
-      window.addEventListener('beforeunload', cleanup);
-    }
-  }
 
   public setHistoryUpdatedCallback(cb: (() => void) | null): void {
     this.onHistoryUpdated = cb;
@@ -332,8 +323,9 @@ class ImportAnalysisQueue {
 
           if (linesBefore && linesBefore.length > 0) {
             const chessAfter = new Chess(mv.fenAfter);
+            const drewByRepetition = endedByRepetition(history, mv.ply);
             const isTerminal =
-              chessAfter.isCheckmate() || chessAfter.isDraw();
+              drewByRepetition || chessAfter.isCheckmate() || chessAfter.isDraw();
             const linesAfter = isTerminal
               ? []
               : ((await analyzeWithCache(mv.fenAfter, 1)) ?? []);
@@ -352,6 +344,8 @@ class ImportAnalysisQueue {
               fenAfter: mv.fenAfter,
               linesBefore,
               linesAfter,
+              skipOpeningLeniency: history[0]?.fenBefore !== DEFAULT_POSITION,
+              drewByRepetition,
             });
             if (rec) {
               recordsMap[rec.ply] = rec;

@@ -3,13 +3,14 @@ import {
   type ParsedImportGame,
 } from './pgnParser';
 import { validateExternalUsername } from './identifyMe';
+import { waitMs } from './wait';
 
-export const CHESSCOM_TIMEOUT_MS = 10_000;
-export const CHESSCOM_RATE_LIMIT_WAIT_MS = 10_000;
+const CHESSCOM_TIMEOUT_MS = 10_000;
+const CHESSCOM_RATE_LIMIT_WAIT_MS = 10_000;
 const ARCHIVES_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_CACHED_MONTH_ARCHIVES = 24;
 
-export interface ChesscomApiPlayer {
+interface ChesscomApiPlayer {
   username?: string;
   rating?: number;
   result?: string;
@@ -37,7 +38,7 @@ export interface ChesscomFetchResult {
   hasMoreArchives: boolean;
 }
 
-export interface ChesscomFetchError {
+interface ChesscomFetchError {
   ok: false;
   code: 'invalid' | 'not-found' | 'rate-limit' | 'offline' | 'cors-or-network' | 'http';
   message: string;
@@ -68,24 +69,6 @@ function enqueueSerial<T>(fn: () => Promise<T>): Promise<T> {
 export function clearChesscomSessionCache(): void {
   archiveListCache.clear();
   monthGamesCache.clear();
-}
-
-function waitMs(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'));
-      return;
-    }
-    const timer = globalThis.setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      globalThis.clearTimeout(timer);
-      reject(new DOMException('Aborted', 'AbortError'));
-    };
-    signal?.addEventListener('abort', onAbort, { once: true });
-  });
 }
 
 interface PoliteFetchOptions {

@@ -7,12 +7,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useCoachSettings } from '../coach/coachSettingsStore';
 import { useGeminiStatus } from '../ai/useGeminiStatus';
-import {
-  loadCoachSettings,
-  saveCoachSettings,
-  type CoachSettings,
-} from '../coach/types';
 import { Board } from '../components/Board';
 import { CapturedPieces } from '../components/CapturedPieces';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -22,14 +18,17 @@ import { LessonControls } from '../components/LessonControls';
 import { MoveList } from '../components/MoveList';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SidePanel, type SideTabDefinition } from '../components/SidePanel';
+import { markFor } from '../analysis/types';
 import { WatchCoachTab } from '../components/WatchCoachTab';
-import { formatApproxRating } from '../engine/strength';
+import { TabLoading } from '../components/ui/TabLoading';
+import { bookPliesOf } from '../history/openings';
+import { BOT_RATING_MAX, formatApproxRating } from '../engine/strength';
 import {
   createSavedGameId,
   type SavedGame,
   type SavedGameResult,
 } from '../history/storage';
-import type { BoardTheme, UiTheme } from '../hooks/useAppearance';
+import type { UiTheme } from '../hooks/useAppearance';
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useLessonPlayer } from '../hooks/useLessonPlayer';
 import { useSoundSettings } from '../hooks/useSoundSettings';
@@ -50,6 +49,7 @@ import {
 import type { WatchDrawRulesSettings } from '../watch/drawRules';
 import type { WatchMatchConfig } from '../watch/openings';
 import { useMatch, type MatchSpeedMultiplier } from '../watch/useMatch';
+import { Select } from '../components/ui/Select';
 
 const LazyHistoryTab = lazy(() => import('../components/HistoryTab'));
 const LazyStatsTab = lazy(() => import('../components/StatsTab'));
@@ -71,15 +71,6 @@ type PendingWatchLeave =
   | { kind: 'play-from-here'; fen: string }
   | { kind: 'practice'; positions: PracticePosition[] };
 
-function TabLoadingFallback({ label }: { label: string }) {
-  return (
-    <div className="tab-loading-state" role="status">
-      <span className="spinner" aria-hidden="true" />
-      <span>Loading {label}…</span>
-    </div>
-  );
-}
-
 export interface WatchScreenProps {
   initialConfig: WatchMatchConfig;
   savedWatchGame?: SavedGame | null;
@@ -92,11 +83,9 @@ export interface WatchScreenProps {
     patch: Partial<WatchCommentarySettings>,
   ) => void;
   theme: UiTheme;
-  boardTheme: BoardTheme;
   onToggleTheme: () => void;
   onUpdateAppearance: (patch: {
     theme?: UiTheme;
-    boardTheme?: BoardTheme;
   }) => void;
   showShortcuts: boolean;
   onShowWelcome: () => void;
@@ -127,7 +116,6 @@ export function WatchScreen({
   watchCommentarySettings: commentarySettings,
   onUpdateWatchCommentarySettings,
   theme,
-  boardTheme,
   onToggleTheme,
   onUpdateAppearance,
   showShortcuts,
@@ -149,10 +137,7 @@ export function WatchScreen({
   const [mobileTab, setMobileTab] = useState<MobileTabId>('coach');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [showDebug, setShowDebug] = useState(false);
-  const [coachSettings, setCoachSettings] = useState<CoachSettings>(() =>
-    loadCoachSettings(),
-  );
+  const [coachSettings, updateCoachSettings] = useCoachSettings();
   const [showReportOverride, setShowReportOverride] = useState<boolean | null>(
     savedWatchGame ? true : null,
   );
@@ -227,7 +212,6 @@ export function WatchScreen({
     drawRules: watchDrawRules,
     commentarySettings,
     coachStyle: coachSettings.style,
-    showBoardBubble: coachSettings.showBoardBubble,
     isCoachSpeaking: lesson.isSpeaking,
     soundSettings,
     isMuted,
@@ -254,14 +238,6 @@ export function WatchScreen({
         ? showReportOverride
         : match.isSavedReviewMode || match.drawReason === null
       : false;
-
-  const updateCoachSettings = useCallback((patch: Partial<CoachSettings>) => {
-    setCoachSettings((prev) => {
-      const next = { ...prev, ...patch };
-      saveCoachSettings(next);
-      return next;
-    });
-  }, []);
 
   const updateCommentarySettings = useCallback(
     (patch: Partial<WatchCommentarySettings>) => {
@@ -317,6 +293,8 @@ export function WatchScreen({
     setIsInteractiveLesson(false);
     match.goToStart();
   }, [lesson, match]);
+
+  const bookPlies = useMemo(() => bookPliesOf(match.history), [match.history]);
 
   const handleGoToLive = useCallback(() => {
     lesson.skip();
@@ -739,6 +717,7 @@ export function WatchScreen({
             onReplayCommentary={handleReplayCommentary}
             activeMove={match.activeMove}
             activeRecord={match.activeRecord}
+            bookPlies={bookPlies}
             isActiveAnalyzing={match.isActiveAnalyzing}
             isLive={match.isLive}
             displayedFen={match.displayedFen}
@@ -778,7 +757,7 @@ export function WatchScreen({
         icon: 'history',
         badge: gameHistory.games.length > 0 ? gameHistory.games.length : null,
         render: () => (
-          <Suspense fallback={<TabLoadingFallback label="History" />}>
+          <Suspense fallback={<TabLoading label="History" />}>
             <LazyHistoryTab
               games={gameHistory.games}
               activeReviewGameId={savedWatchGame?.id ?? null}
@@ -816,7 +795,7 @@ export function WatchScreen({
         label: 'Stats',
         icon: 'barChart',
         render: () => (
-          <Suspense fallback={<TabLoadingFallback label="Stats" />}>
+          <Suspense fallback={<TabLoading label="Stats" />}>
             <LazyStatsTab
               games={gameHistory.games}
               solvedPractice={gameHistory.solvedPractice}
@@ -840,32 +819,26 @@ export function WatchScreen({
         label: 'Settings',
         icon: 'settings',
         render: () => (
-          <Suspense fallback={<TabLoadingFallback label="Settings" />}>
+          <Suspense fallback={<TabLoading label="Settings" />}>
             <LazyCoachSettings
               settings={coachSettings}
               speechSupported={lesson.speechSupported}
               voices={lesson.voices}
               measuredWpm={lesson.measuredWpm}
               isTestingSpeed={lesson.isTestingSpeed}
-              skillLevel={20}
+              botRating={BOT_RATING_MAX}
               engineDisabled
               hideOpponentStrength
-              onSkillChange={() => {}}
+              onBotRatingChange={() => {}}
               theme={theme}
-              boardTheme={boardTheme}
               onThemeChange={(nextTheme) =>
                 onUpdateAppearance({ theme: nextTheme })
-              }
-              onBoardThemeChange={(nextBoardTheme) =>
-                onUpdateAppearance({ boardTheme: nextBoardTheme })
               }
               isMasterMuted={isMuted}
               onToggleMasterMute={() => setIsMuted((prev) => !prev)}
               soundSettings={soundSettings}
               onUpdateSoundSettings={updateSoundSettings}
               onToggleRankSound={toggleRankSound}
-              showDebug={showDebug}
-              onToggleDebug={() => setShowDebug((prev) => !prev)}
               onUpdate={updateCoachSettings}
               onTestVoice={lesson.testVoice}
               gemini={gemini}
@@ -896,11 +869,11 @@ export function WatchScreen({
     ],
     [
       activeTourIndex,
-      boardTheme,
       buildCurrentWatchSavedGame,
       coachSettings,
       commentarySettings,
       gameHistory,
+      bookPlies,
       gemini,
       handleEndAndReview,
       handleRematchSwapped,
@@ -951,7 +924,6 @@ export function WatchScreen({
       onWatchDrawRulesChange,
       requestLeave,
       savedWatchGame?.id,
-      showDebug,
       showReportView,
       soundSettings,
       theme,
@@ -1051,15 +1023,11 @@ export function WatchScreen({
                 badgeClass={
                   lesson.currentStep
                     ? null
-                    : (match.boardBadgeRecord?.class ?? null)
+                    : match.boardBadgeRecord && markFor(match.boardBadgeRecord, bookPlies)
                 }
                 arrows={[]}
                 hintFromSquare={null}
                 lessonStep={lesson.currentStep}
-                lessonStepIndex={lesson.stepIndex}
-                lessonTotalSteps={lesson.steps.length}
-                isLessonSpeaking={lesson.isSpeaking}
-                showLessonBubble={coachSettings.showBoardBubble}
                 canDragPiece={noopDrag}
                 onPieceDrop={noopDrop}
                 onPieceDragStart={noopVoid}
@@ -1245,7 +1213,7 @@ export function WatchScreen({
                   <span>{watchVoiceEnabled ? 'Voice' : 'Muted'}</span>
                 </button>
 
-                <select
+                <Select
                   id="watch-controls-commentary-select"
                   className="watch-controls-select"
                   aria-label="Commentary mode"
@@ -1260,7 +1228,7 @@ export function WatchScreen({
                   <option value="every-move">Every move</option>
                   <option value="key-moments">Key moments</option>
                   <option value="silent">Silent</option>
-                </select>
+                </Select>
 
                 <button
                   type="button"
@@ -1337,6 +1305,7 @@ export function WatchScreen({
             <MoveList
               movePairs={match.movePairs}
               moveRecordsByPly={match.moveRecordsByPly}
+              bookPlies={bookPlies}
               viewIndex={match.viewIndex}
               isLive={match.isLive}
               onSelectMove={handleSelectMove}

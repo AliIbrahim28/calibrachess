@@ -1,66 +1,63 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
+import { syncPieceSettings } from '../pieces/pieceSet';
+import {
+  parseAppearance,
+  serializeAppearance,
+  type AppearanceSettings,
+} from './appearanceModel';
 
-export type UiTheme = 'dark' | 'light';
-export type BoardTheme = 'wood' | 'green' | 'slate';
-
-export interface AppearanceSettings {
-  theme: UiTheme;
-  boardTheme: BoardTheme;
-}
+export type { AppearanceSettings,  UiTheme } from './appearanceModel';
 
 const STORAGE_KEY = 'chess-coach-appearance-v1';
 
-const DEFAULT_APPEARANCE: AppearanceSettings = {
-  theme: 'dark',
-  boardTheme: 'wood',
-};
-
-function loadAppearance(): AppearanceSettings {
-  if (typeof window === 'undefined') {
-    return DEFAULT_APPEARANCE;
-  }
+function save(settings: AppearanceSettings) {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_APPEARANCE;
-    const parsed = JSON.parse(raw) as Partial<AppearanceSettings>;
-    return {
-      theme:
-        parsed.theme === 'dark' || parsed.theme === 'light'
-          ? parsed.theme
-          : DEFAULT_APPEARANCE.theme,
-      boardTheme:
-        parsed.boardTheme === 'wood' ||
-        parsed.boardTheme === 'green' ||
-        parsed.boardTheme === 'slate'
-          ? parsed.boardTheme
-          : DEFAULT_APPEARANCE.boardTheme,
-    };
+    window.localStorage.setItem(STORAGE_KEY, serializeAppearance(settings));
   } catch {
-    return DEFAULT_APPEARANCE;
+    // Ignore storage errors
   }
 }
 
-export function useAppearance() {
-  const [appearance, setAppearance] = useState<AppearanceSettings>(() =>
-    loadAppearance(),
-  );
+function loadAppearance(): AppearanceSettings {
+  if (typeof window === 'undefined') {
+    return parseAppearance(null).settings;
+  }
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    raw = null;
+  }
+  const { settings, migrated } = parseAppearance(raw);
+  if (migrated) save(settings);
+  return settings;
+}
 
-  useEffect(() => {
+export function useAppearance() {
+  const [appearance, setAppearance] = useState<AppearanceSettings>(() => {
+    const loaded = loadAppearance();
+    // Seed the piece store before any board renders, so a saved set never flashes the default one.
+    syncPieceSettings(loaded, () => {});
+    return loaded;
+  });
+
+  // Before paint, so one scheme never flashes the other's colours.
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = appearance.theme;
-    document.documentElement.dataset.boardTheme = appearance.boardTheme;
-  }, [appearance.boardTheme, appearance.theme]);
+  }, [appearance.theme]);
 
   const updateAppearance = useCallback((patch: Partial<AppearanceSettings>) => {
     setAppearance((prev) => {
       const next = { ...prev, ...patch };
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage errors
-      }
+      save(next);
       return next;
     });
   }, []);
+
+  // Keep the piece store (used by every board, dialog and palette) in step.
+  useLayoutEffect(() => {
+    syncPieceSettings({ pieceSet: appearance.pieceSet }, updateAppearance);
+  }, [appearance.pieceSet, updateAppearance]);
 
   const toggleTheme = useCallback(() => {
     setAppearance((prev) => {
@@ -68,18 +65,14 @@ export function useAppearance() {
         ...prev,
         theme: prev.theme === 'dark' ? 'light' : 'dark',
       };
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage errors
-      }
+      save(next);
       return next;
     });
   }, []);
 
   return {
     theme: appearance.theme,
-    boardTheme: appearance.boardTheme,
+    pieceSet: appearance.pieceSet,
     updateAppearance,
     toggleTheme,
   };

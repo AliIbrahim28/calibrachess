@@ -19,6 +19,7 @@ export interface PendingClassification {
   fenBefore: string;
   fenAfter: string;
   skipOpeningLeniency?: boolean;
+  drewByRepetition?: boolean;
 }
 
 interface UseMoveAnalysisParams {
@@ -102,7 +103,9 @@ export function useMoveAnalysis({
 
           const chessAfter = new Chess(task.fenAfter);
           const isTerminalAfter =
-            chessAfter.isCheckmate() || chessAfter.isDraw();
+            Boolean(task.drewByRepetition) ||
+            chessAfter.isCheckmate() ||
+            chessAfter.isDraw();
 
           let linesAfter: AnalysisLine[] = [];
           if (!isTerminalAfter) {
@@ -147,6 +150,7 @@ export function useMoveAnalysis({
             linesBefore,
             linesAfter,
             skipOpeningLeniency: task.skipOpeningLeniency,
+            drewByRepetition: task.drewByRepetition,
           });
 
           if (
