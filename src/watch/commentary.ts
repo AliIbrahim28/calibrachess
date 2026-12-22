@@ -251,7 +251,11 @@ function isPassedPawnMove(fenAfter: string, toSquare: Square, color: 'w' | 'b'):
   }
 }
 
-function describeWhatMoveDoes(move: GameMove, record: ClassifiedMoveRecord): string {
+function describeWhatMoveDoes(
+  move: GameMove,
+  record: ClassifiedMoveRecord,
+  isError: boolean,
+): string {
   if (move.san.includes('#')) return 'delivers checkmate';
   if (move.san === 'O-O' || move.san === 'O-O-O') {
     return 'castles to keep the king safe';
@@ -277,14 +281,19 @@ function describeWhatMoveDoes(move: GameMove, record: ClassifiedMoveRecord): str
   if (move.piece === 'p' && ['d4', 'e4', 'd5', 'e5', 'c4', 'c5'].includes(move.to)) {
     return 'claims central space';
   }
-  if (move.piece === 'r') {
-    return 'activates the rook';
-  }
-  if (move.piece === 'q') {
-    return 'repositions the queen to add pressure';
-  }
+  // Kind words like these don't fit a mistake.
+  if (move.piece === 'r' && !isError) return 'activates the rook';
+  if (move.piece === 'q' && !isError) return 'repositions the queen to add pressure';
   return `moves the ${PIECE_NAMES[move.piece]} to ${move.to}`;
 }
+
+/** The coach's reasons talk to the player. In Watch nobody is "you". */
+function aboutThePlayer(reason: string): string {
+  return reason.replace(/\byour\b/g, 'the').replace(/\bYour\b/g, 'The');
+}
+
+/** Reasons that add something to "develops the knight" or "captures a pawn". */
+const TELLING_REASON = /^(wins |places |is )/;
 
 export interface WatchCommentaryItem {
   ply: number;
@@ -359,12 +368,12 @@ export function buildWatchMoveCommentary(
     mode: sayNamesMode,
   });
   const meta = MOVE_MARK_META[record.class];
-  const whatItDoes = describeWhatMoveDoes(move, record);
   const opponentReplySan = getOpponentReplySan(record);
   const isError =
     record.class === 'inaccuracy' ||
     record.class === 'mistake' ||
     record.class === 'blunder';
+  const whatItDoes = describeWhatMoveDoes(move, record, isError);
 
   const includeName =
     actorName !== null &&
@@ -442,11 +451,10 @@ export function buildWatchMoveCommentary(
         );
       }
       if (betterSan && betterSan !== move.san) {
-        const whyBetter =
-          bestAdvice?.reasons[0] ?? 'kept the pieces better coordinated';
-        sentences.push(
-          `${betterSan} was better because it ${whyBetter.charAt(0).toLowerCase()}${whyBetter.slice(1)}.`,
+        const whyBetter = aboutThePlayer(
+          bestAdvice?.reasons[0] ?? 'keeps the pieces better coordinated',
         );
+        sentences.push(`${betterSan} was better because it ${whyBetter}.`);
       }
       if (punishResult) {
         sentences.push(punishResult.sentence);
@@ -493,8 +501,11 @@ export function buildWatchMoveCommentary(
         sentences.push(
           `This was the only strong move, holding the evaluation at ${formatEvalNumber(record.evalAfterCp, record.mateAfter)}.`,
         );
-      } else if (bestAdvice?.reasons[0] && record.uci === record.bestMoveUci) {
-        sentences.push(`${bestAdvice.reasons[0]}.`);
+      } else if (bestAdvice && record.uci === record.bestMoveUci) {
+        const news = bestAdvice.reasons.find(
+          (reason) => TELLING_REASON.test(reason) && !(move.captured && reason === `wins a ${PIECE_NAMES[move.captured]}`),
+        );
+        if (news) sentences.push(`It ${aboutThePlayer(news)}.`);
       }
     }
   }
@@ -638,7 +649,9 @@ export function buildWhyThisMoveLesson(params: {
     });
     steps.push({
       id: `why-${record.ply}-reply`,
-      text: sanitize(`${opponentReplySan} is the strongest reply. ${warnExpl.body}`),
+      text: sanitize(
+        `${opponentReplySan} is the strongest reply. ${aboutThePlayer(warnExpl.body)}`,
+      ),
       arrows: [{ from: replyFrom, to: replyTo, color: 'red' }],
       highlights: [{ square: replyTo, color: 'red' }],
       bubbleSquare: replyTo,
@@ -658,8 +671,9 @@ export function buildWhyThisMoveLesson(params: {
       : null;
 
   if (bestFrom && bestTo && (isError || record.bestMoveUci !== record.uci)) {
-    const whyBetter =
-      bestAdvice?.explanation || 'It kept the position better coordinated.';
+    const whyBetter = aboutThePlayer(
+      bestAdvice?.explanation || 'It kept the position better coordinated.',
+    );
     steps.push({
       id: `why-${record.ply}-best`,
       text: sanitize(`Best move was ${record.bestMoveSan}. ${whyBetter}`),
@@ -673,7 +687,7 @@ export function buildWhyThisMoveLesson(params: {
     steps.push({
       id: `why-${record.ply}-confirm-best`,
       text: sanitize(
-        `${move.san} matched the top choice (${meta.label}). ${bestAdvice.explanation}`,
+        `${move.san} matched the top choice (${meta.label}). ${aboutThePlayer(bestAdvice.explanation)}`,
       ),
       arrows: [{ from: bestFrom, to: bestTo, color: 'blue' }],
       highlights: [{ square: bestTo, color: 'blue' }],

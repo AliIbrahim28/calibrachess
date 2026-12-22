@@ -6,7 +6,7 @@ import {
   buildWarningExplanation,
   getPraiseMessage,
 } from './explain';
-import { PATTERN_LABELS, PIECE_NAMES } from './patterns';
+import { PATTERN_WARNINGS, PIECE_NAMES } from './patterns';
 import {
   SPOKEN_LINE_PREVIEW_PLIES,
   summarizeSpokenLine,
@@ -390,8 +390,9 @@ export function buildWarningLesson(
     const patternText = geminiNextTime
       ? geminiNextTime
       : pattern
-        ? `Next time, look out for ${PATTERN_LABELS[pattern].toLowerCase()} before you move. ${explanation.nextTimeTip ?? ''}`
-        : `Next time, ${explanation.nextTimeTip ?? 'double-check your opponent’s sharpest reply before moving.'}`;
+        ? `Next time, look out for ${PATTERN_WARNINGS[pattern]} before you move. ${explanation.nextTimeTip ?? ''}`
+        : (explanation.nextTimeTip ??
+          'Next time, double-check your opponent’s sharpest reply before moving.');
 
     steps.push({
       id: `warn-${moveRecord.ply}-takeaway`,

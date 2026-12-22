@@ -233,7 +233,11 @@ export function buildBestMoveAdvice(
   if (isOnlyMove) reasons.push(describeOnlyMove(evalCp, secondCp ?? 0));
 
   if (reasons.length === 0) {
-    reasons.push('improves piece coordination and keeps your position solid');
+    reasons.push(
+      evalCp <= -EDGE_CP
+        ? 'makes it hardest for your opponent'
+        : 'improves piece coordination and keeps your position solid',
+    );
   }
 
   // Format Simple (1–2 sentences) vs Detailed (up to 4 sentences)
@@ -245,7 +249,9 @@ export function buildBestMoveAdvice(
     if (reasons.length > 2) {
       extraSentences.push(`It also ${reasons[2]}.`);
     }
-    if (isOnlyMove) {
+    if (top.mate !== null) {
+      // A forced mate needs no plan beyond itself.
+    } else if (isOnlyMove) {
       extraSentences.push(
         'Alternative moves drop significant winning chances here, so precision matters.',
       );
@@ -344,7 +350,10 @@ function describeSlip(record: MoveRecord): string {
     return say(record.class === 'inaccuracy' ? 'there was a forced checkmate here' : 'you missed a forced checkmate');
   }
   if (record.flags.allowedMate) return say('this allows your opponent a forced checkmate');
-  const pawns = Math.min(99, Math.abs(record.evalBeforeCp - record.evalAfterCp) / 100).toFixed(1);
+  const lost = Math.abs(record.evalBeforeCp - record.evalAfterCp) / 100;
+  // The engine's numbers near a mate mean "completely lost", not pawns.
+  if (lost >= 15) return say('this gives the whole game away');
+  const pawns = lost.toFixed(1);
   return say(
     record.class === 'inaccuracy'
       ? `you gave away a little advantage (${pawns} pawns)`
@@ -392,7 +401,7 @@ export function buildWarningExplanation(
     const line = record.topLines[0]?.pv ?? [record.bestMoveUci];
     const missed = describeSwing(swingOfLine(record.fenBefore, line, record.color));
     body = missed
-      ? `${record.bestMoveSan} ${missed}.`
+      ? `Better was ${record.bestMoveSan}, which ${missed}.`
       : `${record.bestMoveSan} was the stronger way to go.`;
   } else {
     body = `Playing ${record.bestMoveSan} instead keeps your pieces better coordinated and avoids giving your opponent the initiative.`;
@@ -413,7 +422,7 @@ export function buildWarningExplanation(
         'Check diagonals and files where your king or queen lines up with another piece.';
     } else if (pattern === 'back-rank') {
       nextTimeTip =
-        'Give your castled king a breathing square (luft) or keep a rook guarding the back rank.';
+        'Give your king a breathing square (luft) or keep a rook guarding the back rank.';
     } else if (record.flags.allowedMate) {
       nextTimeTip =
         'Always check your opponent’s checks and mate threats before pushing pawns near your king.';

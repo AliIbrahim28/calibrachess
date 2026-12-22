@@ -570,20 +570,14 @@ function describeOpponentMoveSentence(
     };
   }
 
-  if (mv.piece === 'n' || mv.piece === 'b') {
-    const verb = isDeveloping(mv) ? 'developing' : 'moving';
-    return {
-      isKey: false,
-      isPunishment: false,
-      text: `In the game, your opponent played ${mv.san}, ${verb} their ${PIECE_NAMES[mv.piece]} to ${mv.to}.`,
-      color: 'blue',
-    };
-  }
-
   return {
     isKey: false,
     isPunishment: false,
-    text: `In the game, your opponent played ${mv.san}, aiming to improve piece activity around ${mv.to}.`,
+    text: `In the game, your opponent played ${mv.san}, ${
+      mv.piece === 'p'
+        ? 'pushing a pawn'
+        : `${isDeveloping(mv) ? 'developing' : 'moving'} their ${PIECE_NAMES[mv.piece]}`
+    } to ${mv.to}.`,
     color: 'blue',
   };
 }
@@ -659,7 +653,7 @@ function getPracticeTipForPattern(
     case 'pin':
       return 'Notice pieces lined up with your king or queen before moving their shield.';
     case 'back-rank':
-      return 'Make a small escape square for your castled king when rooks stay on the board.';
+      return 'Make a small escape square for your king when rooks stay on the board.';
     case 'skewer':
       return 'Keep valuable pieces off the same open line as your king.';
     case 'overloaded-piece':

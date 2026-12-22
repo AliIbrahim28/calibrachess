@@ -1,12 +1,15 @@
 import { Chess, type PieceSymbol } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { classifyMove } from '../analysis/classify';
+import type { MoveClass, MoveRecord } from '../analysis/types';
 import { shortReason } from '../components/play/scoresheetModel';
 import type { AnalysisLine } from '../engine/types';
 import { buildBestMoveAdvice, buildWarningExplanation } from './explain';
-import { describeSwing, settleTrades } from './material';
+import { describeSwing, settleTrades, swingOfLine } from './material';
+import { captureOutcome, headsForCenter, isDeveloping, rooksAreConnected } from './moveFacts';
 import { detectPrimaryPattern } from './patterns';
 import { detectGamePhase, generateStrategyPlan } from './strategy';
+import { detectThreat } from './threats';
 
 /** Things the coach used to say that were not true (review, Dec 2026). */
 
@@ -136,5 +139,116 @@ describe('a missed mate', () => {
       style: 'simple',
     });
     expect(text.headline).toBe('Blunder! You missed a forced checkmate');
+  });
+});
+
+describe('what a move does', () => {
+  it('is only development from the starting square', () => {
+    expect(isDeveloping({ piece: 'n', from: 'g8', color: 'b' })).toBe(true);
+    expect(isDeveloping({ piece: 'n', from: 'c3', color: 'w' })).toBe(false);
+    expect(isDeveloping({ piece: 'n', from: 'f1', color: 'w' })).toBe(false);
+    expect(isDeveloping({ piece: 'r', from: 'a1', color: 'w' })).toBe(false);
+  });
+
+  it('tells a won piece from a trade and from taking back', () => {
+    const taken = { from: 'd3', to: 'e4' };
+    const loose = 'rnbqkb1r/pppp1ppp/8/4p3/4n3/3B4/PPPP1PPP/RNBQK1NR w KQkq - 0 4';
+    const guarded = 'rnbqkb1r/ppp2ppp/8/3pp3/4n3/3B4/PPPP1PPP/RNBQK1NR w KQkq - 0 4';
+    expect(captureOutcome({ fenBefore: loose, ...taken }, null)).toBe('won');
+    expect(captureOutcome({ fenBefore: guarded, ...taken }, null)).toBe('traded');
+    expect(captureOutcome({ fenBefore: loose, ...taken }, null, { to: 'e4', captured: 'p' })).toBe('took-back');
+    // The knight is loose, but so is White's queen on h5 once the bishop has left.
+    const swap = 'rnbqkb2/pppp1p1p/6p1/4p2Q/4n3/3B4/PPPP1PPP/RNB1K1NR w KQq - 0 6';
+    expect(captureOutcome({ fenBefore: swap, ...taken }, 'g6h5')).toBe('traded');
+  });
+
+  it('knows an en passant capture', () => {
+    const fen = '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2';
+    expect(captureOutcome({ fenBefore: fen, from: 'e5', to: 'd6' }, null)).toBe('won');
+  });
+
+  it('connects rooks only when nothing stands between them', () => {
+    expect(rooksAreConnected('4k3/8/8/8/8/8/8/R4RK1 b - - 0 1', 'w')).toBe(true);
+    expect(rooksAreConnected('4k3/8/8/8/8/8/8/RN3RK1 b - - 0 1', 'w')).toBe(false);
+  });
+
+  it('knows which way the centre is', () => {
+    expect(headsForCenter('g1', 'f2')).toBe(true);
+    expect(headsForCenter('f2', 'g1')).toBe(false);
+    expect(headsForCenter('e4', 'd5')).toBe(false);
+  });
+});
+
+describe('material won by a line', () => {
+  const fen = 'rnbqkb1r/pppp1ppp/8/4p3/4n3/3B4/PPPP1PPP/RNBQK1NR w KQkq - 0 4';
+  it('counts nothing that the same line gives back', () => {
+    expect(describeSwing(swingOfLine(fen, ['d3e4'], 'w'))).toBe('wins a knight');
+    // ...d5 and ...dxe4 get the piece back.
+    expect(describeSwing(swingOfLine(fen, ['d3e4', 'd7d5', 'g1f3', 'd5e4'], 'w'))).toBeNull();
+  });
+});
+
+describe('hints', () => {
+  const reasons = (fen: string, lines: AnalysisLine[], player: 'w' | 'b' = 'w') =>
+    buildBestMoveAdvice({ fen, playerColor: player, lines, threat: null, style: 'simple' })!.reasons.join('; ');
+
+  it('call a file open only without pawns, and only when the rook gets there', () => {
+    const fen = '6k1/3p1ppp/8/8/8/8/5PPP/R4RK1 w - - 0 1';
+    expect(reasons(fen, [line('f1d1', 0)])).toContain('half-open d-file');
+    expect(reasons(fen, [line('f1c1', 0)])).toContain('the open c-file');
+    expect(reasons(fen, [line('a1a7', 0)])).not.toContain('file');
+  });
+
+  it('do not promise a solid position in a lost one', () => {
+    const fen = '6k1/5ppp/8/8/8/8/q4PPP/6K1 w - - 0 1';
+    expect(reasons(fen, [line('h2h3', -900), line('g2g3', -910)])).toBe('makes it hardest for your opponent');
+    expect(reasons(fen, [line('h2h3', -200), line('g2g3', -900)])).toContain('toughest fight');
+  });
+
+  it('say a move keeps the advantage only when the others lose it', () => {
+    const fen = '6k1/5ppp/8/8/8/8/5PPP/1Q4K1 w - - 0 1';
+    expect(reasons(fen, [line('h2h3', 900), line('g2g3', 20)])).toContain('keeps your advantage');
+    expect(reasons(fen, [line('h2h3', 900), line('g2g3', 200)])).toContain('clearly the strongest');
+  });
+});
+
+describe('threats', () => {
+  it('are not made of a capture that wins nothing', () => {
+    // Black to pass: Bxc6 only trades a bishop for a guarded knight.
+    const fen = 'r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4';
+    const trade = detectThreat(fen, [line('b5c6', 200), line('a2a3', 0)]);
+    expect(trade.kind).not.toBe('capture');
+    expect(trade.summary).not.toContain('can be captured');
+  });
+});
+
+describe('a slip in words', () => {
+  const headline = (moveClass: MoveClass, before: number, after: number, flags = {}) =>
+    buildWarningExplanation({
+      record: {
+        class: moveClass,
+        evalBeforeCp: before,
+        evalAfterCp: after,
+        bestMoveUci: 'g1f3',
+        bestMoveSan: 'Nf3',
+        fenBefore: new Chess().fen(),
+        color: 'w',
+        topLines: [],
+        flags: { hungPiece: false, missedMate: false, allowedMate: false, missedOpportunity: false, ...flags },
+      } as unknown as MoveRecord,
+      opponentReplySan: null,
+      opponentReplyTargetPiece: null,
+      opponentReplyTargetSquare: null,
+      pattern: null,
+      style: 'simple',
+    }).headline;
+
+  it('never calls a good move a blunder, and never counts a mate in pawns', () => {
+    expect(headline('good', 900, 700, { missedOpportunity: true })).toBe('There was something stronger here');
+    expect(headline('mistake', -100, -10000, { allowedMate: true })).toBe(
+      'Mistake: this allows your opponent a forced checkmate',
+    );
+    expect(headline('blunder', 100, -4000)).toBe('Blunder! This gives the whole game away');
+    expect(headline('mistake', 50, -120)).toBe('Mistake: you lost about 1.7 pawns of advantage');
   });
 });

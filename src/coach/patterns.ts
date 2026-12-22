@@ -32,6 +32,17 @@ export const PATTERN_LABELS: Record<TacticalPattern, string> = {
   mate: 'Checkmate pattern',
 };
 
+/** The same as something to look out for. */
+export const PATTERN_WARNINGS: Record<TacticalPattern, string> = {
+  fork: 'forks',
+  pin: 'pins',
+  skewer: 'skewers',
+  'loose-piece': 'loose pieces',
+  'back-rank': 'a weak back rank',
+  'overloaded-piece': 'overloaded pieces',
+  mate: 'checkmates',
+};
+
 export interface LoosePiece {
   square: Square;
   piece: PieceSymbol;

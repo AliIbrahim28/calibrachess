@@ -99,10 +99,9 @@ export function cleanCommentary(
     text = text.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').trim();
   }
 
-  // Capitalize first letter if cleaning stripped a leading prefix (leaving lowercase start)
-  if (text.length > 0 && /^[a-z]/.test(text) && !/^[a-h][1-8x=]/.test(text)) {
-    text = text.charAt(0).toUpperCase() + text.slice(1);
-  }
-
-  return text;
+  // Cleaning can leave a sentence starting in lowercase. Moves ("e4") stay as they are.
+  return text.replace(
+    /(^|[.!?]\s+)([a-z])(?![1-8x=])/g,
+    (_, before: string, letter: string) => before + letter.toUpperCase(),
+  );
 }

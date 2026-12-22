@@ -135,6 +135,15 @@ describe('cleanCommentary sanitizer (src/voice/cleanCommentary.ts)', () => {
   });
 });
 
+describe('sentence starts', () => {
+  it('are capitalized, but moves are left alone', () => {
+    const text = 'Ada plays d5. Ada left the bishop hanging. exd5 took it. e4 was better.';
+    expect(cleanCommentary(text, { dedupeNames: ['Ada'] })).toBe(
+      'Ada plays d5. It left the bishop hanging. exd5 took it. e4 was better.',
+    );
+  });
+});
+
 describe('Commentary name rules (at most once, consecutive omit, sayNamesMode)', () => {
   it('uses each bot name at most once per commentary and omits on consecutive same-bot commentary', () => {
     const blunder1 = buildWatchMoveCommentary({
