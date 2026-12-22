@@ -682,7 +682,8 @@ export function useChessGame(options: UseChessGameOptions = {}) {
             color: executed.color,
             fenBefore: executed.before,
             fenAfter: executed.after,
-            skipOpeningLeniency: startingFenRef.current !== DEFAULT_POSITION,
+            skipOpeningLeniency:
+              practiceSession !== null || startingFenRef.current !== DEFAULT_POSITION,
           });
         }
 
@@ -921,7 +922,9 @@ export function useChessGame(options: UseChessGameOptions = {}) {
     const currentPos = practiceSession.positions[practiceSession.index];
     if (!currentPos) return;
 
-    const isSolved = isGoodOrBetter(record.class);
+    // The engine can rate the same move a little differently the second time.
+    // The move being practised away from never counts as the answer.
+    const isSolved = isGoodOrBetter(record.class) && record.san !== currentPos.playedSan;
 
     if (isSolved) {
       markPracticeSolved(currentPos.fen, record.san);
@@ -1377,6 +1380,7 @@ export function useChessGame(options: UseChessGameOptions = {}) {
         chess.reset();
       }
       const nextSnap = createSnapshot(chess);
+      setStartingFen(chess.fen());
       setSnapshot(nextSnap);
       setPlayerColor(pos.playerColor);
       setBoardOrientation(pos.playerColor === 'w' ? 'white' : 'black');

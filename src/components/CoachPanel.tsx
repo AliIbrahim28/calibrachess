@@ -231,13 +231,20 @@ export function CoachPanel({
                   role="status"
                 >
                   <Icon name="alert" size={14} />
-                  <span>
-                    <strong>{practiceSession.lastAttemptSan}</strong> wasn't enough:{' '}
-                    {practiceSession.lastAttemptClass
-                      ? MOVE_MARK_META[practiceSession.lastAttemptClass].label
-                      : 'mistake'}
-                    . Try another move.
-                  </span>
+                  {practiceSession.lastAttemptSan === currentPos.playedSan ? (
+                    <span>
+                      <strong>{currentPos.playedSan}</strong> is the move from your game.
+                      Try a different one.
+                    </span>
+                  ) : (
+                    <span>
+                      <strong>{practiceSession.lastAttemptSan}</strong> wasn't enough:{' '}
+                      {practiceSession.lastAttemptClass
+                        ? MOVE_MARK_META[practiceSession.lastAttemptClass].label
+                        : 'mistake'}
+                      . Try another move.
+                    </span>
+                  )}
                 </div>
               )}
 
