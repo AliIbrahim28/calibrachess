@@ -78,6 +78,8 @@ Avoid: graphite + amber, purple gradients, glassmorphism, emoji icons, the same 
 - Arrows: played moves are solid dark ink with a light outline and a "You played …" chip; coach suggestions are dashed blue with a ghost piece and a "Coach suggests …" chip; threats are dashed red. Shape, not colour alone, tells them apart. Overlapping arrows are offset side by side.
 - Nine ratings, best first: Brilliant `!!`, Great `!`, Best (star), Excellent (double tick), Good (tick), Book (open book), Inaccuracy `?!`, Mistake `?`, Blunder `??`. Names, order and one-line meanings live in `MOVE_MARK_META` (`src/analysis/types.ts`), the drawings in `MoveClassGlyph`. Always show the icon, with the word where there is room, never colour alone.
 - Brilliant means a real sacrifice that works (`src/analysis/sacrifice.ts`), so it stays rare. Great skips easy recaptures and mate in one. Book is only a label: the rating underneath is kept, and a book move that goes wrong shows its rating.
+- Ratings go by the win chance a move cost, nothing else. Walking into a mate in a lost game, an even trade or the engine's own move is never a Blunder. In the first six moves Inaccuracy and Mistake are one step softer, except in Practice and "Try a better move". A game drawn by repetition counts as a draw.
+- The coach only says what the board shows. "Won", "hanging", "defends", "developing" and the like come from the checks in `src/analysis/exchange.ts` and `src/coach/moveFacts.ts`; add a check there before adding a claim, and a test in `src/coach/truthful.test.ts`.
 
 ## Coach text never goes on the board
 - No coach text, speech bubbles or explanations over the board. The board only carries arrows, square highlights, ghost pieces, short arrow chips and the class badge.

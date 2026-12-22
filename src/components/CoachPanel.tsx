@@ -626,15 +626,14 @@ export function CoachPanel({
 
         {isGameOver && !selectedReviewMove && reviewableMistakeCount > 0 && (
           <p className="review-select-hint">
-            Select any of your moves in the Moves list below to review its
-            explanation.
+            Pick any of your moves in the Moves tab to see its explanation.
           </p>
         )}
 
         {!settings.enabled && !isGameOver && (
           <p className="coach-panel__off-note">
-            Coach is OFF. Turn Coach ON in the header or Settings tab for live
-            threats, hints, and strategy guidance.
+            The coach is off. Turn it on in the game menu for live threats, hints
+            and advice.
           </p>
         )}
 
