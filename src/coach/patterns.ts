@@ -1,5 +1,7 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import type { AnalysisLine } from '../engine/types';
+import { bestCapture } from '../analysis/exchange';
+import type { MoveRecord } from '../analysis/types';
 import type { TacticalPattern } from './types';
 
 export const PIECE_NAMES: Record<PieceSymbol, string> = {
@@ -166,6 +168,10 @@ export function detectFork(
   }
 
   const defender = oppositeColor(attackerColor);
+  // A piece that can simply be taken forks nothing.
+  if ((bestCapture(fenAfterMove, attackerSquare, defender) ?? -1) >= 0) {
+    return { isFork: false, targets: [] };
+  }
   const attackerValue = PIECE_VALUES[attacker.type];
   const attackedSquares = getSquaresAttackedByPiece(chess, attackerSquare);
 
@@ -345,24 +351,20 @@ export function detectMateThreat(lines: AnalysisLine[]): boolean {
 }
 
 /**
- * Classifies the primary tactical pattern behind a blunder/mistake.
+ * The tactical pattern behind a blunder or mistake, from the side that made it.
  */
-export function detectPrimaryPattern(params: {
-  fenAfter: string;
-  playerColor: Color;
-  opponentReplyUci: string | null;
-  isMateFlag: boolean;
-  isHungPiece: boolean;
-}): TacticalPattern | null {
-  const { fenAfter, playerColor, opponentReplyUci, isMateFlag, isHungPiece } =
-    params;
+export function detectPrimaryPattern(
+  record: Pick<MoveRecord, 'fenAfter' | 'color' | 'opponentReplyUci'> & {
+    flags: Pick<MoveRecord['flags'], 'allowedMate' | 'missedMate' | 'hungPiece'>;
+  },
+): TacticalPattern | null {
+  const { fenAfter, color: playerColor, opponentReplyUci, flags } = record;
 
-  if (isMateFlag) {
-    if (detectBackRankWeakness(fenAfter, playerColor)) {
-      return 'back-rank';
-    }
-    return 'mate';
+  if (flags.allowedMate) {
+    return detectBackRankWeakness(fenAfter, playerColor) ? 'back-rank' : 'mate';
   }
+  // The mate that got away was the other king's.
+  if (flags.missedMate) return 'mate';
 
   const opponentColor = oppositeColor(playerColor);
 
@@ -392,7 +394,7 @@ export function detectPrimaryPattern(params: {
     }
   }
 
-  if (isHungPiece) {
+  if (flags.hungPiece) {
     return 'loose-piece';
   }
 

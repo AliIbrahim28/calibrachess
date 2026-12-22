@@ -140,13 +140,7 @@ export function judgeTryBetterAttempt(params: {
 
   // Worse / still a mistake
   if (classified) {
-    const pattern = detectPrimaryPattern({
-      fenAfter: classified.fenAfter,
-      playerColor: classified.color,
-      opponentReplyUci: classified.opponentReplyUci ?? null,
-      isMateFlag: classified.flags.allowedMate || classified.flags.missedMate,
-      isHungPiece: classified.flags.hungPiece,
-    });
+    const pattern = detectPrimaryPattern(classified);
     const explanation = buildWarningExplanation({
       record: classified,
       opponentReplySan: null,

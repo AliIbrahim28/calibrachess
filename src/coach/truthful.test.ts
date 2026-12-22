@@ -78,15 +78,16 @@ describe('game phase', () => {
 });
 
 describe('pins', () => {
+  const NO_FLAGS = { allowedMate: false, missedMate: false, hungPiece: false };
+
   it('are not blamed when the reply has nothing to do with them', () => {
     // White's bishop on g5 pins the f6 knight to the queen; the reply is h3.
     expect(
       detectPrimaryPattern({
         fenAfter: 'rnbqkb1r/ppp1pppp/5n2/3p2B1/3P4/2N5/PPP1PPPP/R2QKBNR w KQkq - 4 4',
-        playerColor: 'b',
+        color: 'b',
         opponentReplyUci: 'h2h3',
-        isMateFlag: false,
-        isHungPiece: false,
+        flags: NO_FLAGS,
       }),
     ).not.toBe('pin');
   });
@@ -96,10 +97,9 @@ describe('pins', () => {
     expect(
       detectPrimaryPattern({
         fenAfter: 'rnbqkb1r/pppp1ppp/4pn2/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 2 3',
-        playerColor: 'w',
+        color: 'w',
         opponentReplyUci: 'f8b4',
-        isMateFlag: false,
-        isHungPiece: false,
+        flags: NO_FLAGS,
       }),
     ).toBe('pin');
   });

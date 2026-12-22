@@ -18,7 +18,8 @@ const MIN_PIECES_GIVEN = 2;
 /** What a capture takes, counting what a pawn gains by promoting. */
 function gainOf(chess: Chess, from: Square, to: Square, values: Values): number {
   const promotes = chess.get(from)?.type === 'p' && (to[1] === '1' || to[1] === '8');
-  return values[chess.get(to)!.type] + (promotes ? values.q - values.p : 0);
+  // An empty square is a pawn taken en passant.
+  return values[chess.get(to)?.type ?? 'p'] + (promotes ? values.q - values.p : 0);
 }
 
 /**
@@ -157,11 +158,17 @@ export function passTurn(fen: string): Chess | null {
 }
 
 /**
- * True when `by` could win material by taking the piece on `square`, whoever
- * is to move. False when it can't be taken, is defended well enough, or `by`
- * would have to answer a check first.
+ * The most `by` could get by taking the piece on `square`, whoever is to move.
+ * Null when it can't be taken, or when `by` would have to answer a check first.
  */
-export function isHanging(fen: string, square: Square, by: Color): boolean {
+export function bestCapture(fen: string, square: Square, by: Color): number | null {
   const chess = fen.split(' ')[1] === by ? new Chess(fen) : passTurn(fen);
-  return chess !== null && exchangeOn(chess, square) > 0;
+  if (!chess) return null;
+  const nets = takersOf(chess, square).flatMap((from) => netOf(chess, from, square) ?? []);
+  return nets.length > 0 ? Math.max(...nets) : null;
+}
+
+/** True when `by` could win material by taking the piece on `square`. */
+export function isHanging(fen: string, square: Square, by: Color): boolean {
+  return (bestCapture(fen, square, by) ?? 0) > 0;
 }

@@ -101,10 +101,7 @@ interface MoveRefutationInfo {
   pattern: TacticalPattern | null;
 }
 
-function extractMoveRefutation(
-  record: MoveRecord,
-  playerColor: Color,
-): MoveRefutationInfo {
+function extractMoveRefutation(record: MoveRecord): MoveRefutationInfo {
   let opponentReplySan: string | null = null;
   let opponentReplyTargetPiece: PieceSymbol | null = null;
   let opponentReplyTargetSquare: Square | null = null;
@@ -128,13 +125,7 @@ function extractMoveRefutation(
     }
   }
 
-  const pattern = detectPrimaryPattern({
-    fenAfter: record.fenAfter,
-    playerColor,
-    opponentReplyUci: record.opponentReplyUci,
-    isMateFlag: record.flags.allowedMate || record.flags.missedMate,
-    isHungPiece: record.flags.hungPiece,
-  });
+  const pattern = detectPrimaryPattern(record);
 
   return {
     opponentReplySan,
@@ -420,7 +411,7 @@ export function useCoach({
       return null;
     }
 
-    const refutation = extractMoveRefutation(record, playerColor);
+    const refutation = extractMoveRefutation(record);
 
     const bestFrom =
       record.bestMoveUci.length >= 4
@@ -1215,7 +1206,7 @@ export function useCoach({
       if (rec.flags.missedOpportunity) flagCounts.missedOpportunity += 1;
 
       if (isMistakeForBatchExplain(rec)) {
-        const refutation = extractMoveRefutation(rec, playerColor);
+        const refutation = extractMoveRefutation(rec);
         if (refutation.pattern) {
           patternsSet.add(PATTERN_LABELS[refutation.pattern]);
         }
@@ -1247,7 +1238,6 @@ export function useCoach({
     gameOverMessage,
     isGameOver,
     orderedPlayerRecords,
-    playerColor,
     settings.style,
     stats,
   ]);
@@ -1331,8 +1321,8 @@ export function useCoach({
 
   const selectedReviewRefutation = useMemo<MoveRefutationInfo | null>(() => {
     if (!selectedReviewRecord) return null;
-    return extractMoveRefutation(selectedReviewRecord, playerColor);
-  }, [playerColor, selectedReviewRecord]);
+    return extractMoveRefutation(selectedReviewRecord);
+  }, [selectedReviewRecord]);
 
   const selectedReviewKey = selectedReviewRecord
     ? `${selectedReviewRecord.fenBefore}|${selectedReviewRecord.uci}|${settings.style}|${geminiModel}`
@@ -1548,7 +1538,7 @@ export function useCoach({
           finished: false,
         });
 
-        const refutation = extractMoveRefutation(rec, playerColor);
+        const refutation = extractMoveRefutation(rec);
         const key = `${rec.fenBefore}|${rec.uci}|${settings.style}|${geminiModel}`;
 
         const outcome = await explainMoveWithGemini({
@@ -1602,7 +1592,7 @@ export function useCoach({
     };
 
     void runBatch();
-  }, [geminiModel, playerColor, reviewableMistakes, settings.style]);
+  }, [geminiModel, reviewableMistakes, settings.style]);
 
   const speakReviewMove = useCallback(() => {
     if (!selectedReviewRecord || !selectedReviewRefutation) return;

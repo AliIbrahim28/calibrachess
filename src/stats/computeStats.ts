@@ -289,13 +289,7 @@ export function computePlayerStats(
         if (phase === 'opening' && isError) mistakeCounts['opening-mistake'] += 1;
         if (phase === 'endgame' && isError) mistakeCounts['endgame-mistake'] += 1;
 
-        const pattern = detectPrimaryPattern({
-          fenAfter: rec.fenAfter,
-          playerColor: game.playerColor,
-          opponentReplyUci: rec.opponentReplyUci,
-          isMateFlag: rec.flags.allowedMate || rec.flags.missedMate,
-          isHungPiece: rec.flags.hungPiece,
-        });
+        const pattern = detectPrimaryPattern(rec);
 
         if (pattern === 'loose-piece') mistakeCounts['loose-piece'] += 1;
         else if (pattern === 'fork') mistakeCounts.fork += 1;

@@ -9,6 +9,7 @@ import {
   type MoveRecord as ClassifiedMoveRecord,
 } from '../../analysis/types';
 import { formatEvalNumber } from '../../coach/explain';
+import { onlyMoveOutcome } from '../../coach/moveFacts';
 import { PIECE_NAMES } from '../../coach/patterns';
 import { matchOpeningBook } from '../../history/openings';
 import {
@@ -116,13 +117,17 @@ export interface SheetTipItem {
 
 export type SheetItem = SheetRowItem | SheetBookItem | SheetMomentItem | SheetTipItem;
 
-/** Eval drop (pawns x100) that earns the "dropped material" remark on a Good-or-better move. */
-export const DROPPED_MATERIAL_CP = 150;
+/** Eval drop (pawns x100) that earns the "by less" remark on a Good-or-better move. */
+const WINNING_BY_LESS_CP = 150;
 /** Swing (pawns x100) in the player's favour that makes an opponent move a moment. */
 export const OPPONENT_SLIP_CP = 150;
 /** Above this the player is already winning big; an extra swing is not news. */
 export const OPPONENT_SLIP_MAX_BEFORE_CP = 300;
 const EVAL_CLAMP_CP = 1500;
+/** From here a side is winning (pawns x100). */
+const WINNING_CP = 300;
+/** An opponent's slip is no chance while you are still this far behind. */
+const STILL_LOST_CP = -300;
 
 export function classWord(tone: RemarkTone): string {
   return MOVE_MARK_META[tone].label;
@@ -132,18 +137,19 @@ function clampCp(cp: number): number {
   return Math.max(-EVAL_CLAMP_CP, Math.min(EVAL_CLAMP_CP, cp));
 }
 
-/** True when a Good-or-better move still lost 1.5+ pawns of eval (item 8 of the brief). */
-export function keptResultButDroppedMaterial(record: ClassifiedMoveRecord): boolean {
-  if (!isGoodOrBetter(record.class)) return false;
+/** True when a Good-or-better move made a won game 1.5 pawns or more less won. */
+export function isWinningByLess(record: ClassifiedMoveRecord): boolean {
+  if (!isGoodOrBetter(record.class) || record.evalAfterCp < WINNING_CP) return false;
   if (record.mateBefore !== null || record.mateAfter !== null) return false;
   // Giving it up was the point, or the engine would have played the same.
   if (record.class === 'brilliant' || record.uci === record.bestMoveUci) return false;
-  return record.evalBeforeCp - record.evalAfterCp >= DROPPED_MATERIAL_CP;
+  return record.evalBeforeCp - record.evalAfterCp >= WINNING_BY_LESS_CP;
 }
 
 /** Short reason shown after the class word on a routine line. */
 export function shortReason(record: ClassifiedMoveRecord): string | null {
-  if (record.flags.allowedMate) return 'allows a mate';
+  // Nothing to point out when even the engine's own move allows it.
+  if (record.flags.allowedMate && record.uci !== record.bestMoveUci) return 'allows a mate';
   if (record.flags.missedMate) return 'there was a mate here';
   // The hanging-piece flag is a static check. When the engine still rates
   // the move Good or better, the piece is not really lost (it is defended
@@ -151,9 +157,7 @@ export function shortReason(record: ClassifiedMoveRecord): string | null {
   if (record.flags.hungPiece && !isGoodOrBetter(record.class)) {
     return 'leaves a piece hanging';
   }
-  if (keptResultButDroppedMaterial(record)) {
-    return 'kept the result, but dropped material';
-  }
+  if (isWinningByLess(record)) return 'still winning, but by less';
   if (record.flags.missedOpportunity) return 'missed a chance';
   return null;
 }
@@ -174,7 +178,7 @@ export function opponentSlipCp(
   if (next.ply !== previous.ply + 2) return null;
   const before = clampCp(previous.evalAfterCp);
   const after = clampCp(next.evalBeforeCp);
-  if (before > OPPONENT_SLIP_MAX_BEFORE_CP) return null;
+  if (before > OPPONENT_SLIP_MAX_BEFORE_CP || after < STILL_LOST_CP) return null;
   const swing = after - before;
   return swing >= OPPONENT_SLIP_CP ? swing : null;
 }
@@ -247,7 +251,7 @@ function buildPlayerMoment(
   if (record.class === 'brilliant') {
     body = brilliantReason(record);
   } else if (isGreat) {
-    body = note?.text ?? 'Only this move kept your edge.';
+    body = note?.text ?? `Only this move ${onlyMoveOutcome(record.winPctAfter)}.`;
   } else {
     body = note?.detail ? firstSentences(note.detail, 2) : null;
   }

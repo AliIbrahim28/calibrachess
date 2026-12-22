@@ -7,7 +7,7 @@ import {
   buildScoresheet,
   newStandout,
   isPlayerMoment,
-  keptResultButDroppedMaterial,
+  isWinningByLess,
   opponentSlipCp,
   shortReason,
   type BuildScoresheetParams,
@@ -290,18 +290,20 @@ describe('routine moves vs moments', () => {
   });
 });
 
-describe('dropped-material remark (item 8)', () => {
-  it('adds the remark when a Good move still lost 1.5 pawns', () => {
-    const lostCause = record(1, 'a3', 'good', { before: -680, after: -880 });
-    expect(keptResultButDroppedMaterial(lostCause)).toBe(true);
-    expect(shortReason(lostCause)).toBe('kept the result, but dropped material');
+describe('winning by less', () => {
+  it('is said when a Good move made a won game less won', () => {
+    const slower = record(1, 'a3', 'good', { before: 900, after: 700 });
+    expect(shortReason(slower)).toBe('still winning, but by less');
   });
 
-  it('leaves small drops, worse classes and mate scores alone', () => {
-    expect(keptResultButDroppedMaterial(record(1, 'a3', 'good', { before: 50, after: -40 }))).toBe(false);
-    expect(keptResultButDroppedMaterial(record(1, 'a3', 'mistake', { before: 50, after: -200 }))).toBe(false);
-    const mate = { ...record(1, 'a3', 'best', { before: 10000, after: 500 }), mateBefore: 3 };
-    expect(keptResultButDroppedMaterial(mate)).toBe(false);
+  it('is not said about small drops, worse moves, mates or a lost game', () => {
+    const quiet = [
+      record(1, 'a3', 'good', { before: 700, after: 600 }),
+      record(1, 'a3', 'mistake', { before: 900, after: 700 }),
+      record(1, 'a3', 'good', { before: -680, after: -880 }),
+      { ...record(1, 'a3', 'best', { before: 10000, after: 500 }), mateBefore: 3 },
+    ];
+    expect(quiet.map(isWinningByLess)).toEqual([false, false, false, false]);
   });
 });
 

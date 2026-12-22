@@ -227,7 +227,7 @@ export function generateStrategyPlan(
     if (!hasIntactPawnShield(chess, playerColor)) {
       tips.push({
         icon: '👑',
-        text: 'Watch your king safety: your castled pawn shield has gaps.',
+        text: 'Watch your king safety: the pawns in front of your king have gaps.',
       });
     }
 

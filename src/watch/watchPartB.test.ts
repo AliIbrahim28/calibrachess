@@ -143,6 +143,7 @@ describe('Punish detection', () => {
       color: 'b',
       san: 'Ne4',
       uci: 'f6e4',
+      opponentReplyUci: 'd3e4',
       class: 'blunder',
       winPctLoss: 35,
       flags: {
@@ -161,6 +162,7 @@ describe('Punish detection', () => {
       to: 'e4',
       piece: 'b',
       captured: 'n',
+      fenBefore: 'rnbqkb1r/pppp1ppp/8/4p3/4n3/3B4/PPPP1PPP/RNBQK1NR w KQkq - 0 4',
     });
     const currRec = makeRecord({
       ply: 11,
@@ -187,6 +189,32 @@ describe('Punish detection', () => {
     expect(result?.sentence).toContain('Bruno');
     expect(result?.sentence).toContain('knight');
     expect(result?.sentence).not.toMatch(/Stockfish|~|1200|2000/i);
+  });
+
+  it('does not call one half of a trade a won piece', () => {
+    const sentence = (fenBefore: string, captured: 'n' | 'p') =>
+      detectPunishment({
+        previousMove: makeMove({ ply: 10, color: 'b', san: 'Ne4', from: 'f6', to: 'e4', piece: 'n' }),
+        previousRecord: makeRecord({ ply: 10, color: 'b', class: 'mistake' }),
+        previousBotName: 'Ada',
+        currentMove: makeMove({
+          ply: 11,
+          color: 'w',
+          san: 'Bxe4',
+          from: 'd3',
+          to: 'e4',
+          piece: 'b',
+          captured,
+          fenBefore,
+        }),
+        currentRecord: makeRecord({ ply: 11, color: 'w', san: 'Bxe4', uci: 'd3e4', class: 'best' }),
+        currentBotName: 'Bruno',
+      })?.sentence;
+    // The knight is guarded by the d5 pawn: bishop for knight.
+    expect(sentence('rnbqkb1r/ppp2ppp/8/3pp3/4n3/3B4/PPPP1PPP/RNBQK1NR w KQkq - 0 4', 'n')).toBe(
+      "Bruno punished Ada's mistake immediately with Bxe4.",
+    );
+    expect(sentence('rnbqkb1r/pppp1ppp/8/4p3/4n3/3B4/PPPP1PPP/RNBQK1NR w KQkq - 0 4', 'n')).toContain('winning the knight');
   });
 
   it('detects when the opponent misses the punishment', () => {

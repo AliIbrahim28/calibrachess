@@ -28,6 +28,7 @@ import {
   summarizeSpokenLine,
   truncateLineAtLimitAndTerminal,
 } from '../coach/lineExtend';
+import { isDeveloping } from '../coach/moveFacts';
 import { detectGamePhase } from '../coach/strategy';
 import {
   clampMovesAhead,
@@ -272,13 +273,7 @@ function describeWhatMoveDoes(move: GameMove, record: ClassifiedMoveRecord): str
   if (move.piece === 'p' && isPassedPawnMove(record.fenAfter, move.to, move.color)) {
     return 'pushes a passed pawn';
   }
-  if (
-    (move.piece === 'n' || move.piece === 'b') &&
-    ((move.color === 'w' && move.from[1] === '1') ||
-      (move.color === 'b' && move.from[1] === '8'))
-  ) {
-    return `develops the ${PIECE_NAMES[move.piece]} toward the center`;
-  }
+  if (isDeveloping(move)) return `develops the ${PIECE_NAMES[move.piece]}`;
   if (move.piece === 'p' && ['d4', 'e4', 'd5', 'e5', 'c4', 'c5'].includes(move.to)) {
     return 'claims central space';
   }
@@ -410,13 +405,7 @@ export function buildWatchMoveCommentary(
       : null;
 
   const pattern = isError
-    ? detectPrimaryPattern({
-        fenAfter: record.fenAfter,
-        playerColor: record.color,
-        opponentReplyUci: record.opponentReplyUci,
-        isMateFlag: record.flags.allowedMate,
-        isHungPiece: record.flags.hungPiece,
-      })
+    ? detectPrimaryPattern(record)
     : null;
 
   const sentences: string[] = [];
@@ -604,13 +593,7 @@ export function buildWhyThisMoveLesson(params: {
       : null;
 
   const pattern = isError
-    ? detectPrimaryPattern({
-        fenAfter: record.fenAfter,
-        playerColor: record.color,
-        opponentReplyUci: record.opponentReplyUci,
-        isMateFlag: record.flags.allowedMate,
-        isHungPiece: record.flags.hungPiece,
-      })
+    ? detectPrimaryPattern(record)
     : null;
   const opponentReplySan = getOpponentReplySan(record);
 

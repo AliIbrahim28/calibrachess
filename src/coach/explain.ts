@@ -1,12 +1,11 @@
-import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { scoreToCp, uciPvToSan, winPct } from '../analysis/classify';
 import type { MoveClass, MoveRecord } from '../analysis/types';
 import type { AnalysisLine } from '../engine/types';
-import {
-  PATTERN_LABELS,
-  PIECE_NAMES,
-} from './patterns';
-import { describeSwing, settleTrades, type MaterialSwing } from './material';
+import { oppositeColor, PATTERN_LABELS, PIECE_NAMES } from './patterns';
+import { isHanging } from '../analysis/exchange';
+import { describeSwing, swingOfLine } from './material';
+import { fileFor, headsForCenter, isDeveloping } from './moveFacts';
 import {
   truncateLineAtLimitAndTerminal,
   type LineTermination,
@@ -70,39 +69,6 @@ export function getPraiseMessage(moveClass: MoveClass): string {
   return 'Solid move';
 }
 
-/** What the first moves of a line win for `playerColor`, equal trades left out. */
-function materialSwingInPv(
-  fen: string,
-  pvUci: string[],
-  playerColor: Color,
-  maxPlies: number = 4,
-): MaterialSwing {
-  const chess = new Chess(fen);
-  const won: PieceSymbol[] = [];
-  const lost: PieceSymbol[] = [];
-
-  for (const uci of pvUci.slice(0, maxPlies)) {
-    if (uci.length < 4) break;
-    try {
-      const moved = chess.move({
-        from: uci.slice(0, 2) as Square,
-        to: uci.slice(2, 4) as Square,
-        promotion:
-          uci.length >= 5
-            ? (uci[4] as 'q' | 'r' | 'b' | 'n')
-            : undefined,
-      });
-      if (moved.captured) {
-        (moved.color === playerColor ? won : lost).push(moved.captured);
-      }
-    } catch {
-      break;
-    }
-  }
-
-  return settleTrades(won, lost);
-}
-
 /** Who a score favours, in words. `cp` is from `mover`'s side. */
 function describeBalance(cp: number, mover: Color): string {
   const size = Math.abs(cp);
@@ -111,6 +77,52 @@ function describeBalance(cp: number, mover: Color): string {
   if (size < 150) return `leaves ${side} slightly better`;
   if (size < 300) return `leaves ${side} clearly better`;
   return `leaves ${side} winning`;
+}
+
+/** Your side is better from here up, and lost from here down (pawns x100). */
+const EDGE_CP = 150;
+
+function describeOnlyMove(evalCp: number, secondCp: number): string {
+  if (evalCp <= -EDGE_CP) return 'puts up the toughest fight';
+  if (evalCp < EDGE_CP) return 'is the only move that holds your position together';
+  return secondCp < EDGE_CP
+    ? 'is the only move that keeps your advantage'
+    : 'is clearly the strongest move';
+}
+
+/** Both of your bishops against one, still true after the reply. */
+function winsBishopPair(fen: string, lineUci: string[], player: Color): boolean {
+  const chess = new Chess(fen);
+  try {
+    for (const uci of lineUci.slice(0, 2)) {
+      chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    }
+  } catch {
+    return false;
+  }
+  const bishops = (color: Color) => chess.findPiece({ type: 'b', color }).length;
+  return bishops(player) === 2 && bishops(oppositeColor(player)) < 2;
+}
+
+/** How a move deals with a threat, or null when it is an answer in some other way. */
+function answerToThreat(threat: DetectedThreat, move: Move, player: Color): string | null {
+  const target = threat.targetSquare;
+  if (!threat.hasThreat || !threat.from) return null;
+  if (move.to === threat.from) return 'captures the threatening piece';
+  if (!target) return null;
+
+  const opponent = oppositeColor(player);
+  const piece = PIECE_NAMES[threat.targetPiece ?? 'p'];
+  if (move.from === target) {
+    return isHanging(move.after, move.to, opponent)
+      ? null
+      : `moves your threatened ${piece} to safety`;
+  }
+  if (threat.kind !== 'capture' || isHanging(move.after, target, opponent)) return null;
+  const defends = new Chess(move.after).attackers(target, player).includes(move.to);
+  return defends
+    ? `defends your threatened ${piece} on ${target}`
+    : `keeps your ${piece} on ${target} safe`;
 }
 
 export interface BuildBestMoveAdviceInput {
@@ -177,7 +189,7 @@ export function buildBestMoveAdvice(
     return null;
   }
 
-  const wins = describeSwing(materialSwingInPv(fen, top.pv, playerColor));
+  const wins = describeSwing(swingOfLine(fen, top.pv, playerColor));
 
   // Rule checks on the engine line
   if (top.mate !== null && top.mate > 0) {
@@ -187,43 +199,20 @@ export function buildBestMoveAdvice(
   }
 
   if (chess.isCheck() && !(top.mate !== null && top.mate > 0)) {
-    reasons.push('gives check and seizes the initiative');
+    reasons.push('gives check');
   }
 
-  // Threat defense check
-  if (threat?.hasThreat && threat.targetSquare) {
-    if (from === threat.targetSquare) {
-      reasons.push(
-        `moves your threatened ${PIECE_NAMES[playedMove.piece]} to safety`,
-      );
-    } else if (threat.from && to === threat.from) {
-      reasons.push('captures the threatening piece');
-    } else {
-      const afterChess = new Chess(fenAfterBest);
-      if (afterChess.attackers(threat.targetSquare, playerColor).length > 0) {
-        const pieceWord = threat.targetPiece
-          ? PIECE_NAMES[threat.targetPiece]
-          : 'piece';
-        reasons.push(`defends your threatened ${pieceWord} on ${threat.targetSquare}`);
-      } else {
-        reasons.push('neutralizes your opponent’s threat');
-      }
-    }
-  }
+  const threatAnswer = threat ? answerToThreat(threat, playedMove, playerColor) : null;
+  if (threatAnswer) reasons.push(threatAnswer);
 
   // Castling / king safety / endgame king activation
   if (playedMove.isKingsideCastle() || playedMove.isQueensideCastle()) {
     reasons.push('castles your king to safety and brings a rook into play');
-  } else if (playedMove.piece === 'k' && phase === 'endgame') {
+  } else if (playedMove.piece === 'k' && phase === 'endgame' && headsForCenter(from, to)) {
     reasons.push('activates your king for the endgame');
   }
 
-  // Development off starting rank
-  const backRank = playerColor === 'w' ? '1' : '8';
-  if (
-    (playedMove.piece === 'n' || playedMove.piece === 'b') &&
-    from[1] === backRank
-  ) {
+  if (isDeveloping(playedMove)) {
     reasons.push(`develops your ${PIECE_NAMES[playedMove.piece]} into the game`);
   }
 
@@ -232,35 +221,16 @@ export function buildBestMoveAdvice(
     reasons.push(`claims central control on ${to}`);
   }
 
-  // Rook to open file
-  if (playedMove.piece === 'r') {
-    const file = to[0];
-    let hasOwnPawnOnFile = false;
-    for (let r = 1; r <= 8; r += 1) {
-      const p = chess.get(`${file}${r}` as Square);
-      if (p?.color === playerColor && p.type === 'p') hasOwnPawnOnFile = true;
-    }
-    if (!hasOwnPawnOnFile) {
-      reasons.push(`places your rook on the open ${file}-file`);
-    }
-  }
+  // A rook changing files for one without its own pawns
+  const file = playedMove.piece === 'r' && from[0] !== to[0] ? fileFor(fenAfterBest, to, playerColor) : null;
+  if (file) reasons.push(`places your rook on the ${file} ${to[0]}-file`);
 
-  // Bishop pair gain
-  if (playedMove.captured === 'b') {
-    const ownBishops = chess.findPiece({ type: 'b', color: playerColor }).length;
-    if (ownBishops === 2) {
-      reasons.push('wins the bishop pair');
-    }
+  if (playedMove.captured === 'b' && winsBishopPair(fen, top.pv, playerColor)) {
+    reasons.push('wins the bishop pair');
   }
 
   // Only-move emphasis
-  if (isOnlyMove) {
-    reasons.push(
-      evalCp >= 150
-        ? 'is the only move that keeps your advantage'
-        : 'is the only move that holds your position together',
-    );
-  }
+  if (isOnlyMove) reasons.push(describeOnlyMove(evalCp, secondCp ?? 0));
 
   if (reasons.length === 0) {
     reasons.push('improves piece coordination and keeps your position solid');
@@ -353,6 +323,35 @@ export interface WarningExplanationText {
   nextTimeTip: string | null;
 }
 
+/** "Mistake: you lost about 1.8 pawns of advantage" and its relatives. */
+function describeSlip(record: MoveRecord): string {
+  const label =
+    record.class === 'blunder'
+      ? 'Blunder!'
+      : record.class === 'mistake'
+        ? 'Mistake:'
+        : record.class === 'inaccuracy'
+          ? 'Inaccuracy:'
+          : null;
+  // Good moves get here when they passed up something better.
+  if (!label) {
+    return record.flags.missedMate ? 'There was a forced checkmate here' : 'There was something stronger here';
+  }
+  const say = (text: string) =>
+    `${label} ${label.endsWith('!') ? text[0].toUpperCase() + text.slice(1) : text}`;
+
+  if (record.flags.missedMate) {
+    return say(record.class === 'inaccuracy' ? 'there was a forced checkmate here' : 'you missed a forced checkmate');
+  }
+  if (record.flags.allowedMate) return say('this allows your opponent a forced checkmate');
+  const pawns = Math.min(99, Math.abs(record.evalBeforeCp - record.evalAfterCp) / 100).toFixed(1);
+  return say(
+    record.class === 'inaccuracy'
+      ? `you gave away a little advantage (${pawns} pawns)`
+      : `you lost about ${pawns} pawns of advantage`,
+  );
+}
+
 /**
  * Pure rule-based explanation for post-move warnings (swappable with Gemini in Stage 6).
  */
@@ -368,28 +367,7 @@ export function buildWarningExplanation(
     style,
   } = input;
 
-  const swingPawns = Math.min(
-    99,
-    Math.abs(record.evalBeforeCp - record.evalAfterCp) / 100,
-  ).toFixed(1);
-
-  let headline: string;
-  if (record.class === 'inaccuracy' && record.flags.missedMate) {
-    headline = 'Inaccuracy: there was a forced checkmate here';
-  } else if (record.class === 'inaccuracy') {
-    headline = `Inaccuracy: you gave away a little advantage (${swingPawns} pawns)`;
-  } else if (record.flags.missedMate) {
-    headline =
-      record.class === 'blunder'
-        ? 'Blunder! You missed a forced checkmate'
-        : 'Mistake: you missed a forced checkmate';
-  } else if (record.class === 'mistake') {
-    headline = `Mistake: you lost about ${swingPawns} pawns of advantage`;
-  } else if (record.flags.allowedMate) {
-    headline = 'Blunder! This allows your opponent a forced checkmate';
-  } else {
-    headline = `Blunder! You lost about ${swingPawns} pawns of advantage`;
-  }
+  const headline = describeSlip(record);
 
   let body: string;
   if (
@@ -411,24 +389,11 @@ export function buildWarningExplanation(
       ? `You had a forced checkmate in ${mateIn} starting with ${record.bestMoveSan}.`
       : `You had a forced checkmate starting with ${record.bestMoveSan}.`;
   } else if (record.flags.missedOpportunity) {
-    let missedPiece = 'material';
-    try {
-      const chessBefore = new Chess(record.fenBefore);
-      const bestMove = chessBefore.move({
-        from: record.bestMoveUci.slice(0, 2) as Square,
-        to: record.bestMoveUci.slice(2, 4) as Square,
-        promotion:
-          record.bestMoveUci.length >= 5
-            ? (record.bestMoveUci[4] as 'q' | 'r' | 'b' | 'n')
-            : undefined,
-      });
-      if (bestMove.captured) {
-        missedPiece = `a ${PIECE_NAMES[bestMove.captured]}`;
-      }
-    } catch {
-      // keep generic "material"
-    }
-    body = `You could have won ${missedPiece} with ${record.bestMoveSan}.`;
+    const line = record.topLines[0]?.pv ?? [record.bestMoveUci];
+    const missed = describeSwing(swingOfLine(record.fenBefore, line, record.color));
+    body = missed
+      ? `${record.bestMoveSan} ${missed}.`
+      : `${record.bestMoveSan} was the stronger way to go.`;
   } else {
     body = `Playing ${record.bestMoveSan} instead keeps your pieces better coordinated and avoids giving your opponent the initiative.`;
   }

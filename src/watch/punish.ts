@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { isStandout, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
-import { PIECE_NAMES, PIECE_VALUES } from '../coach/patterns';
+import { captureOutcome } from '../coach/moveFacts';
+import { PIECE_NAMES } from '../coach/patterns';
 import type { MoveRecord as GameMove } from '../game/types';
 import { cleanCommentary } from '../voice/cleanCommentary';
 import { resolveCommentaryActorName, type SayNamesMode } from './names';
@@ -67,13 +68,16 @@ export function detectPunishment(params: {
     isStandout(currentRecord.class) ||
     currentRecord.class === 'best' ||
     currentRecord.class === 'excellent';
-  const capturedMaterial = Boolean(currentMove.captured);
-  const capturedPieceName = currentMove.captured
-    ? PIECE_NAMES[currentMove.captured]
-    : null;
-  const capturedValue = currentMove.captured
-    ? PIECE_VALUES[currentMove.captured]
-    : 0;
+  // Only a capture that really comes out ahead is worth announcing as one.
+  const wonPiece =
+    currentMove.captured &&
+    captureOutcome(currentMove, currentRecord.opponentReplyUci, previousMove) === 'won'
+      ? PIECE_NAMES[currentMove.captured]
+      : null;
+  const tookHangingPiece =
+    wonPiece !== null &&
+    previousRecord.flags.hungPiece &&
+    previousRecord.opponentReplyUci?.slice(2, 4) === currentMove.to;
 
   let expectedTargetPiece: string | null = null;
   if (
@@ -99,23 +103,18 @@ export function detectPunishment(params: {
     currentRecord.class === 'inaccuracy' ||
     currentRecord.winPctLoss >= 10;
 
-  // Case 1: Opponent captured hanging/loose material or won material right away
-  if (
-    capturedMaterial &&
-    capturedPieceName &&
-    !missedBadly &&
-    (previousRecord.flags.hungPiece || capturedValue >= 3 || playedEngineBest)
-  ) {
+  // Case 1: Opponent won material right away
+  if (wonPiece && !missedBadly) {
     let raw: string;
-    if (previousRecord.flags.hungPiece) {
+    if (tookHangingPiece) {
       raw =
         blunderer && punisher
-          ? `${blunderer} left the ${capturedPieceName} undefended and ${punisher} took it.`
-          : `The ${capturedPieceName} was left undefended and taken with ${currentMove.san}.`;
+          ? `${blunderer} left the ${wonPiece} hanging and ${punisher} took it.`
+          : `The ${wonPiece} was left hanging and taken with ${currentMove.san}.`;
     } else {
       raw = punisher
-        ? `${punisher} punished the ${previousRecord.class} right away, winning the ${capturedPieceName} with ${currentMove.san}.`
-        : `${currentMove.san} punishes the ${previousRecord.class} and wins the ${capturedPieceName}.`;
+        ? `${punisher} punished the ${previousRecord.class} right away, winning the ${wonPiece} with ${currentMove.san}.`
+        : `${currentMove.san} punishes the ${previousRecord.class} and wins the ${wonPiece}.`;
     }
     return {
       kind: 'punished',
@@ -142,8 +141,8 @@ export function detectPunishment(params: {
     if (previousRecord.flags.hungPiece && expectedTargetPiece && betterSan) {
       raw =
         blunderer && punisher
-          ? `${blunderer} left the ${expectedTargetPiece} undefended, but ${punisher} missed ${betterSan}.`
-          : `The undefended ${expectedTargetPiece} went unpunished; ${betterSan} won it.`;
+          ? `${blunderer} left the ${expectedTargetPiece} hanging, but ${punisher} missed ${betterSan}.`
+          : `The hanging ${expectedTargetPiece} got away; ${betterSan} won it.`;
     } else if (betterSan && betterSan !== currentMove.san) {
       raw = punisher
         ? `${punisher} missed the chance to punish the ${previousRecord.class}; ${betterSan} was stronger.`

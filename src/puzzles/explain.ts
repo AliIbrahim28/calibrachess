@@ -307,10 +307,13 @@ export function buildPuzzleLearningExplanation(params: {
   const opponentColor: Color = solverColor === 'w' ? 'b' : 'w';
   const detectedPattern = detectPrimaryPattern({
     fenAfter: finalFen,
-    playerColor: opponentColor,
+    color: opponentColor,
     opponentReplyUci: solutionMovesUci[0] ?? null,
-    isMateFlag: endsInMate,
-    isHungPiece: puzzle.themes.includes('hangingPiece'),
+    flags: {
+      allowedMate: endsInMate,
+      missedMate: false,
+      hungPiece: puzzle.themes.includes('hangingPiece'),
+    },
   });
 
   // Rule-based "why it works" sentence

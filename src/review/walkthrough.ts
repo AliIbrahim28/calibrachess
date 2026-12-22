@@ -1,5 +1,6 @@
 import { Chess, DEFAULT_POSITION, type Color, type Square } from 'chess.js';
 import {
+  isGoodOrBetter,
   isStandout,
   type MoveClass,
   type MoveRecord as ClassifiedMoveRecord,
@@ -20,6 +21,12 @@ import {
   PIECE_NAMES,
   PIECE_VALUES,
 } from '../coach/patterns';
+import {
+  captureOutcome,
+  isDeveloping,
+  onlyMoveOutcome,
+  rooksAreConnected,
+} from '../coach/moveFacts';
 import { detectGamePhase } from '../coach/strategy';
 import type {
   CoachWarning,
@@ -398,13 +405,7 @@ function buildCoachWarningFromRecord(
     }
   }
 
-  const pattern = detectPrimaryPattern({
-    fenAfter: record.fenAfter,
-    playerColor: record.color,
-    opponentReplyUci: record.opponentReplyUci ?? null,
-    isMateFlag: record.flags.allowedMate || record.flags.missedMate,
-    isHungPiece: record.flags.hungPiece,
-  });
+  const pattern = detectPrimaryPattern(record);
 
   return {
     ply: record.ply,
@@ -425,22 +426,38 @@ function describeGoodMoveSentence(
   isWatch: boolean,
   actorLabel: string,
   playerColor: Color,
+  previous: GameMove | undefined,
 ): string {
   let detail: string;
+  const ahead = rec.winPctAfter >= 50;
   if (rec.class === 'brilliant' && rec.sacrificed) {
     detail = `It gave up a ${PIECE_NAMES[rec.sacrificed]} on purpose, and it worked.`;
-  } else if (rec.class === 'great') {
-    detail = 'That was a sharp find that kept strong pressure on the board.';
-  } else if (mv.san === 'O-O' || mv.san === 'O-O-O') {
-    detail = 'It tucked the king away safely and connected the rooks.';
-  } else if (mv.captured) {
-    detail = `It won the ${PIECE_NAMES[mv.captured]} cleanly and kept the initiative.`;
   } else if (mv.san.includes('#')) {
-    detail = 'It delivered checkmate cleanly.';
+    detail = 'It delivered checkmate.';
+  } else if (rec.class === 'great') {
+    detail = isWatch
+      ? 'It was the only strong move here.'
+      : `It was the only strong move here, and it ${onlyMoveOutcome(rec.winPctAfter)}.`;
+  } else if (mv.san === 'O-O' || mv.san === 'O-O-O') {
+    detail = rooksAreConnected(mv.fenAfter, mv.color)
+      ? 'It tucked the king away safely and connected the rooks.'
+      : 'It tucked the king away safely.';
+  } else if (mv.captured) {
+    const piece = PIECE_NAMES[mv.captured];
+    detail = {
+      won: `It won a ${piece}.`,
+      'took-back': `It took back on ${mv.to}.`,
+      traded: `It took the ${piece} as part of a trade.`,
+      took: `It took the ${piece} on ${mv.to}.`,
+    }[captureOutcome(mv, rec.opponentReplyUci, previous)];
   } else if (mv.san.includes('+')) {
-    detail = 'It gave an active check that kept the opponent on the back foot.';
+    detail = ahead
+      ? 'It gave check and kept the opponent on the back foot.'
+      : 'It gave check, so the opponent had to answer it.';
   } else if (rec.class === 'best') {
-    detail = "It was the engine's top move, keeping pieces active and well coordinated.";
+    detail = "It was the engine's top move.";
+  } else if (rec.winPctAfter < 25) {
+    detail = 'It cost nothing in a difficult position.';
   } else {
     detail = 'It kept the position solid and on track.';
   }
@@ -458,13 +475,18 @@ function describeOpponentMoveSentence(
   mv: GameMove,
   prevPlayerRecord: ClassifiedMoveRecord | undefined,
   oppRecord: ClassifiedMoveRecord | undefined,
+  previous: GameMove | undefined,
 ): { isKey: boolean; isPunishment: boolean; text: string; color: LessonColor } {
+  const uci = `${mv.from}${mv.to}${mv.promotion ?? ''}`;
+  const outcome = mv.captured
+    ? captureOutcome(mv, oppRecord?.opponentReplyUci, previous)
+    : null;
+  // The engine's own reply, or a capture that won something without a slip.
   const punishedMistake =
-    Boolean(prevPlayerRecord && isReviewMistakeClass(prevPlayerRecord)) &&
-    (Boolean(mv.captured) ||
-      (Boolean(prevPlayerRecord?.opponentReplyUci) &&
-        prevPlayerRecord!.opponentReplyUci!.slice(0, 4) ===
-          `${mv.from}${mv.to}`));
+    prevPlayerRecord !== undefined &&
+    isReviewMistakeClass(prevPlayerRecord) &&
+    (prevPlayerRecord.opponentReplyUci === uci ||
+      (outcome === 'won' && oppRecord !== undefined && isGoodOrBetter(oppRecord.class)));
 
   if (mv.san.includes('#')) {
     return {
@@ -514,7 +536,10 @@ function describeOpponentMoveSentence(
     return {
       isKey: true,
       isPunishment: false,
-      text: `In the game, your opponent played ${mv.san}, slipping and giving you a fresh chance.`,
+      text:
+        oppRecord.winPctAfter > 65
+          ? `In the game, your opponent played ${mv.san}, a slip, though they were still ahead.`
+          : `In the game, your opponent played ${mv.san}, slipping and giving you a fresh chance.`,
       color: 'green',
     };
   }
@@ -532,16 +557,25 @@ function describeOpponentMoveSentence(
     return {
       isKey: false,
       isPunishment: false,
-      text: `In the game, your opponent played ${mv.san}, trading on ${mv.to}.`,
+      text: `In the game, your opponent played ${mv.san}, ${
+        outcome === 'won'
+          ? `winning your pawn on ${mv.to}`
+          : outcome === 'took-back'
+            ? `taking back on ${mv.to}`
+            : outcome === 'traded'
+              ? `trading on ${mv.to}`
+              : `taking your pawn on ${mv.to}`
+      }.`,
       color: 'blue',
     };
   }
 
   if (mv.piece === 'n' || mv.piece === 'b') {
+    const verb = isDeveloping(mv) ? 'developing' : 'moving';
     return {
       isKey: false,
       isPunishment: false,
-      text: `In the game, your opponent played ${mv.san}, developing their ${PIECE_NAMES[mv.piece]} to ${mv.to}.`,
+      text: `In the game, your opponent played ${mv.san}, ${verb} their ${PIECE_NAMES[mv.piece]} to ${mv.to}.`,
       color: 'blue',
     };
   }
@@ -671,13 +705,7 @@ export function computeReviewSummaryMetrics(
     phaseLoss[phase] += Math.max(0, rec.winPctLoss);
 
     if (isReviewMistakeClass(rec)) {
-      const p = detectPrimaryPattern({
-        fenAfter: rec.fenAfter,
-        playerColor: rec.color,
-        opponentReplyUci: rec.opponentReplyUci ?? null,
-        isMateFlag: rec.flags.allowedMate || rec.flags.missedMate,
-        isHungPiece: rec.flags.hungPiece,
-      });
+      const p = detectPrimaryPattern(rec);
       if (p) {
         patternCounts.set(p, (patternCounts.get(p) ?? 0) + 1);
       }
@@ -1076,6 +1104,7 @@ export function buildWalkthroughSteps(
           isWatch,
           actorLabel,
           playerColor,
+          history[i - 1],
         );
         const fullText = sanitize(
           isTurningPoint ? `This was the turning point. ${rawGood}` : rawGood,
@@ -1105,7 +1134,7 @@ export function buildWalkthroughSteps(
     } else if (explainOpponent !== 'off') {
       // Opponent's move (Play / Imported with chosen side)
       const prevPlayerRecord = i > 0 ? recordsByPly[history[i - 1].ply] : undefined;
-      const oppInfo = describeOpponentMoveSentence(mv, prevPlayerRecord, rec);
+      const oppInfo = describeOpponentMoveSentence(mv, prevPlayerRecord, rec, history[i - 1]);
       const shouldIncludeOpp =
         explainOpponent === 'every-move' || oppInfo.isKey || isTurningPoint;
 
