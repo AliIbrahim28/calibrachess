@@ -1601,7 +1601,6 @@
   transition: width 180ms ease-out;
 }
 
-
 .review-move-card__eval {
   font-variant-numeric: tabular-nums;
   font-size: 0.73rem;
@@ -4608,16 +4607,6 @@ dialog.modal-dialog::backdrop {
   gap: 6px;
 }
 
-.new-game-dialog__strength {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface-2);
-}
-
 @media (max-width: 599px) {
   .bot-compare-grid {
     grid-template-columns: 1fr;
@@ -4908,9 +4897,6 @@ dialog.modal-dialog::backdrop {
   gap: 8px;
   flex-wrap: wrap;
 }
-
-
-
 
 .review-move-card__badges {
   display: flex;

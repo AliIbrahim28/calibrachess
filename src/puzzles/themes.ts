@@ -440,7 +440,3 @@ export function mapWeaknessKeyToPuzzleTheme(
       return null;
   }
 }
-
-export function getAllKnownThemes(): PuzzleThemeMeta[] {
-  return Object.keys(THEME_TABLE).map((id) => getThemeInfo(id));
-}

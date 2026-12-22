@@ -113,15 +113,3 @@ export async function loadPuzzleLevel(
     inFlightLevels.delete(level);
   }
 }
-
-export function getCachedPuzzleLevel(
-  level: PuzzleLevelId,
-): PuzzleRecord[] | null {
-  return cachedLevels.get(level) ?? null;
-}
-
-export function clearPuzzleLoaderCache(): void {
-  cachedIndex = null;
-  cachedLevels.clear();
-  inFlightLevels.clear();
-}

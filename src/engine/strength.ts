@@ -130,10 +130,6 @@ export function formatApproxRating(rating: number): string {
   return `~${clamped}`;
 }
 
-export function formatBotName(rating: number): string {
-  return `Stockfish ${formatApproxRating(rating)}`;
-}
-
 /**
  * Parse `option name UCI_LimitStrength` and `option name UCI_Elo ... min X max Y`
  * lines returned by Stockfish after `uci`.

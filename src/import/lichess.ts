@@ -30,10 +30,6 @@ const lichessCache = new Map<
   { result: LichessFetchResult; fetchedAt: number }
 >();
 
-export function clearLichessSessionCache(): void {
-  lichessCache.clear();
-}
-
 function waitMs(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {

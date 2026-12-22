@@ -136,8 +136,6 @@
 .ppanel__pane .move-panel,
 .ppanel__pane .move-panel__scroll,
 .ppanel__pane .side-tabs-panel__body,
-.ppanel__pane .history-tab,
-.ppanel__pane .stats-tab,
 .ppanel__pane .settings-panel {
   height: auto;
   max-height: none;
@@ -181,47 +179,6 @@
   min-width: 0;
 }
 
-.ppanel__menu {
-  position: relative;
-}
-
-.ppanel__menu-list {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  z-index: 30;
-  display: grid;
-  min-width: 200px;
-  padding: 6px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow-color) 70%, transparent);
-}
-
-.ppanel__menu-list button {
-  height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ppanel__menu-list button:hover:not(:disabled),
-.ppanel__menu-list button:focus-visible {
-  background: var(--surface-2);
-}
-
-.ppanel__menu-list button:disabled {
-  color: var(--muted);
-  cursor: default;
-}
-
 /* Tool buttons (move arrows, more) and panel keys */
 .tool {
   display: grid;
@@ -259,8 +216,7 @@
 .tool:focus-visible,
 .ppanel__seg button:focus-visible,
 .sheet__group:focus-visible,
-.sheet__mv:focus-visible,
-.ppanel__menu-list button:focus-visible {
+.sheet__mv:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
@@ -606,8 +562,7 @@
 /* The moment holds the warning buttons at every size (Batch 3 P5); the board
    overlay only carries lesson steps, and only on phones. */
 @media (min-width: 900px) {
-  .board-dock--phone-only,
-  .board-dock__phone-only {
+  .board-dock--phone-only {
     display: none;
   }
 }

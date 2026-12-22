@@ -82,14 +82,6 @@ export interface LessonStep {
   duration?: number;
 }
 
-export const LESSON_COLOR_HEX: Record<LessonColor, string> = {
-  blue: '#4aa3ff',
-  green: '#5cc46a',
-  yellow: '#f2c94c',
-  orange: '#f2994a',
-  red: '#eb5757',
-};
-
 function classToLessonColor(moveClass: MoveClass): LessonColor {
   if (moveClass === 'blunder') return 'red';
   if (moveClass === 'mistake') return 'orange';

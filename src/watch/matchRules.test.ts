@@ -8,18 +8,9 @@ import {
 import {
   AUTO_STOP_CONSECUTIVE_MOVES,
   evaluateDecidedStreak,
-  isMaxLengthDraw,
-  MAX_MATCH_PLIES,
 } from './rules';
 
 describe('Watch match rules', () => {
-  it('declares draw at 150 full moves (300 plies)', () => {
-    expect(isMaxLengthDraw(0)).toBe(false);
-    expect(isMaxLengthDraw(MAX_MATCH_PLIES - 1)).toBe(false);
-    expect(isMaxLengthDraw(MAX_MATCH_PLIES)).toBe(true);
-    expect(isMaxLengthDraw(MAX_MATCH_PLIES + 2)).toBe(true);
-  });
-
   it('triggers auto-stop after 8 consecutive moves >= +10 pawns for White', () => {
     const seven = Array.from({ length: AUTO_STOP_CONSECUTIVE_MOVES - 1 }, () => ({
       cp: 1150,

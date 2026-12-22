@@ -1,5 +1,4 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import type { AnalysisLine } from '../engine/types';
 import { bestCapture } from '../analysis/exchange';
 import type { MoveRecord } from '../analysis/types';
 import type { TacticalPattern } from './types';
@@ -355,10 +354,6 @@ export function detectOverloadedPiece(
   }
 
   return null;
-}
-
-export function detectMateThreat(lines: AnalysisLine[]): boolean {
-  return Boolean(lines[0] && lines[0].mate !== null && lines[0].mate > 0);
 }
 
 /**

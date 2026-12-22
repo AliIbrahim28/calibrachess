@@ -2,8 +2,6 @@ import type { Chess, Color } from 'chess.js';
 import type { GameStatus } from '../game/types';
 import { getDrawReasonMeta, type WatchDrawReason } from './drawRules';
 
-export const MAX_MATCH_FULL_MOVES = 150;
-export const MAX_MATCH_PLIES = MAX_MATCH_FULL_MOVES * 2;
 export const AUTO_STOP_PAWNS_THRESHOLD = 10;
 export const AUTO_STOP_CP_THRESHOLD = AUTO_STOP_PAWNS_THRESHOLD * 100;
 export const AUTO_STOP_CONSECUTIVE_MOVES = 8;
@@ -17,13 +15,6 @@ export interface AutoStopEvaluation {
   decided: boolean;
   winner: Color | null;
   streak: number;
-}
-
-/**
- * Returns true once the match has reached the 150-full-move (300-ply) safety cap.
- */
-export function isMaxLengthDraw(plyCount: number): boolean {
-  return plyCount >= MAX_MATCH_PLIES;
 }
 
 /**

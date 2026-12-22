@@ -45,14 +45,3 @@ export function saveEditorDraft(
     // Ignore storage quota or private mode errors
   }
 }
-
-export function clearEditorDraft(
-  storageKey: string = EDITOR_DRAFT_STORAGE_KEY,
-): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(storageKey);
-  } catch {
-    // Ignore storage errors
-  }
-}
