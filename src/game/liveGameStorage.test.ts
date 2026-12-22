@@ -27,6 +27,13 @@ describe('live game storage', () => {
     expect(parseLiveGame(JSON.stringify({ ...game, moves: [] }))).toBeNull();
   });
 
+  it('keeps the game up to a move that cannot be played', () => {
+    for (const bad of ['zz', 'e1e5', 7]) {
+      const raw = JSON.stringify({ ...game, moves: [...game.moves, bad, 'b8c6'] });
+      expect(parseLiveGame(raw)?.moves).toEqual(game.moves);
+    }
+  });
+
   it('never crashes on garbage', () => {
     const bad = [null, '', '{', '[]', 'null', '{"version":2}', JSON.stringify({ ...game, moves: ['e2e5'] })];
     for (const raw of bad) expect(parseLiveGame(raw)).toBeNull();

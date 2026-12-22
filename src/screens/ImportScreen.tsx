@@ -184,7 +184,7 @@ export function ImportScreen({
           sideChoice: item.side,
         });
         const { result } = upsertSavedGame(converted);
-        if (result.quotaExceeded && result.errorMessage) {
+        if (result.errorMessage) {
           quotaMessage = result.errorMessage;
           break;
         }

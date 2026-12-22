@@ -225,8 +225,8 @@ export function loadPuzzleProgress(
 export function savePuzzleProgress(
   progress: PuzzleProgress,
   storageKey: string = PUZZLE_PROGRESS_STORAGE_KEY,
-): void {
-  if (typeof window === 'undefined') return;
+): boolean {
+  if (typeof window === 'undefined') return true;
   try {
     const trimmed: PuzzleProgress = {
       ...progress,
@@ -234,8 +234,9 @@ export function savePuzzleProgress(
       history: progress.history.slice(-MAX_PUZZLE_HISTORY_ENTRIES),
     };
     window.localStorage.setItem(storageKey, JSON.stringify(trimmed));
+    return true;
   } catch {
-    // Ignore storage quota / private mode failures
+    return false;
   }
 }
 

@@ -1,5 +1,5 @@
 import { Chess, type Color } from 'chess.js';
-import { withCurrentRating, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
+import { readStoredRecords, type MoveRecord as ClassifiedMoveRecord } from '../analysis/types';
 import { clampBotRating } from '../engine/strength';
 
 /** The game being played, saved after every move so a refresh can't lose it. */
@@ -32,6 +32,21 @@ export function replayLiveGame(game: StoredLiveGame): Chess | null {
   }
 }
 
+/** The stored moves up to the first one that can't be played. */
+function playableMoves(startFen: string, moves: unknown[]): string[] {
+  const chess = new Chess(startFen);
+  const played: string[] = [];
+  try {
+    for (const uci of moves as string[]) {
+      chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      played.push(uci);
+    }
+  } catch {
+    // Everything before it is still a game worth keeping.
+  }
+  return played;
+}
+
 export function parseLiveGame(raw: string | null): StoredLiveGame | null {
   if (!raw) return null;
   try {
@@ -41,24 +56,24 @@ export function parseLiveGame(raw: string | null): StoredLiveGame | null {
       data.version !== 1 ||
       typeof data.id !== 'string' ||
       typeof data.startFen !== 'string' ||
-      !Array.isArray(data.moves) ||
-      data.moves.length === 0 ||
-      !data.moves.every((move) => typeof move === 'string')
+      !Array.isArray(data.moves)
     ) {
       return null;
     }
+    const moves = playableMoves(data.startFen, data.moves);
+    if (moves.length === 0) return null;
     const game: StoredLiveGame = {
       version: 1,
       id: data.id,
       startedAt:
         typeof data.startedAt === 'string' ? data.startedAt : new Date().toISOString(),
       startFen: data.startFen,
-      moves: data.moves,
+      moves,
       playerColor: data.playerColor === 'b' ? 'b' : 'w',
       botRating: clampBotRating(Number(data.botRating)),
       allowTakeBacks: data.allowTakeBacks !== false,
       takeBacks: typeof data.takeBacks === 'number' ? data.takeBacks : 0,
-      records: Array.isArray(data.records) ? data.records.map(withCurrentRating) : [],
+      records: readStoredRecords(data.records).filter((record) => record.ply <= moves.length),
     };
     return replayLiveGame(game) ? game : null;
   } catch {

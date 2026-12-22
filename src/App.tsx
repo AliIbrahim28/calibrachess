@@ -11,6 +11,7 @@ import { sharedImportQueue } from './import/queue';
 import { HomeScreen, type LastUsedMode } from './screens/HomeScreen';
 import { ModeRail, type RailMode } from './components/shell/ModeRail';
 import { railModeForScreen } from './components/shell/railModeForScreen';
+import { SaveFailureNotice } from './components/shell/SaveFailureNotice';
 import { ScreenLoading } from './components/shell/ScreenLoading';
 import { PlayScreen } from './screens/PlayScreen';
 import { lazyScreen } from './app/lazyScreen';
@@ -876,6 +877,8 @@ export default function App() {
           onCancel={() => setPendingPlay(null)}
         />
       )}
+
+      <SaveFailureNotice />
 
       {showWelcome && <WelcomeDialog onClose={() => setShowWelcome(false)} />}
 

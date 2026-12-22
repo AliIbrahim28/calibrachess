@@ -111,6 +111,43 @@ export function markFor(record: Pick<MoveRecord, 'ply' | 'class'>, bookPlies: nu
   return record.ply <= bookPlies && isGoodOrBetter(record.class) ? 'book' : record.class;
 }
 
+const NO_FLAGS: MoveFlags = {
+  hungPiece: false,
+  missedMate: false,
+  allowedMate: false,
+  missedOpportunity: false,
+};
+
+/**
+ * The move ratings in stored data that can be used, brought up to date. One
+ * that is missing what every screen reads is left out: its move then shows as
+ * not analyzed yet, instead of taking the page down.
+ */
+export function readStoredRecords(raw: unknown): MoveRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item: Partial<MoveRecord> | null): item is MoveRecord => {
+      if (!item || typeof item !== 'object') return false;
+      const texts = [item.san, item.uci, item.fenBefore, item.fenAfter];
+      const numbers = [item.ply, item.evalBeforeCp, item.evalAfterCp, item.winPctLoss];
+      return (
+        texts.every((value) => typeof value === 'string') &&
+        numbers.every((value) => Number.isFinite(value)) &&
+        MOVE_CLASSES.includes(item.class as MoveClass)
+      );
+    })
+    .map((item) =>
+      withCurrentRating({
+        ...item,
+        flags: { ...NO_FLAGS, ...item.flags },
+        bestLineSan: item.bestLineSan ?? [],
+        topLines: item.topLines ?? [],
+        mateBefore: item.mateBefore ?? null,
+        mateAfter: item.mateAfter ?? null,
+      }),
+    );
+}
+
 /** Where Good, Inaccuracy, Mistake and Blunder start, by win chance lost. */
 export function classForLoss(winPctLoss: number): MoveClass {
   if (winPctLoss >= 20) return 'blunder';
@@ -129,7 +166,7 @@ export function withCurrentRating(record: MoveRecord): MoveRecord {
     record.uci?.toLowerCase() === record.bestMoveUci?.toLowerCase() || record.san.endsWith('#');
   if (record.class === 'best' && !isTopMove) return { ...record, class: 'excellent' };
   const wasMateRule =
-    record.class === 'blunder' && record.flags?.allowedMate && !record.flags.hungPiece;
+    record.class === 'blunder' && record.flags.allowedMate && !record.flags.hungPiece;
   if (!wasMateRule || !(record.winPctLoss < 20)) return record;
   return { ...record, class: isTopMove ? 'best' : classForLoss(record.winPctLoss) };
 }

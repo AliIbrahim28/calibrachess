@@ -202,3 +202,33 @@
   gap: 10px;
   margin-top: 8px;
 }
+
+/* ---------- "This could not be saved" ----------
+   Fixed, so it can turn up mid-game without moving the board. */
+.save-failure {
+  position: fixed;
+  z-index: 90;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, calc(100% - 24px));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: var(--overlay-shadow);
+  font: 500 14px/1.4 var(--font-sans);
+}
+
+.save-failure span {
+  flex: 1;
+}
+
+.save-failure > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--danger);
+}

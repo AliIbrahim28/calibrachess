@@ -75,12 +75,13 @@ export function loadSolvedPracticeMap(
 export function saveSolvedPracticeMap(
   map: SolvedPracticeMap,
   storageKey: string = PRACTICE_SOLVED_STORAGE_KEY,
-): void {
-  if (typeof window === 'undefined') return;
+): boolean {
+  if (typeof window === 'undefined') return true;
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(map));
+    return true;
   } catch {
-    // Ignore storage quota / private mode failures
+    return false;
   }
 }
 

@@ -365,6 +365,28 @@ describe('Line truncation, lazy extension, and spoken line summarization', () =>
 });
 
 describe('Try a better move & CoachSettings migration', () => {
+  it('Try a better move is as strict in the opening as anywhere else', () => {
+    const line = (move: string, cp: number) => ({ move, cp, mate: null, pv: [move] });
+    const feedback = judgeTryBetterAttempt({
+      record: {
+        ply: 5,
+        color: 'w',
+        san: 'Ke2',
+        uci: 'e1e2',
+        fenBefore: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+        bestMoveUci: 'f1b5',
+        bestMoveSan: 'Bb5',
+        class: 'blunder',
+      } as ClassifiedMoveRecord,
+      attemptFrom: 'f3',
+      attemptTo: 'g1',
+      linesBefore: [line('f1b5', 40), line('d2d4', 35)],
+      linesAfter: [line('g8f6', 130)],
+      style: 'simple',
+    });
+    expect(feedback.kind).toBe('worse');
+  });
+
   it('judges same-mistake, better move, and progressive 3-level hints cleanly', () => {
     const { recordsByPly } = buildSampleGame();
     const blunder = recordsByPly[9]; // played exd5 (e4d5), best was Bb5+ (c4b5)
