@@ -52,6 +52,12 @@ interface BoardProps {
 /** Piece slide duration for every move on the board (player, bot, step-through). */
 const PIECE_ANIMATION_MS = 180;
 
+/** Board letters and numbers that stay clear of the pieces on squares under 46px. */
+const SMALL_COORDS = {
+  alphaNotationStyle: { fontSize: '10px', position: 'absolute', bottom: 0, right: 2, userSelect: 'none' },
+  numericNotationStyle: { fontSize: '10px', position: 'absolute', top: 1, left: 2, userSelect: 'none' },
+} satisfies Partial<ChessboardOptions>;
+
 function mapArrowColorToToken(raw: string): string {
   const lower = raw.toLowerCase();
   if (lower.includes('235') || lower.includes('eb5757') || lower.includes('red')) {
@@ -209,6 +215,9 @@ export function Board({
     };
   }, [legalTargetMap, squareStyles]);
 
+  const effectiveSize = boardSizePx && boardSizePx > 0 ? boardSizePx : measuredSize;
+  const hasSmallSquares = effectiveSize > 0 && effectiveSize / 8 < 46;
+
   const options = useMemo<ChessboardOptions>(
     () => ({
       id: 'chess-coach-board',
@@ -226,13 +235,12 @@ export function Board({
       lightSquareNotationStyle: {
         color: 'var(--board-coord-light)',
         fontWeight: 700,
-        fontSize: '10px',
       },
       darkSquareNotationStyle: {
         color: 'var(--board-coord-dark)',
         fontWeight: 700,
-        fontSize: '10px',
       },
+      ...(hasSmallSquares ? SMALL_COORDS : null),
       dropSquareStyle: {
         boxShadow: 'inset 0 0 0 2px var(--sq-drop-ring)',
       },
@@ -252,6 +260,7 @@ export function Board({
       boardOrientation,
       canDragPiece,
       fen,
+      hasSmallSquares,
       isInteractive,
       onPieceDragStart,
       onPieceDrop,
@@ -262,8 +271,6 @@ export function Board({
       themedArrows,
     ],
   );
-
-  const effectiveSize = boardSizePx && boardSizePx > 0 ? boardSizePx : measuredSize;
 
   return (
     <div
