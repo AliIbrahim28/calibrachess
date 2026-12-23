@@ -84,17 +84,18 @@ Avoid: graphite + amber, purple gradients, glassmorphism, emoji icons, the same 
 - Nine ratings, best first: Brilliant `!!`, Great `!`, Best (star), Excellent (double tick), Good (tick), Book (open book), Inaccuracy `?!`, Mistake `?`, Blunder `??`. Names, order and one-line meanings live in `MOVE_MARK_META` (`src/analysis/types.ts`), the drawings in `MoveClassGlyph`. Always show the icon, with the word where there is room, never colour alone.
 - Brilliant means a real sacrifice that works (`src/analysis/sacrifice.ts`), so it stays rare. Great skips easy recaptures and mate in one. Book is only a label: the rating underneath is kept, and a book move that goes wrong shows its rating.
 - Ratings go by the win chance a move cost. One exception: a Mistake that really loses a piece is a Blunder. Walking into a mate in a lost game, an even trade or the engine's own move is never a Blunder. In the first six moves Inaccuracy and Mistake are one step softer, except in Practice and "Try a better move". A game drawn by repetition counts as a draw.
-- The coach only says what the board shows. "Won", "hanging", "defends", "developing" and the like come from the checks in `src/analysis/exchange.ts` and `src/coach/moveFacts.ts`; add a check there before adding a claim, and a test in `src/coach/truthful.test.ts`.
+- The coach only says what the board shows. "Won", "hanging", "defends", "developing" and the like come from the checks in `src/analysis/exchange.ts` and `src/coach/moveFacts.ts`; add a check there before adding a claim, and a test in `src/coach/truthful.test.ts`. When there is nothing concrete to say, name the move and stop: no stock phrases like "keeps your pieces coordinated".
 
 ## Coach text never goes on the board
 - No coach text, speech bubbles or explanations over the board. The board only carries arrows, square highlights, ghost pieces and the class badge.
 - All coach text goes to the feed in the panel.
+- While a line is previewed the board gets a dashed green frame, and "Coach's idea, not the real game" stands on the lower player strip (`PreviewDock`; the sandbox toolbar in Sandbox).
 
 ## Feed rules (Play scoresheet, Puzzle feed, Review moments)
-- Play: a scoresheet of full-move rows (move number, White, Black, rating icon + word, eval). Book moves are grouped into one row with the opening name. The latest notable move opens as a big moment: kicker (`10. d4 · Mistake` + LCD eval change), a display-font verdict, a plain why, "Better was …", and keys (Take back, Show the line, Keep playing).
+- Play: a scoresheet of full-move rows (move number, White, Black, rating icon + word, eval). Book moves are grouped into one row with the opening name. The latest notable move opens as a big moment: kicker (`10. d4 · Mistake` + LCD eval change), a display-font verdict, a plain why that names the better move once ("Better was d4, then c5 e4."), and keys (Take back, Show the line, Keep playing). An Inaccuracy keeps its verdict at note size (18px): the big pen is for mistakes, blunders and moves worth celebrating.
 - A new move's remark appears at once as "thinking" (typing dots) and is updated in place when classified (same key): no flicker, no duplicate, no layout jump. A taken-back move's row disappears with it.
-- One plan tip per game phase; an opponent slip is shown after the player's next move.
-- Puzzle feed: progress notes replace each other, identical consecutive rows are dropped, hints are "Hint n/3", the newest wrong/solved/failed shows as a big moment, max 20 rows, reset per puzzle.
+- One plan tip per game phase (it follows the position while the moves are still book); an opponent slip is shown after the player's next move.
+- Puzzle feed: progress notes replace each other, identical consecutive rows are dropped, hints are "Hint n/3" (the idea, then the piece, then the move), the newest wrong/solved/failed shows as a big moment, max 20 rows, reset per puzzle.
 - Review: the Moments tab lists key moments (my inaccuracies, mistakes and blunders, opponent blunders, great moves, the turning point); the move on the board opens in place.
 
 ## Motion
