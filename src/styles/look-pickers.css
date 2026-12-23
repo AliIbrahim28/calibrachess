@@ -100,8 +100,22 @@
 }
 
 @media (max-width: 480px) {
+  .look-row {
+    flex-wrap: wrap;
+  }
+
   .look-list {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     flex-basis: 100%;
     max-width: none;
+  }
+
+  .piece-set {
+    gap: 8px;
+  }
+
+  .piece-set__pair {
+    grid-template-columns: 34px 34px;
+    height: 34px;
   }
 }
