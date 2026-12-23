@@ -45,6 +45,7 @@ interface AnalyzeTask extends TaskBase {
   depth: number;
   multiPV: number;
   timeoutMs?: number;
+  settleDepth?: number;
   resolve: (lines: AnalysisLine[] | null) => void;
 }
 
@@ -52,6 +53,7 @@ type SearchTask = BestMoveTask | EvaluateTask | AnalyzeTask;
 
 interface CapturedLine extends AnalysisLine {
   isExact: boolean;
+  depth: number;
 }
 
 interface ActiveSearch {
@@ -66,12 +68,33 @@ interface ActiveSearch {
 const SCORE_CP_REGEX = /\bscore cp (-?\d+)\b/;
 const SCORE_MATE_REGEX = /\bscore mate (-?\d+)\b/;
 const SCORE_BOUND_REGEX = /\b(?:lowerbound|upperbound)\b/;
+const DEPTH_REGEX = /\bdepth (\d+)\b/;
 const MULTIPV_REGEX = /\bmultipv (\d+)\b/;
 const PV_REGEX = /\bpv\s+(.+)$/;
 const BESTMOVE_REGEX = /^bestmove\s+(\S+)/;
 const UCI_LIMIT_STRENGTH_OPTION_REGEX = /^option\s+name\s+UCI_LimitStrength\b/i;
 const UCI_ELO_OPTION_REGEX =
   /^option\s+name\s+UCI_Elo\b.*\bmin\s+(\d+)\b.*\bmax\s+(\d+)\b/i;
+
+/** The engine's lines, best first. */
+function capturedLines(search: ActiveSearch, multiPV: number): AnalysisLine[] {
+  return Array.from(search.multiPVLines.entries())
+    .sort(([a], [b]) => a - b)
+    .slice(0, multiPV)
+    .map(([, { move, cp, mate, pv }]) => ({ move, cp, mate, pv }));
+}
+
+/**
+ * What an analysis found before its time ran out, or null when that is not
+ * enough. Two lines with the same move mean a new depth was half written.
+ */
+function linesSoFar(search: ActiveSearch, task: AnalyzeTask): AnalysisLine[] | null {
+  const found = [...search.multiPVLines.values()];
+  if (!task.settleDepth || found.length === 0) return null;
+  if (found.some((line) => line.depth < task.settleDepth!)) return null;
+  if (new Set(found.map((line) => line.move)).size < found.length) return null;
+  return capturedLines(search, task.multiPV);
+}
 
 export class Engine {
   private readonly workerUrl: string;
@@ -259,6 +282,7 @@ export class Engine {
         depth,
         multiPV,
         timeoutMs: options.timeoutMs,
+        settleDepth: options.settleDepth,
         resolve,
       });
     });
@@ -395,7 +419,7 @@ export class Engine {
       search.timeoutId = window.setTimeout(() => {
         if (this.activeSearch === search && !search.cancelled) {
           search.cancelled = true;
-          search.task.resolve(null);
+          task.resolve(linesSoFar(search, task));
           this.sendStop(search);
         }
       }, task.timeoutMs);
@@ -512,18 +536,7 @@ export class Engine {
         } else if (finished.task.kind === 'evaluate') {
           finished.task.resolve(finished.latestEval);
         } else {
-          const lines: AnalysisLine[] = Array.from(
-            finished.multiPVLines.entries(),
-          )
-            .sort(([a], [b]) => a - b)
-            .slice(0, finished.task.multiPV)
-            .map(([, entry]) => ({
-              move: entry.move,
-              cp: entry.cp,
-              mate: entry.mate,
-              pv: entry.pv,
-            }));
-          finished.task.resolve(lines);
+          finished.task.resolve(capturedLines(finished, finished.task.multiPV));
         }
       }
 
@@ -594,6 +607,7 @@ export class Engine {
       mate: mateMatch ? Number.parseInt(mateMatch[1], 10) : null,
       pv: pvMoves,
       isExact: !isBound,
+      depth: Number.parseInt(DEPTH_REGEX.exec(line)?.[1] ?? '0', 10),
     });
   }
 

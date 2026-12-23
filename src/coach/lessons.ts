@@ -52,7 +52,7 @@ export interface LessonArrow {
   to: Square;
   color: LessonColor;
   owner?: LessonArrowOwner;
-  /** Visual language: 'played' (solid dark ink + light outline), 'coach' (dashed blue + ghost), 'threat' (dashed red). */
+  /** Visual language: 'played' (solid dark ink + light outline), 'coach' (dashed green + ghost), 'threat' (dashed red). */
   style?: LessonArrowStyle;
   /** Optional chip text rendered near the arrow destination (e.g., "You played e3", "Coach suggests Nxd5"). */
   label?: string;
@@ -322,16 +322,11 @@ export function buildWarningLesson(
 
   // Step 3: Blue arrow for engine's best move (on fenBefore so the player sees the right move cleanly)
   if (bestMoveFrom && bestMoveTo) {
-    const whyBest =
-      geminiWhyBetter ||
-      bestAdvice?.explanation ||
-      `${moveRecord.bestMoveSan} keeps your pieces better coordinated.`;
-
     steps.push({
       id: `warn-${moveRecord.ply}-best`,
-      text: geminiWhyBetter
-        ? geminiWhyBetter
-        : `A better move was ${moveRecord.bestMoveSan}. ${whyBest}`,
+      text:
+        geminiWhyBetter ||
+        `A better move was ${moveRecord.bestMoveSan}. ${bestAdvice?.explanation ?? ''}`.trim(),
       arrows: [{ from: bestMoveFrom, to: bestMoveTo, color: 'blue' }],
       highlights: [{ square: bestMoveFrom, color: 'blue' }],
       bubbleSquare: bestMoveTo,

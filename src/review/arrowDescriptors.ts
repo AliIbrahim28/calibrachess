@@ -103,7 +103,7 @@ export function buildPlayedMoveArrowDescriptor(
 }
 
 /**
- * Builds a dashed blue arrow descriptor (plus destination ghost piece) for a
+ * Builds a dashed green arrow descriptor (plus destination ghost piece) for a
  * coach suggestion (best move, alternative, line preview, or hint).
  */
 export function buildCoachSuggestionArrowDescriptor(

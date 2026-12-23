@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { MoveClass, MoveRecord } from '../../analysis/types';
 import { matchOpeningBook } from '../../history/openings';
-import type { LessonLogItem } from '../coachFeed/feedModel';
+import type { FeedNote, LessonLogItem } from '../coachFeed/feedModel';
 import {
   momentVerdict,
   buildScoresheet,
+  indexOfMove,
   newStandout,
   isPlayerMoment,
   isWinningByLess,
@@ -185,7 +186,6 @@ describe('routine moves vs moments', () => {
     expect(moment.verdict).toBe('That gives away 2.8 pawns.');
     expect(moment.body).toBe('Black can take on c3 with Nf3 out of play. A second sentence.');
     expect(moment.highlight).toBe('Nf3');
-    expect(moment.better).toBe('Nf3');
     expect(moment.evalBefore).toBe('+0.3');
     expect(moment.evalAfter).toBe('-2.5');
     const reply = rows(items)[2];
@@ -225,14 +225,34 @@ describe('routine moves vs moments', () => {
     expect(momentVerdict(record(1, 'a3', 'great'))).toBe('The one strong move.');
   });
 
-  it('underlines the best line when the body does not name the better move', () => {
+  it('names the better move once, whatever the coach already said', () => {
+    const card = (detail: string | null, patch: object = {}) => {
+      const moves = [move(1, 'a3')];
+      const notes: Record<string, FeedNote> = detail
+        ? { 'move-1-a3': { text: 'x', detail } }
+        : {};
+      const recordsByPly = { 1: { ...record(1, 'a3', 'mistake'), ...patch } };
+      return moments(buildScoresheet(params({ moves, notes, recordsByPly })))[0];
+    };
+    expect(card('Better was Nf3, which wins a pawn.').body).toBe('Better was Nf3, which wins a pawn.');
+    expect(card('Your rook on a1 can now be captured by Bxa1.').body).toBe(
+      'Your rook on a1 can now be captured by Bxa1. Better was Nf3, then Nc6 d4.',
+    );
+    // A square in the text is not the move with the same name.
+    const e4 = { bestMoveSan: 'e4', bestLineSan: ['e4'] };
+    const onSquare = card('Your queen on e4 can now be captured by Nxe4.', e4);
+    expect(onSquare.body).toBe('Your queen on e4 can now be captured by Nxe4. Better was e4.');
+    expect(indexOfMove(onSquare.body!, 'e4')).toBe(onSquare.body!.lastIndexOf('e4'));
+  });
+
+  it('underlines the better move when the coach has no explanation yet', () => {
     const moves = [move(1, 'a3')];
     const items = buildScoresheet(
       params({ moves, recordsByPly: { 1: record(1, 'a3', 'inaccuracy') } }),
     );
     const moment = moments(items)[0];
-    expect(moment.body).toBe('The idea was Nf3 Nc6 d4.');
-    expect(moment.highlight).toBe('Nf3 Nc6 d4');
+    expect(moment.body).toBe('Better was Nf3, then Nc6 d4.');
+    expect(moment.highlight).toBe('Nf3');
   });
 
   it('flags an opponent slip of 1.5 pawns or more as a moment', () => {
@@ -381,6 +401,19 @@ describe('coach tips', () => {
     expect(items.map((i) => i.id)).toEqual(['row-1-a3', 'lesson-t', 'row-3-b3']);
   });
 
+  it('does not repeat a plan tip that a lesson already says', () => {
+    const items = buildScoresheet(
+      params({
+        moves: [move(1, 'a3'), move(2, 'a6')],
+        lessonLog: [
+          { id: 'l1', anchorPly: 2, firstStepId: 'plan', lines: [{ id: 'p', text: 'Get your knights out.' }] },
+        ],
+        planNotes: [{ id: 'plan-opening', anchorPly: 1, text: 'Get your knights out.' }],
+      }),
+    );
+    expect(items.filter((i) => i.kind === 'tip').map((i) => i.id)).toEqual(['l1']);
+  });
+
   it('adds plan notes and drops ones anchored after an undo', () => {
     const moves = offBook.slice(0, 2).map((san, i) => move(i + 1, san));
     const items = buildScoresheet(
@@ -431,7 +464,6 @@ describe('brilliant moves', () => {
       tagWord: 'Brilliant',
       verdict: 'A real sacrifice, and it works.',
       body: 'You offered your rook, and you are winning.',
-      better: null,
     });
     expect(card({ sacrificed: 'q', mateAfter: 3 }).body).toBe(
       'You offered your queen, and it leads to checkmate.',

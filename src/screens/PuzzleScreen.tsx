@@ -24,7 +24,9 @@ import { PromotionDialog } from '../components/PromotionDialog';
 import { PuzzleResultCard } from '../components/PuzzleResultCard';
 import { PuzzleSettingsSection } from '../components/PuzzleSettingsSection';
 import { GameMenu, MoreDots, type GameMenuItem } from '../components/play/GameMenu';
+import type { RailMode } from '../components/shell/ModeRail';
 import { PlayerStrip } from '../components/play/PlayerStrip';
+import { PreviewDock } from '../components/play/PreviewDock';
 import { PlayTopBar } from '../components/play/PlayTopBar';
 import { SoundButton } from '../components/play/SoundButton';
 import { PuzzleActionBar } from '../components/puzzle/PuzzleActionBar';
@@ -102,6 +104,7 @@ interface PuzzleScreenProps {
   onOpenShortcuts: () => void;
   onGoHome: () => void;
   onBackToPuzzleHome: () => void;
+  onOpenMode: (mode: RailMode) => void;
   onStartNewConfig: (next: PuzzleSessionConfig) => void;
   onEditPosition?: (fen: string) => void;
 }
@@ -209,6 +212,7 @@ export default function PuzzleScreen({
   onOpenShortcuts,
   onGoHome,
   onBackToPuzzleHome,
+  onOpenMode,
   onStartNewConfig,
   onEditPosition,
 }: PuzzleScreenProps) {
@@ -295,9 +299,7 @@ export default function PuzzleScreen({
 
   // UI tabs & leave confirmation
   const [panelView, setPanelView] = useState<PuzzlePanelView>('coach');
-  const [leaveConfirmTarget, setLeaveConfirmTarget] = useState<
-    'home' | 'puzzles' | null
-  >(null);
+  const [leaveConfirmTarget, setLeaveConfirmTarget] = useState<'home' | RailMode | null>(null);
 
   // Refs for timers, lazy engine, abort controllers, and session-seen IDs
   const workspaceRef = useRef<HTMLElement | null>(null);
@@ -1438,7 +1440,7 @@ export default function PuzzleScreen({
     return getLegalTargetsForSquare(activeChess, selectedSquare);
   }, [activeChess, boardInteractive, selectedSquare]);
 
-  // Progressive 3-step Hint (H)
+  // Three hints (H): the idea, then the piece, then the move
   const handleRequestHint = useCallback(async () => {
     if (phase !== 'solving' || !currentPuzzle) return;
     if (hintLevel >= 3) return;
@@ -1467,25 +1469,13 @@ export default function PuzzleScreen({
     setHintsUsed((h) => h + 1);
 
     if (nextLevel === 1) {
-      setHintFromSquare(from);
-      setHintArrow(null);
-      sayHint(`Look closely at your ${pieceName} on ${from}.`);
+      const primary = getPrimaryTacticalTheme(currentPuzzle.themes);
+      sayHint(themesRevealed ? `${primary.name}: ${primary.hintIdea}` : primary.hintIdea);
     } else if (nextLevel === 2) {
       setHintFromSquare(from);
-      setHintArrow({
-        from,
-        to,
-        color: 'blue',
-        owner: 'lesson',
-        style: 'coach',
-        label: `Coach suggests ${uciToSanInFen(fen, targetUci)}`,
-        ariaLabel: `Coach suggestion from ${from} to ${to}`,
-      });
-      sayHint(
-        `Move your ${pieceName} from ${from} to ${to} (${uciToSanInFen(fen, targetUci)}).`,
-      );
+      sayHint(`Look closely at your ${pieceName} on ${from}.`);
     } else {
-      const primary = getPrimaryTacticalTheme(currentPuzzle.themes);
+      const san = uciToSanInFen(fen, targetUci);
       setHintFromSquare(from);
       setHintArrow({
         from,
@@ -1493,15 +1483,11 @@ export default function PuzzleScreen({
         color: 'blue',
         owner: 'lesson',
         style: 'coach',
-        label: `Coach suggests ${uciToSanInFen(fen, targetUci)}`,
+        label: `Coach suggests ${san}`,
         ghostPiece: buildGhostForUci(fen, targetUci),
-        ariaLabel: `Coach suggestion ${uciToSanInFen(fen, targetUci)}`,
+        ariaLabel: `Coach suggestion ${san}`,
       });
-      sayHint(
-        themesRevealed
-          ? `${primary.name}: ${primary.hintIdea}`
-          : primary.hintIdea,
-      );
+      sayHint(`Move your ${pieceName} from ${from} to ${to} (${san}).`);
     }
   }, [
     altBranchActive,
@@ -1514,7 +1500,7 @@ export default function PuzzleScreen({
     themesRevealed,
   ]);
 
-  // Animate the solution on the board with dashed blue coach arrows & ghost pieces
+  // Animate the solution on the board with dashed green coach arrows & ghost pieces
   const playSolutionOnBoard = useCallback(
     (baseFen: string, uciMoves: string[], sanMoves: string[]) => {
       if (uciMoves.length === 0) return;
@@ -1831,18 +1817,16 @@ export default function PuzzleScreen({
   }, []);
 
   // Safe leave navigation (confirm if in active Rush or Streak)
-  const requestLeave = useCallback(
-    (target: 'home' | 'puzzles') => {
-      if (activeRunRef.current) {
-        setLeaveConfirmTarget(target);
-        return;
-      }
-      sharedSpeaker.stop('puzzle');
-      if (target === 'home') onGoHome();
-      else onBackToPuzzleHome();
-    },
-    [onBackToPuzzleHome, onGoHome],
-  );
+  const leave = (target: 'home' | RailMode) => {
+    sharedSpeaker.stop('puzzle');
+    if (target === 'home') onGoHome();
+    else if (target === 'puzzles') onBackToPuzzleHome();
+    else onOpenMode(target);
+  };
+  const requestLeave = (target: 'home' | RailMode) => {
+    if (activeRunRef.current) setLeaveConfirmTarget(target);
+    else leave(target);
+  };
 
   // Keyboard shortcuts: H hint, S solution, N next, R retry, Space next/continue, M mute voice, Escape exit preview/analyze
   useEffect(() => {
@@ -1983,7 +1967,7 @@ export default function PuzzleScreen({
       };
     }
 
-    // Active Hint step 2 / 3 dashed blue coach arrow
+    // The last hint shows the move: dashed green coach arrow
     if (phase === 'solving' && hintArrow) {
       return {
         id: `puzzle-hint-${hintLevel}-${hintArrow.from}-${hintArrow.to}`,
@@ -2444,6 +2428,7 @@ export default function PuzzleScreen({
     { kind: 'divider', id: 'd2' },
     { kind: 'action', id: 'setup', label: 'Back to puzzle setup', onSelect: () => requestLeave('puzzles') },
   ];
+  const menuModes = { current: 'puzzles' as const, onSelect: requestLeave };
   const soundButton = <SoundButton muted={soundMuted} onToggle={handleToggleMasterSound} />;
 
   return (
@@ -2459,7 +2444,7 @@ export default function PuzzleScreen({
         tools={
           <>
             {soundButton}
-            <GameMenu items={menuItems} placement="sheet" triggerLabel="Puzzle menu" triggerContent={<MoreDots />} />
+            <GameMenu items={menuItems} modes={menuModes} placement="sheet" triggerLabel="Puzzle menu" triggerContent={<MoreDots />} />
           </>
         }
       />
@@ -2487,12 +2472,6 @@ export default function PuzzleScreen({
                 lessonStep={activeLessonStep}
                 showBadgeWithOverlay
                 isCoachPreviewActive={Boolean(linePreview) || isPlayingLineOnBoard}
-                onExitCoachPreview={() => {
-                  setLinePreview(null);
-                  clearAllTimers();
-                  setSolutionPlaybackStep(null);
-                  setIsPlayingLineOnBoard(false);
-                }}
                 canDragPiece={canDragPiece}
                 onPieceDrop={handlePieceDrop}
                 onPieceDragStart={handlePieceDragStart}
@@ -2503,6 +2482,16 @@ export default function PuzzleScreen({
           <div className="board-rail">
             <PlayerStrip {...(youOnTop ? puzzleStrip : youStrip)} />
           </div>
+          {(linePreview || isPlayingLineOnBoard) && (
+            <PreviewDock
+              onExit={() => {
+                setLinePreview(null);
+                clearAllTimers();
+                setSolutionPlaybackStep(null);
+                setIsPlayingLineOnBoard(false);
+              }}
+            />
+          )}
         </section>
 
         <aside className="side-column side-column--panel">
@@ -2536,6 +2525,7 @@ export default function PuzzleScreen({
         more={
           <GameMenu
             items={menuItems}
+            modes={menuModes}
             placement="sheet"
             triggerLabel="More"
             triggerClassName="pbar__btn"
@@ -2572,11 +2562,8 @@ export default function PuzzleScreen({
           confirmLabel="Yes, leave"
           cancelLabel="No, keep solving"
           onConfirm={() => {
-            const target = leaveConfirmTarget;
             setLeaveConfirmTarget(null);
-            sharedSpeaker.stop('puzzle');
-            if (target === 'home') onGoHome();
-            else onBackToPuzzleHome();
+            leave(leaveConfirmTarget);
           }}
           onCancel={() => setLeaveConfirmTarget(null)}
         />

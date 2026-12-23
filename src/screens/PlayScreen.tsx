@@ -1039,6 +1039,7 @@ export function PlayScreen({
     ? { enabled: true, onClick: takeBackFromWarning }
     : { enabled: game.canUndo, onClick: game.undo };
 
+  const menuModes = { current: 'play' as const, onSelect: handleRailSelect };
   const botLevelIndex = BOT_STRENGTH_LEVELS.indexOf(getNearestStrengthLevel(game.botRating));
   const gameMenuItems: GameMenuItem[] = [
     { kind: 'action', id: 'new', label: 'New game', onSelect: handleRequestNewGame },
@@ -1133,6 +1134,7 @@ export function PlayScreen({
             {soundButton}
             <GameMenu
               items={gameMenuItems}
+              modes={menuModes}
               placement="sheet"
               triggerLabel="Game menu"
               triggerContent={<MoreDots />}
@@ -1270,6 +1272,7 @@ export function PlayScreen({
         more={
           <GameMenu
             items={gameMenuItems}
+            modes={menuModes}
             placement="sheet"
             triggerLabel="More"
             triggerClassName="pbar__btn"

@@ -17,6 +17,7 @@ import './styles/home.css';
 import './styles/dialogs.css';
 import './styles/settings-screen.css';
 import './styles/scoresheet.css';
+import './styles/side-layout.css';
 import App from './App.tsx';
 import { removeRetiredSettings } from './app/retiredSettings';
 

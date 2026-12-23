@@ -335,9 +335,9 @@ export function buildPuzzleLearningExplanation(params: {
         ? `The coach suggests ${firstMoveSan}, which wins a ${PIECE_NAMES[biggestPieceWon]}${patternNote}. ${primaryTheme.description}`
         : `The coach suggests ${firstMoveSan}, winning a ${PIECE_NAMES[biggestPieceWon]}${patternNote}.`;
   } else if (netMaterialWon >= 1) {
-    whyItWorks = `The coach suggests ${firstMoveSan}, winning material cleanly while keeping the initiative.`;
+    whyItWorks = `The coach suggests ${firstMoveSan}, winning material.`;
   } else if (detectedPattern && PATTERN_LABELS[detectedPattern]) {
-    whyItWorks = `The coach suggests ${firstMoveSan}, exploiting a ${PATTERN_LABELS[detectedPattern].toLowerCase()} to take control.`;
+    whyItWorks = `The coach suggests ${firstMoveSan}, using a ${PATTERN_LABELS[detectedPattern].toLowerCase()}.`;
   } else {
     whyItWorks = firstMoveSan
       ? `The coach suggests ${firstMoveSan}. ${primaryTheme.description}`

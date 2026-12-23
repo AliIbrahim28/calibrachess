@@ -557,7 +557,7 @@ export function deriveReviewOverlays({
     });
   }
 
-  // 3. Best-move suggestion arrow (dashed blue + ghost piece)
+  // 3. Best-move suggestion arrow (dashed green + ghost piece)
   if (bestMoveArrow) {
     pushArrow({
       from: bestMoveArrow.from,

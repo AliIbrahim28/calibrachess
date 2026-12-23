@@ -6,6 +6,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
+import { ModeRow, type RailMode } from '../shell/ModeRail';
 
 export type GameMenuItem =
   | {
@@ -46,6 +47,8 @@ interface GameMenuProps {
   triggerLabel: string;
   triggerClassName?: string;
   triggerContent: ReactNode;
+  /** Buttons for the other modes at the top: phones have no mode rail. */
+  modes?: { current: RailMode; onSelect: (mode: RailMode) => void };
 }
 
 /**
@@ -59,6 +62,7 @@ export function GameMenu({
   triggerLabel,
   triggerClassName = 'tool',
   triggerContent,
+  modes,
 }: GameMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -125,6 +129,15 @@ export function GameMenu({
           aria-label={triggerLabel}
           onKeyDown={onListKeyDown}
         >
+          {modes && (
+            <ModeRow
+              current={modes.current}
+              onSelect={(mode) => {
+                setOpen(false);
+                if (mode !== modes.current) modes.onSelect(mode);
+              }}
+            />
+          )}
           {items.map((item) => {
             if (item.kind === 'divider') {
               return <div key={item.id} className="gmenu__divider" role="separator" />;

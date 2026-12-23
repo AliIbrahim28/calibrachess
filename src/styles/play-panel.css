@@ -454,7 +454,6 @@
 }
 
 .sheet__body,
-.sheet__better,
 .sheet__hint {
   margin: 10px 0 0;
   font-size: 14.5px;
@@ -470,10 +469,6 @@
   text-decoration-color: var(--ink-red);
   text-decoration-thickness: 2px;
   text-underline-offset: 5px;
-}
-
-.sheet__better b {
-  color: var(--text);
 }
 
 .sheet__hint {
@@ -553,7 +548,7 @@
   background: none;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   .ppanel__dock {
     display: none;
   }
@@ -561,13 +556,13 @@
 
 /* The moment holds the warning buttons at every size; the board
    overlay only carries lesson steps, and only on phones. */
-@media (min-width: 900px) {
+@media (min-width: 1024px), (min-width: 900px) and (min-height: 501px) {
   .board-dock--phone-only {
     display: none;
   }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   .side-column--panel {
     flex: 1 1 0;
     min-height: 0;

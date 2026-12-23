@@ -1030,7 +1030,7 @@ export function buildWalkthroughSteps(
               .replace(/^After that, the game could continue\b/i, "In the coach's line, it continues")
               .replace(/^After\s+/i, "In the coach's line, after ")
               .replace(/^Then\s+/i, "In the coach's line, then ");
-            // Style PV arrows as dashed blue coach arrows with ghost piece
+            // Style PV arrows as dashed green coach arrows with ghost piece
             const prevStepFen =
               idx > 0 ? rawLesson[idx - 1]?.previewFen ?? rec.fenBefore : rec.fenBefore;
             styledArrows = ls.arrows.map((a) =>

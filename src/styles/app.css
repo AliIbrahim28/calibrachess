@@ -2316,7 +2316,7 @@ dialog.modal-dialog::backdrop {
 
 /* ---------- Phones (< 600px, e.g. 390x844) ---------- */
 @media (max-width: 599px) {
-  .app-shell {
+  .app-shell:has(> .mobile-bottom-nav) {
     padding-bottom: var(--bottom-nav-h);
   }
 
@@ -5836,38 +5836,11 @@ dialog.modal-dialog::backdrop {
   opacity: 0.94;
 }
 
-/* Coach preview dashed blue board border & banner */
+/* Coach preview: dashed green board border */
 .board-frame--coach-preview {
   outline: 2px dashed var(--class-best);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
-}
-
-.coach-preview-banner {
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 14;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  max-width: calc(100% - 12px);
-  border: 1px solid var(--class-best);
-  border-radius: var(--radius-xs);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: 0.74rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.coach-preview-banner__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--class-best);
 }
 
 /* Review Move Card: Game | Coach's idea toggle & comparison rows */

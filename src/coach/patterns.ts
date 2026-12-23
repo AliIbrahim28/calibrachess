@@ -142,6 +142,14 @@ function getSquaresAttackedByPiece(
 }
 
 /**
+ * True when `defender` can take the piece on `square` without losing by it,
+ * so whatever that piece threatens is not worth a warning.
+ */
+function canJustTake(fen: string, square: Square, defender: Color): boolean {
+  return (bestCapture(fen, square, defender) ?? -1) >= 0;
+}
+
+/**
  * Checks whether the piece sitting on `attackerSquare` (after moving there)
  * forks 2+ valuable or undefended enemy pieces (or the enemy king + a piece).
  */
@@ -157,8 +165,7 @@ export function detectFork(
   }
 
   const defender = oppositeColor(attackerColor);
-  // A piece that can simply be taken forks nothing.
-  if ((bestCapture(fenAfterMove, attackerSquare, defender) ?? -1) >= 0) {
+  if (canJustTake(fenAfterMove, attackerSquare, defender)) {
     return { isFork: false, targets: [] };
   }
   const attackerValue = PIECE_VALUES[attacker.type];
@@ -246,7 +253,8 @@ export function findPinsAndSkewers(fen: string, attackerColor: Color): PinOrSkew
 
 /**
  * The pin or skewer a move is about: one made by the piece that just moved to
- * `movedTo`, or one it adds pressure to by attacking the pinned piece.
+ * `movedTo`, or one it adds pressure to by attacking the pinned piece. Not when
+ * the piece behind it can simply be taken.
  */
 function pinOrSkewerFromMove(
   fenAfterMove: string,
@@ -257,7 +265,8 @@ function pinOrSkewerFromMove(
   return (
     findPinsAndSkewers(fenAfterMove, moverColor).find(
       (line) =>
-        line.attacker === movedTo || chess.attackers(line.front, moverColor).includes(movedTo),
+        (line.attacker === movedTo || chess.attackers(line.front, moverColor).includes(movedTo)) &&
+        !canJustTake(fenAfterMove, line.attacker, oppositeColor(moverColor)),
     ) ?? null
   );
 }

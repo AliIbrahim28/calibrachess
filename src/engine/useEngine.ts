@@ -252,6 +252,7 @@ export function useEngine(initialBotRating: number = BOT_RATING_MAX): UseEngineR
           depth,
           multiPV,
           timeoutMs: options.timeoutMs,
+          settleDepth: options.settleDepth,
         });
 
         if (!lines) {

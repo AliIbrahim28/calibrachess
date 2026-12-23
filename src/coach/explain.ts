@@ -237,7 +237,7 @@ export function buildBestMoveAdvice(
     reasons.push(
       evalCp <= -EDGE_CP
         ? 'makes it hardest for your opponent'
-        : 'improves piece coordination and keeps your position solid',
+        : "is the engine's first choice here",
     );
   }
 
@@ -362,6 +362,12 @@ function describeSlip(record: MoveRecord): string {
   );
 }
 
+/** "Better was d4, then c5 e4.": the engine's move and what it expects next. */
+export function betterMove(record: Pick<MoveRecord, 'bestMoveSan' | 'bestLineSan'>): string {
+  const next = (record.bestLineSan ?? []).slice(1, 3).join(' ');
+  return `Better was ${record.bestMoveSan}${next ? `, then ${next}` : ''}.`;
+}
+
 /**
  * Pure rule-based explanation for post-move warnings (Gemini may reword it).
  */
@@ -403,9 +409,9 @@ export function buildWarningExplanation(
     const missed = describeSwing(swingOfLine(record.fenBefore, line, record.color));
     body = missed
       ? `Better was ${record.bestMoveSan}, which ${missed}.`
-      : `${record.bestMoveSan} was the stronger way to go.`;
+      : betterMove(record);
   } else {
-    body = `Playing ${record.bestMoveSan} instead keeps your pieces better coordinated and avoids giving your opponent the initiative.`;
+    body = betterMove(record);
   }
 
   const patternLabel = pattern ? PATTERN_LABELS[pattern] : null;

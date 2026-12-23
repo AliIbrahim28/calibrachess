@@ -5,6 +5,7 @@ import { MoveClassGlyph } from '../MoveBadge';
 import { TypingDots } from '../coachFeed/TypingDots';
 import {
   collectRemarkStatuses,
+  indexOfMove,
   newStandout,
   type RemarkStatus,
   type SheetCell,
@@ -247,7 +248,7 @@ function SheetRow({
 
 function withHighlight(body: string, highlight: string | null): ReactNode {
   if (!highlight) return body;
-  const at = body.indexOf(highlight);
+  const at = indexOfMove(body, highlight);
   if (at < 0) return body;
   return (
     <>
@@ -290,11 +291,6 @@ function Moment({
       </div>
       <h2 className="sheet__verdict">{moment.verdict}</h2>
       {moment.body && <p className="sheet__body">{withHighlight(moment.body, moment.highlight)}</p>}
-      {moment.better && (
-        <p className="sheet__better">
-          Better was <b>{moment.better}</b>.
-        </p>
-      )}
       {hint && <p className="sheet__hint">Hint: {hint}</p>}
       {actions && <div className="sheet__acts">{actions}</div>}
     </article>

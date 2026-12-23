@@ -27,6 +27,7 @@ import { buildNullMoveFen } from '../coach/threats';
 import { loadCoachSettings } from '../coach/types';
 import type { LinePreviewState } from '../coach/useCoach';
 import { Board } from '../components/Board';
+import { PreviewBar } from '../components/play/PreviewDock';
 import {
   BotSetupDialog,
   type CustomBotGameSetup,
@@ -172,7 +173,7 @@ function describeIdeaLine(
     } else if (chess.isCheck()) {
       sentence = isOpponentThreat
         ? `Threatens a check with ${mv.san}.`
-        : `Gives check with ${mv.san} to seize the initiative.`;
+        : `Gives check with ${mv.san}.`;
     } else if (mv.promotion) {
       sentence = `${prefix} pawn promotion with ${mv.san}.`;
     } else if (mv.san === 'O-O' || mv.san === 'O-O-O') {
@@ -1009,7 +1010,6 @@ export default function SandboxScreen({
                 lessonStep={activeLessonStep}
                 showBadgeWithOverlay
                 isCoachPreviewActive={Boolean(linePreview)}
-                onExitCoachPreview={() => setLinePreview(null)}
                 canDragPiece={canDragPiece}
                 onPieceDrop={handlePieceDrop}
                 onPieceDragStart={(sq) => {
@@ -1107,6 +1107,7 @@ export default function SandboxScreen({
               <Icon name="coach" size={14} />
               <span>Continue vs bot</span>
             </button>
+            {linePreview && <PreviewBar onExit={() => setLinePreview(null)} />}
           </div>
         </section>
 

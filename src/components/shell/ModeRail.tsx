@@ -67,7 +67,7 @@ interface ModeRailProps {
 
 /**
  * The 76px mode rail on the left of every wide screen (hidden below 900px,
- * where each screen has a back button to Home instead).
+ * where screens have a back button to Home and the game menu has a ModeRow).
  */
 export function ModeRail({ current, onSelect, onPreload, onHome, currentLabel }: ModeRailProps) {
   const item = (mode: RailMode) => (
@@ -109,6 +109,32 @@ export function ModeRail({ current, onSelect, onPreload, onHome, currentLabel }:
       <span className="mrail__spacer" />
       {item('settings')}
     </nav>
+  );
+}
+
+interface ModeRowProps {
+  current: RailMode;
+  onSelect: (mode: RailMode) => void;
+}
+
+/** The six modes as one row of menu buttons, for phones, which have no rail. */
+export function ModeRow({ current, onSelect }: ModeRowProps) {
+  return (
+    <div className="mrow" role="group" aria-label="Modes">
+      {MAIN_MODES.map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          role="menuitem"
+          className="mrow__item"
+          aria-current={current === mode ? 'page' : undefined}
+          onClick={() => onSelect(mode)}
+        >
+          <ModeIcon mode={mode} />
+          <span>{LABELS[mode]}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

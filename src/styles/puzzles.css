@@ -192,6 +192,8 @@
 }
 
 .pthemes__chip {
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -254,6 +256,11 @@
 }
 
 @media (max-width: 899px) {
+  .puzzle-home-mobile-tabs {
+    flex: none;
+    min-height: 40px;
+  }
+
   /* Phone: the daily puzzle stays on top whichever pane is open. */
   .puzzle-home-stage .puzzle-home-columns {
     display: flex;
@@ -525,7 +532,7 @@
   }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   .play-shell--framed {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:

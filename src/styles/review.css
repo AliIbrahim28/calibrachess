@@ -283,7 +283,7 @@
   }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   .ppanel--review .ppanel__pane--moments > .rmoments {
     padding: 8px 12px 12px;
   }

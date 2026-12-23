@@ -128,7 +128,7 @@ export function LessonOverlay({
         );
       })}
 
-      {/* Translucent ~55% ghost pieces with dashed blue ring for coach suggestions */}
+      {/* Translucent ~55% ghost pieces with dashed green ring for coach suggestions */}
       {ghostPieces.map(({ key, ghost, owner }) => {
         const m = getSquareMetrics(ghost.square, boardOrientation, boardSize);
         const pieceSize = Math.max(18, Math.round(m.sqSize * 0.84));
@@ -154,7 +154,7 @@ export function LessonOverlay({
         );
       })}
 
-      {/* SVG Arrows: Played (solid ink + 2px light outline), Coach (dashed blue), Threat (dashed red) */}
+      {/* SVG Arrows: Played (solid ink + 2px light outline), Coach (dashed green), Threat (dashed red) */}
       {step.arrows.length > 0 && (
         <svg
           className="lesson-arrows-svg"

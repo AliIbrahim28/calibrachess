@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   findLessonMoveId,
   formatMoveLabel,
+  updatePlanNotes,
   upsertLessonLog,
   type FeedMoveInput,
   type LessonLogItem,
@@ -16,6 +17,38 @@ function move(ply: number, san: string, to: string): FeedMoveInput {
     to: to as FeedMoveInput['to'],
   };
 }
+
+describe('updatePlanNotes', () => {
+  const at = (historyLength: number, text: string | null, inBook: boolean, phase = 'opening') => ({
+    phase,
+    text,
+    historyLength,
+    inBook,
+  });
+
+  it('keeps the tip up to date while the moves are still book', () => {
+    const first = updatePlanNotes([], at(2, 'Four pieces to go.', true));
+    const later = updatePlanNotes(first, at(4, 'Three pieces to go.', true));
+    expect(later).toEqual([{ id: 'plan-opening', anchorPly: 2, text: 'Three pieces to go.' }]);
+    // It is the bot's turn: no plan, nothing changes.
+    expect(updatePlanNotes(later, at(5, null, true))).toBe(later);
+  });
+
+  it('leaves a tip alone once play has moved on, and adds one per phase', () => {
+    const plans = updatePlanNotes([], at(2, 'Four pieces to go.', true));
+    expect(updatePlanNotes(plans, at(8, 'One piece to go.', false))).toBe(plans);
+    expect(updatePlanNotes(plans, at(20, 'Later.', false, 'middlegame')).map((p) => p.id)).toEqual([
+      'plan-opening',
+      'plan-middlegame',
+    ]);
+  });
+
+  it('forgets tips from moves that were taken back', () => {
+    const plans = updatePlanNotes([], at(6, 'Tip.', false));
+    expect(updatePlanNotes(plans, at(4, null, false))).toEqual([]);
+    expect(updatePlanNotes(plans, at(0, null, false))).toEqual([]);
+  });
+});
 
 describe('formatMoveLabel', () => {
   it('labels white and black moves like a score sheet', () => {
