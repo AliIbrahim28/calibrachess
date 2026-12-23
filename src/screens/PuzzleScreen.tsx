@@ -1439,7 +1439,7 @@ export default function PuzzleScreen({
     return getLegalTargetsForSquare(activeChess, selectedSquare);
   }, [activeChess, boardInteractive, selectedSquare]);
 
-  // Progressive 3-step Hint (H)
+  // Three hints (H): the idea, then the piece, then the move
   const handleRequestHint = useCallback(async () => {
     if (phase !== 'solving' || !currentPuzzle) return;
     if (hintLevel >= 3) return;
@@ -1468,25 +1468,13 @@ export default function PuzzleScreen({
     setHintsUsed((h) => h + 1);
 
     if (nextLevel === 1) {
-      setHintFromSquare(from);
-      setHintArrow(null);
-      sayHint(`Look closely at your ${pieceName} on ${from}.`);
+      const primary = getPrimaryTacticalTheme(currentPuzzle.themes);
+      sayHint(themesRevealed ? `${primary.name}: ${primary.hintIdea}` : primary.hintIdea);
     } else if (nextLevel === 2) {
       setHintFromSquare(from);
-      setHintArrow({
-        from,
-        to,
-        color: 'blue',
-        owner: 'lesson',
-        style: 'coach',
-        label: `Coach suggests ${uciToSanInFen(fen, targetUci)}`,
-        ariaLabel: `Coach suggestion from ${from} to ${to}`,
-      });
-      sayHint(
-        `Move your ${pieceName} from ${from} to ${to} (${uciToSanInFen(fen, targetUci)}).`,
-      );
+      sayHint(`Look closely at your ${pieceName} on ${from}.`);
     } else {
-      const primary = getPrimaryTacticalTheme(currentPuzzle.themes);
+      const san = uciToSanInFen(fen, targetUci);
       setHintFromSquare(from);
       setHintArrow({
         from,
@@ -1494,15 +1482,11 @@ export default function PuzzleScreen({
         color: 'blue',
         owner: 'lesson',
         style: 'coach',
-        label: `Coach suggests ${uciToSanInFen(fen, targetUci)}`,
+        label: `Coach suggests ${san}`,
         ghostPiece: buildGhostForUci(fen, targetUci),
-        ariaLabel: `Coach suggestion ${uciToSanInFen(fen, targetUci)}`,
+        ariaLabel: `Coach suggestion ${san}`,
       });
-      sayHint(
-        themesRevealed
-          ? `${primary.name}: ${primary.hintIdea}`
-          : primary.hintIdea,
-      );
+      sayHint(`Move your ${pieceName} from ${from} to ${to} (${san}).`);
     }
   }, [
     altBranchActive,
@@ -1982,7 +1966,7 @@ export default function PuzzleScreen({
       };
     }
 
-    // Active Hint step 2 / 3 dashed green coach arrow
+    // The last hint shows the move: dashed green coach arrow
     if (phase === 'solving' && hintArrow) {
       return {
         id: `puzzle-hint-${hintLevel}-${hintArrow.from}-${hintArrow.to}`,
