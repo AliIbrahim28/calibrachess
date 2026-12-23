@@ -5836,7 +5836,7 @@ dialog.modal-dialog::backdrop {
   opacity: 0.94;
 }
 
-/* Coach preview dashed blue board border & banner */
+/* Coach preview dashed green board border & banner */
 .board-frame--coach-preview {
   outline: 2px dashed var(--class-best);
   outline-offset: 2px;

@@ -16,7 +16,7 @@ interface LinePreviewProps {
   lineSummary: string;
   movesAhead?: number;
   isExtending?: boolean;
-  /** In Review mode, label as "Coach's line" with dashed blue styling and per-ply "idea" tags. */
+  /** In Review mode, label as "Coach's line" with dashed green styling and per-ply "idea" tags. */
   coachIdeaStyle?: boolean;
   preview: LinePreviewState | null;
   onStartPreview: () => void;

@@ -1515,7 +1515,7 @@ export default function PuzzleScreen({
     themesRevealed,
   ]);
 
-  // Animate the solution on the board with dashed blue coach arrows & ghost pieces
+  // Animate the solution on the board with dashed green coach arrows & ghost pieces
   const playSolutionOnBoard = useCallback(
     (baseFen: string, uciMoves: string[], sanMoves: string[]) => {
       if (uciMoves.length === 0) return;
@@ -1982,7 +1982,7 @@ export default function PuzzleScreen({
       };
     }
 
-    // Active Hint step 2 / 3 dashed blue coach arrow
+    // Active Hint step 2 / 3 dashed green coach arrow
     if (phase === 'solving' && hintArrow) {
       return {
         id: `puzzle-hint-${hintLevel}-${hintArrow.from}-${hintArrow.to}`,

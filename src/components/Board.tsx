@@ -39,7 +39,7 @@ interface BoardProps {
   lessonStep: LessonStep | null;
   /** Keep the move-class badge visible even when an arrow/lesson overlay is active (used in Review). */
   showBadgeWithOverlay?: boolean;
-  /** Highlight board with a dashed blue border and "Coach's idea, not the real game" banner during line previews. */
+  /** Highlight board with a dashed green border and "Coach's idea, not the real game" banner during line previews. */
   isCoachPreviewActive?: boolean;
   onExitCoachPreview?: () => void;
   overlay?: ReactNode;

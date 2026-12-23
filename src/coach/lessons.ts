@@ -52,7 +52,7 @@ export interface LessonArrow {
   to: Square;
   color: LessonColor;
   owner?: LessonArrowOwner;
-  /** Visual language: 'played' (solid dark ink + light outline), 'coach' (dashed blue + ghost), 'threat' (dashed red). */
+  /** Visual language: 'played' (solid dark ink + light outline), 'coach' (dashed green + ghost), 'threat' (dashed red). */
   style?: LessonArrowStyle;
   /** Optional chip text rendered near the arrow destination (e.g., "You played e3", "Coach suggests Nxd5"). */
   label?: string;
