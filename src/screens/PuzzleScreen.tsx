@@ -24,6 +24,7 @@ import { PromotionDialog } from '../components/PromotionDialog';
 import { PuzzleResultCard } from '../components/PuzzleResultCard';
 import { PuzzleSettingsSection } from '../components/PuzzleSettingsSection';
 import { GameMenu, MoreDots, type GameMenuItem } from '../components/play/GameMenu';
+import type { RailMode } from '../components/shell/ModeRail';
 import { PlayerStrip } from '../components/play/PlayerStrip';
 import { PlayTopBar } from '../components/play/PlayTopBar';
 import { SoundButton } from '../components/play/SoundButton';
@@ -102,6 +103,7 @@ interface PuzzleScreenProps {
   onOpenShortcuts: () => void;
   onGoHome: () => void;
   onBackToPuzzleHome: () => void;
+  onOpenMode: (mode: RailMode) => void;
   onStartNewConfig: (next: PuzzleSessionConfig) => void;
   onEditPosition?: (fen: string) => void;
 }
@@ -209,6 +211,7 @@ export default function PuzzleScreen({
   onOpenShortcuts,
   onGoHome,
   onBackToPuzzleHome,
+  onOpenMode,
   onStartNewConfig,
   onEditPosition,
 }: PuzzleScreenProps) {
@@ -295,9 +298,7 @@ export default function PuzzleScreen({
 
   // UI tabs & leave confirmation
   const [panelView, setPanelView] = useState<PuzzlePanelView>('coach');
-  const [leaveConfirmTarget, setLeaveConfirmTarget] = useState<
-    'home' | 'puzzles' | null
-  >(null);
+  const [leaveConfirmTarget, setLeaveConfirmTarget] = useState<'home' | RailMode | null>(null);
 
   // Refs for timers, lazy engine, abort controllers, and session-seen IDs
   const workspaceRef = useRef<HTMLElement | null>(null);
@@ -1831,18 +1832,16 @@ export default function PuzzleScreen({
   }, []);
 
   // Safe leave navigation (confirm if in active Rush or Streak)
-  const requestLeave = useCallback(
-    (target: 'home' | 'puzzles') => {
-      if (activeRunRef.current) {
-        setLeaveConfirmTarget(target);
-        return;
-      }
-      sharedSpeaker.stop('puzzle');
-      if (target === 'home') onGoHome();
-      else onBackToPuzzleHome();
-    },
-    [onBackToPuzzleHome, onGoHome],
-  );
+  const leave = (target: 'home' | RailMode) => {
+    sharedSpeaker.stop('puzzle');
+    if (target === 'home') onGoHome();
+    else if (target === 'puzzles') onBackToPuzzleHome();
+    else onOpenMode(target);
+  };
+  const requestLeave = (target: 'home' | RailMode) => {
+    if (activeRunRef.current) setLeaveConfirmTarget(target);
+    else leave(target);
+  };
 
   // Keyboard shortcuts: H hint, S solution, N next, R retry, Space next/continue, M mute voice, Escape exit preview/analyze
   useEffect(() => {
@@ -2444,6 +2443,7 @@ export default function PuzzleScreen({
     { kind: 'divider', id: 'd2' },
     { kind: 'action', id: 'setup', label: 'Back to puzzle setup', onSelect: () => requestLeave('puzzles') },
   ];
+  const menuModes = { current: 'puzzles' as const, onSelect: requestLeave };
   const soundButton = <SoundButton muted={soundMuted} onToggle={handleToggleMasterSound} />;
 
   return (
@@ -2459,7 +2459,7 @@ export default function PuzzleScreen({
         tools={
           <>
             {soundButton}
-            <GameMenu items={menuItems} placement="sheet" triggerLabel="Puzzle menu" triggerContent={<MoreDots />} />
+            <GameMenu items={menuItems} modes={menuModes} placement="sheet" triggerLabel="Puzzle menu" triggerContent={<MoreDots />} />
           </>
         }
       />
@@ -2536,6 +2536,7 @@ export default function PuzzleScreen({
         more={
           <GameMenu
             items={menuItems}
+            modes={menuModes}
             placement="sheet"
             triggerLabel="More"
             triggerClassName="pbar__btn"
@@ -2572,11 +2573,8 @@ export default function PuzzleScreen({
           confirmLabel="Yes, leave"
           cancelLabel="No, keep solving"
           onConfirm={() => {
-            const target = leaveConfirmTarget;
             setLeaveConfirmTarget(null);
-            sharedSpeaker.stop('puzzle');
-            if (target === 'home') onGoHome();
-            else onBackToPuzzleHome();
+            leave(leaveConfirmTarget);
           }}
           onCancel={() => setLeaveConfirmTarget(null)}
         />

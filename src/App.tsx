@@ -655,6 +655,7 @@ export default function App() {
             onToggleTheme={appearance.toggleTheme}
             onOpenShortcuts={() => setShowShortcuts(true)}
             onGoHome={navigateHome}
+            onOpenMode={openRailMode}
             onExitReview={() => {
               refreshSavedGames();
               if (reviewContext.returnTo === 'play' && liveGame) {
@@ -759,6 +760,7 @@ export default function App() {
             onOpenShortcuts={() => setShowShortcuts(true)}
             onGoHome={navigateHome}
             onBackToPuzzleHome={() => openPuzzleHome()}
+            onOpenMode={openRailMode}
             onStartNewConfig={startPuzzleSession}
             onEditPosition={(fen) => openEditorScreen(fen)}
           />

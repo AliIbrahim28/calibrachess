@@ -104,6 +104,7 @@ import { MovesAheadSetting } from './MovesAheadSetting';
 import { PromotionDialog } from './PromotionDialog';
 import { formatLcdEval } from './play/evalLabel';
 import { GameMenu, MoreDots, type GameMenuItem } from './play/GameMenu';
+import type { RailMode } from './shell/ModeRail';
 import { PlayerStrip } from './play/PlayerStrip';
 import { PlayTopBar } from './play/PlayTopBar';
 import { ReviewActionBar } from './review/ReviewActionBar';
@@ -272,6 +273,7 @@ export interface ReviewScreenProps {
   onToggleTheme: () => void;
   onOpenShortcuts: () => void;
   onGoHome: () => void;
+  onOpenMode: (mode: RailMode) => void;
   onExitReview: () => void;
   onStartPracticeFromGame: (positions: PracticePosition[]) => void;
   onStartNewGame: () => void;
@@ -286,6 +288,7 @@ export function ReviewScreen({
   onToggleTheme,
   onOpenShortcuts,
   onGoHome,
+  onOpenMode,
   onExitReview,
   onStartPracticeFromGame,
   onStartNewGame,
@@ -2615,6 +2618,13 @@ export function ReviewScreen({
     walkthrough.stop();
     onGoHome();
   };
+  const menuModes = {
+    current: 'review' as const,
+    onSelect: (mode: RailMode) => {
+      walkthrough.stop();
+      onOpenMode(mode);
+    },
+  };
 
   const resultWord = isStudyBothSides
     ? displayResultMessage(savedGame.resultMessage || 'Finished')
@@ -2711,7 +2721,7 @@ export function ReviewScreen({
         tools={
           <>
             {voiceButton('review-voice-top-btn')}
-            <GameMenu items={menuItems} placement="sheet" triggerLabel="Review menu" triggerContent={<MoreDots />} />
+            <GameMenu items={menuItems} modes={menuModes} placement="sheet" triggerLabel="Review menu" triggerContent={<MoreDots />} />
           </>
         }
       />
@@ -2797,6 +2807,7 @@ export function ReviewScreen({
         more={
           <GameMenu
             items={menuItems}
+            modes={menuModes}
             placement="sheet"
             triggerLabel="More"
             triggerClassName="pbar__btn"
