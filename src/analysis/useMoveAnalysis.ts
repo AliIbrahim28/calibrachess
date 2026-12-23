@@ -5,11 +5,13 @@ import type {
   AnalyzeOptions,
   EngineLifecycleStatus,
 } from '../engine/types';
-import { classifyMove } from './classify';
+import { classifyMove, SETTLE_DEPTH } from './classify';
 import type { MoveRecord } from './types';
 
 const ANALYSIS_DEPTH = 14;
 const ANALYSIS_TIMEOUT_MS = 5000;
+/** The most the position before the move may take; the position after needs time too. */
+const BEFORE_TIMEOUT_MS = 3000;
 
 export interface PendingClassification {
   ply: number;
@@ -84,7 +86,8 @@ export function useMoveAnalysis({
           const linesBefore = await analyzeFen(task.fenBefore, {
             depth: ANALYSIS_DEPTH,
             multiPV: 3,
-            timeoutMs: ANALYSIS_TIMEOUT_MS,
+            timeoutMs: BEFORE_TIMEOUT_MS,
+            settleDepth: SETTLE_DEPTH,
           });
 
           if (
@@ -121,6 +124,7 @@ export function useMoveAnalysis({
               depth: ANALYSIS_DEPTH,
               multiPV: 1,
               timeoutMs: remaining,
+              settleDepth: SETTLE_DEPTH,
             });
 
             if (

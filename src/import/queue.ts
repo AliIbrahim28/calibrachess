@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Chess, DEFAULT_POSITION } from 'chess.js';
-import { classifyMove } from '../analysis/classify';
+import { classifyMove, SETTLE_DEPTH } from '../analysis/classify';
 import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
@@ -300,6 +300,7 @@ class ImportAnalysisQueue {
           depth,
           multiPV,
           timeoutMs: ANALYSIS_TIMEOUT_MS,
+          settleDepth: SETTLE_DEPTH,
         });
         if (lines && lines.length > 0) {
           this.setCached(fen, depth, multiPV, lines);

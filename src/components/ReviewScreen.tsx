@@ -9,7 +9,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { Chess, DEFAULT_POSITION, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { classifyMove } from '../analysis/classify';
+import { classifyMove, SETTLE_DEPTH } from '../analysis/classify';
 import {
   getCachedFenAnalysis,
   setCachedFenAnalysis,
@@ -488,6 +488,7 @@ export function ReviewScreen({
             depth: targetDepth,
             multiPV: 3,
             timeoutMs: ANALYSIS_TIMEOUT_MS,
+            settleDepth: SETTLE_DEPTH,
           }));
         if (unmountedRef.current || analysisCancelRef.current !== jobId) break;
         if (!linesBefore || linesBefore.length === 0) {
@@ -507,6 +508,7 @@ export function ReviewScreen({
               depth: targetDepth,
               multiPV: 1,
               timeoutMs: ANALYSIS_TIMEOUT_MS,
+              settleDepth: SETTLE_DEPTH,
             })) ??
             []);
         if (linesAfter.length > 0) {

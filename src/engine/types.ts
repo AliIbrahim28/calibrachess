@@ -20,6 +20,8 @@ export interface AnalyzeOptions {
   depth?: number;
   multiPV?: number;
   timeoutMs?: number;
+  /** When time runs out, accept what was found so far if it is at least this deep. */
+  settleDepth?: number;
 }
 
 export type EngineLifecycleStatus = 'idle' | 'loading' | 'ready' | 'error';
