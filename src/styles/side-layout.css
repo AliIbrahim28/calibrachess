@@ -263,6 +263,16 @@
     padding-top: 6px;
   }
 
+  /* The "not saved" notice floats over the coach, never over the board. */
+  .save-failure {
+    top: 8px;
+    left: auto;
+    right: 8px;
+    width: calc(42vw - 16px);
+    transform: none;
+    font-size: 13px;
+  }
+
   /* ---------- Game menu: two columns instead of a long scroll ---------- */
   .gmenu--sheet .gmenu__list {
     max-height: 92dvh;
