@@ -221,6 +221,63 @@
   margin: 0;
 }
 
+/* "Coach's idea, not the real game", over the lower player strip. */
+.board-dock:has(.preview-bar) {
+  width: 100%;
+  justify-content: center;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.board-dock__actions:has(> .preview-bar) {
+  display: block;
+}
+
+.preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.preview-bar__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--class-best);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preview-bar__label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-bar .btn {
+  flex: none;
+}
+
+/* The sandbox has no player strips, so there it covers the toolbar. */
+.sandbox-board-controls {
+  position: relative;
+}
+
+.sandbox-board-controls > .preview-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  /* On phones the toolbar is only icons, narrower than these words. */
+  width: max(100%, min(100vw - 24px, 440px));
+  transform: translateX(-50%);
+  z-index: 1;
+  background: var(--bg);
+}
+
 @media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   .board-column--still {
     height: auto;

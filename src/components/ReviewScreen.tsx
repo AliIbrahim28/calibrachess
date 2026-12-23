@@ -106,6 +106,7 @@ import { formatLcdEval } from './play/evalLabel';
 import { GameMenu, MoreDots, type GameMenuItem } from './play/GameMenu';
 import type { RailMode } from './shell/ModeRail';
 import { PlayerStrip } from './play/PlayerStrip';
+import { PreviewDock } from './play/PreviewDock';
 import { PlayTopBar } from './play/PlayTopBar';
 import { ReviewActionBar } from './review/ReviewActionBar';
 import { ReviewMoments } from './review/ReviewMoments';
@@ -2764,10 +2765,6 @@ export function ReviewScreen({
                 lessonStep={derivedOverlays.lessonStep}
                 showBadgeWithOverlay
                 isCoachPreviewActive={activeLinePreview !== null}
-                onExitCoachPreview={() => {
-                  setLinePreview(null);
-                  setBestMovePreview(null);
-                }}
                 canDragPiece={handleTryCanDrag}
                 onPieceDrop={handleTryPieceDrop}
                 onPieceDragStart={noopVoid}
@@ -2778,6 +2775,14 @@ export function ReviewScreen({
           <div className="board-rail">
             <PlayerStrip {...stripFor(bottomSide)} />
           </div>
+          {activeLinePreview && (
+            <PreviewDock
+              onExit={() => {
+                setLinePreview(null);
+                setBestMovePreview(null);
+              }}
+            />
+          )}
         </section>
 
         <aside className="side-column side-column--panel">

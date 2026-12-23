@@ -215,6 +215,10 @@
     box-shadow: none;
   }
 
+  .play-shell .board-dock__actions {
+    flex: 1;
+  }
+
   /* ---------- Dialogs that must fit about 330px of height ---------- */
   .new-game-dialog .modal-dialog__content {
     padding: 14px 18px;

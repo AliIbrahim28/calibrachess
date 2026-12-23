@@ -26,6 +26,7 @@ import { PuzzleSettingsSection } from '../components/PuzzleSettingsSection';
 import { GameMenu, MoreDots, type GameMenuItem } from '../components/play/GameMenu';
 import type { RailMode } from '../components/shell/ModeRail';
 import { PlayerStrip } from '../components/play/PlayerStrip';
+import { PreviewDock } from '../components/play/PreviewDock';
 import { PlayTopBar } from '../components/play/PlayTopBar';
 import { SoundButton } from '../components/play/SoundButton';
 import { PuzzleActionBar } from '../components/puzzle/PuzzleActionBar';
@@ -2471,12 +2472,6 @@ export default function PuzzleScreen({
                 lessonStep={activeLessonStep}
                 showBadgeWithOverlay
                 isCoachPreviewActive={Boolean(linePreview) || isPlayingLineOnBoard}
-                onExitCoachPreview={() => {
-                  setLinePreview(null);
-                  clearAllTimers();
-                  setSolutionPlaybackStep(null);
-                  setIsPlayingLineOnBoard(false);
-                }}
                 canDragPiece={canDragPiece}
                 onPieceDrop={handlePieceDrop}
                 onPieceDragStart={handlePieceDragStart}
@@ -2487,6 +2482,16 @@ export default function PuzzleScreen({
           <div className="board-rail">
             <PlayerStrip {...(youOnTop ? puzzleStrip : youStrip)} />
           </div>
+          {(linePreview || isPlayingLineOnBoard) && (
+            <PreviewDock
+              onExit={() => {
+                setLinePreview(null);
+                clearAllTimers();
+                setSolutionPlaybackStep(null);
+                setIsPlayingLineOnBoard(false);
+              }}
+            />
+          )}
         </section>
 
         <aside className="side-column side-column--panel">

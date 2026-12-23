@@ -18,7 +18,6 @@ import type { LessonStep } from '../coach/lessons';
 import type { BoardOrientation, LastMove, LegalTarget } from '../game/types';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { usePieceRenderers } from '../pieces/pieceSet';
-import { Icon } from './Icons';
 import { LessonOverlay } from './LessonOverlay';
 import { MoveBadge } from './MoveBadge';
 
@@ -39,9 +38,8 @@ interface BoardProps {
   lessonStep: LessonStep | null;
   /** Keep the move-class badge visible even when an arrow/lesson overlay is active (used in Review). */
   showBadgeWithOverlay?: boolean;
-  /** Highlight board with a dashed green border and "Coach's idea, not the real game" banner during line previews. */
+  /** Dashed green frame while a line is previewed. The words are in PreviewDock, beside the board. */
   isCoachPreviewActive?: boolean;
-  onExitCoachPreview?: () => void;
   overlay?: ReactNode;
   canDragPiece: (square: Square | null) => boolean;
   onPieceDrop: (sourceSquare: Square, targetSquare: Square | null) => boolean;
@@ -85,7 +83,6 @@ export function Board({
   lessonStep,
   showBadgeWithOverlay = false,
   isCoachPreviewActive = false,
-  onExitCoachPreview,
   overlay,
   canDragPiece,
   onPieceDrop,
@@ -285,29 +282,6 @@ export function Board({
       }
     >
       <Chessboard options={options} />
-      {isCoachPreviewActive && (
-        <div
-          id="coach-preview-board-banner"
-          className="coach-preview-banner"
-          role="status"
-        >
-          <span className="coach-preview-banner__label">
-            <Icon name="lightbulb" size={12} />
-            <span>Coach&rsquo;s idea, not the real game</span>
-          </span>
-          {onExitCoachPreview && (
-            <button
-              id="coach-preview-banner-exit-btn"
-              type="button"
-              className="btn btn--xs"
-              onClick={onExitCoachPreview}
-            >
-              <Icon name="x" size={11} />
-              <span>Exit preview</span>
-            </button>
-          )}
-        </div>
-      )}
       {badgeSquare && badgeClass && (showBadgeWithOverlay || !lessonStep) && (
         <MoveBadge
           key={`${badgeSquare}-${badgeClass}`}
