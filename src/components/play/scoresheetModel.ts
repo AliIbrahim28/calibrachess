@@ -104,9 +104,8 @@ export interface SheetMomentItem {
   evalAfter: string;
   verdict: string;
   body: string | null;
-  /** Part of `body` to underline (the key line). Always a substring of body when set. */
+  /** The move in `body` to underline. */
   highlight: string | null;
-  better: string | null;
 }
 
 interface SheetTipItem {
@@ -183,6 +182,16 @@ export function opponentSlipCp(
   return swing >= OPPONENT_SLIP_CP ? swing : null;
 }
 
+/** Where `text` names the move `san`, or -1. "your queen on e4" is a square, not the move e4. */
+export function indexOfMove(text: string, san: string): number {
+  for (let at = text.indexOf(san); at >= 0; at = text.indexOf(san, at + 1)) {
+    const before = text.slice(0, at);
+    const after = text[at + san.length] ?? '';
+    if (!/\w$|\bon $/.test(before) && !/[\w+#=]/.test(after)) return at;
+  }
+  return -1;
+}
+
 function firstSentences(text: string, count: number): string {
   const parts = text.match(/[^.!?]+[.!?]+(\s|$)/g);
   if (!parts || parts.length <= count) return text.trim();
@@ -256,20 +265,15 @@ function buildPlayerMoment(
     body = note?.detail ? firstSentences(note.detail, 2) : null;
   }
 
-  // Underline the key line: the stronger move if the body names it.
-  const bestSan = record.bestMoveSan;
-  let highlight: string | null = null;
-  const lineSans = record.bestLineSan ?? [];
-  if (body && bestSan && body.includes(bestSan)) {
-    highlight = bestSan;
-  } else if (!isGreat && lineSans.length > 1) {
-    const line = lineSans.slice(0, 3).join(' ');
-    body = body ? `${body} The idea was ${line}.` : `The idea was ${line}.`;
-    highlight = line;
+  // Name the stronger move once, and underline it.
+  const bestSan = record.bestMoveSan !== record.san ? record.bestMoveSan : null;
+  const namesBest = () => Boolean(body && bestSan && indexOfMove(body, bestSan) >= 0);
+  if (!isGreat && bestSan && !namesBest()) {
+    const followUp = (record.bestLineSan ?? []).slice(1, 3).join(' ');
+    const better = `Better was ${bestSan}${followUp ? `, then ${followUp}` : ''}.`;
+    body = body ? `${body} ${better}` : better;
   }
-
-  const better =
-    !isGreat && bestSan && bestSan !== record.san ? bestSan : null;
+  const highlight = namesBest() ? bestSan : null;
 
   return {
     kind: 'moment',
@@ -284,7 +288,6 @@ function buildPlayerMoment(
     verdict,
     body,
     highlight,
-    better,
   };
 }
 
@@ -310,7 +313,6 @@ function buildOpponentMoment(
     verdict: 'Your opponent slipped.',
     body,
     highlight: opponentMove.san,
-    better: null,
   };
 }
 
