@@ -20,7 +20,7 @@ Never copy another chess site's logo, pieces, icons, colours or wording.
 - `src/styles/side-layout.css` moves the play shell's parts when a phone lies on its side. Position and size only. It loads last.
 - `src/styles/tokens.test.ts` fails if a name is used but never defined, or if a colour exists in one scheme and not the other.
 - `src/hooks/appearanceModel.ts` lists the schemes and piece sets and migrates old saves. `LookPickers.tsx` is Settings > Appearance.
-- New UI goes in new components and new CSS files. Do not grow `app.css` or the giant files (`PlayScreen`, `ReviewScreen`, `PuzzleScreen`, `useCoach`, `useMatch`).
+- New UI goes in new components and new CSS files. Do not grow `app.css` or the giant files (`PlayScreen`, `ReviewScreen`, `PuzzleScreen`, `useCoach`, `useMatch`, `useChessGame`).
 
 ## Design rules
 1. The board is the one crafted object; everything else is quieter.
@@ -65,7 +65,7 @@ Avoid: graphite + amber, purple gradients, glassmorphism, emoji icons, the same 
 - An LCD keeps a fixed size for its content so updating it never shifts layout.
 
 ## Layout
-- Desktop (≥900px): every screen except Play sits in `.app-frame` = 76px `ModeRail` + the screen. Play draws its own rail. The rail's "c" mark is the Home button.
+- Desktop (≥900px, unless the window is short enough for the sideways phone layout below): every screen except Play sits in `.app-frame` = 76px `ModeRail` + the screen. Play draws its own rail. The rail's "c" mark is the Home button.
 - Play, Review and Puzzle solving share the Play shell: player strip on top, board, player strip below; panel on the right (420px, 340px at ≤1200px). Board size comes from the viewport only, so nothing inside the panel can resize it. The page never scrolls; only the feed pane scrolls.
 - Phone upright (<900px): board full width at the top, panel tabs below, a 60px action bar (Hint / Take back / Best move / More) on Play. Home lists every mode, and so does the top of every game menu.
 - Phone on its side (`isSideLayout`: 560 to 899px wide and wider than tall, or up to 1023px wide and at most 500px tall): board full height on the left; top bar, both players in one row, panel and action bar stacked on the right. Play, Review and Puzzle solving share it. The same condition is written in `useStillBoardSize.ts` and `side-layout.css`; a test compares them.
@@ -74,18 +74,20 @@ Avoid: graphite + amber, purple gradients, glassmorphism, emoji icons, the same 
 
 ## Chess-specific styling
 - Piece sets: **Calibra** (our own, `src/pieces/calibra/`, rules in its README) and Classic (react-chessboard). Any new set must be our own or permissively licensed (no NC, no SA/GPL) and credited in About > Credits. Ghost (coach idea) pieces use the active set.
-- Piece rules: never copy another site's pieces; every piece must read at 40px and as a 20px captured piece; White and Black share one shape and differ by fill; the foot stays clear of the board letters.
+- Piece rules: every piece must read at 40px and as a 20px captured piece; White and Black share one shape and differ by fill; the foot stays clear of the board letters.
 - Board case: `--board-case` box-shadow rings (a printed frame). Box-shadow only, so the board box never changes.
 - Eval bar: white and black by default (green and red is a choice in Settings). 12px track beside the board (`STILL_BOARD_LAYOUT.evalBarPx` 34 includes the gap), no label on desktop; phone shows the LCD chip.
 - Captured pieces are grouped by type with a count; at night they get a thin light edge so black pieces stay visible.
-- Arrows: played moves are solid dark ink with a light outline and a "You played …" chip; coach suggestions are dashed blue with a ghost piece and a "Coach suggests …" chip; threats are dashed red. Shape, not colour alone, tells them apart. Overlapping arrows are offset side by side.
+- Arrows in Review, Puzzles, Editor and Sandbox: played moves are solid dark ink with a light outline, coach suggestions are dashed green with a ghost piece, threats are dashed red. Shape, not colour alone, tells them apart. Overlapping arrows are offset side by side.
+- Arrows on Play and Watch are all solid and differ by colour only (blue, green, red). That is a known gap, not the rule to follow.
+- Arrow labels ("You played …", "Coach suggests …") are for screen readers. They are not drawn on the board.
 - Nine ratings, best first: Brilliant `!!`, Great `!`, Best (star), Excellent (double tick), Good (tick), Book (open book), Inaccuracy `?!`, Mistake `?`, Blunder `??`. Names, order and one-line meanings live in `MOVE_MARK_META` (`src/analysis/types.ts`), the drawings in `MoveClassGlyph`. Always show the icon, with the word where there is room, never colour alone.
 - Brilliant means a real sacrifice that works (`src/analysis/sacrifice.ts`), so it stays rare. Great skips easy recaptures and mate in one. Book is only a label: the rating underneath is kept, and a book move that goes wrong shows its rating.
-- Ratings go by the win chance a move cost, nothing else. Walking into a mate in a lost game, an even trade or the engine's own move is never a Blunder. In the first six moves Inaccuracy and Mistake are one step softer, except in Practice and "Try a better move". A game drawn by repetition counts as a draw.
+- Ratings go by the win chance a move cost. One exception: a Mistake that really loses a piece is a Blunder. Walking into a mate in a lost game, an even trade or the engine's own move is never a Blunder. In the first six moves Inaccuracy and Mistake are one step softer, except in Practice and "Try a better move". A game drawn by repetition counts as a draw.
 - The coach only says what the board shows. "Won", "hanging", "defends", "developing" and the like come from the checks in `src/analysis/exchange.ts` and `src/coach/moveFacts.ts`; add a check there before adding a claim, and a test in `src/coach/truthful.test.ts`.
 
 ## Coach text never goes on the board
-- No coach text, speech bubbles or explanations over the board. The board only carries arrows, square highlights, ghost pieces, short arrow chips and the class badge.
+- No coach text, speech bubbles or explanations over the board. The board only carries arrows, square highlights, ghost pieces and the class badge.
 - All coach text goes to the feed in the panel.
 
 ## Feed rules (Play scoresheet, Puzzle feed, Review moments)
@@ -94,10 +96,9 @@ Avoid: graphite + amber, purple gradients, glassmorphism, emoji icons, the same 
 - One plan tip per game phase; an opponent slip is shown after the player's next move.
 - Puzzle feed: progress notes replace each other, identical consecutive rows are dropped, hints are "Hint n/3", the newest wrong/solved/failed shows as a big moment, max 20 rows, reset per puzzle.
 - Review: the Moments tab lists key moments (my inaccuracies, mistakes and blunders, opponent blunders, great moves, the turning point); the move on the board opens in place.
-- Feeds auto-scroll only their own pane, never the page.
 
 ## Motion
-- CSS only, no animation libraries. Animate `transform` and `opacity` only.
+- CSS only, no animation libraries. Move things with `transform` and `opacity`, never with size or position. The eval bar's height and the progress bars' width are the only exceptions; colours may fade.
 - Durations from tokens: `--dur-key` 60ms (key press), `--dur-hover` 140ms, pieces 180ms (`PIECE_ANIMATION_MS` in `Board.tsx`), `--dur-plunger` 120ms, `--dur-arrive` 220ms (new feed row or moment), `--dur-sheet` 240ms (sheets, dialogs), `--dur-eval` 400ms (eval bar).
 - The class badge on the destination square pops in (scale + fade) when a move is classified.
 
