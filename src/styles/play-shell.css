@@ -277,8 +277,8 @@ button.gmenu__item:hover:not(:disabled) {
   }
 }
 
-/* ---------- Phone (< 900px) ---------- */
-@media (max-width: 899px) {
+/* ---------- Phone (side-layout.css rearranges this when it lies on its side) ---------- */
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   .play-shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 48px auto minmax(0, 1fr) 60px;
@@ -408,7 +408,8 @@ button.gmenu__item:hover:not(:disabled) {
 
 .ptop__title b {
   display: block;
-  font: var(--display-weight) 22px/1 var(--font-display);
+  /* Taller than the letters, or the tails of g and y are cut off. */
+  font: var(--display-weight) 20px/1.25 var(--font-display);
   font-stretch: var(--display-stretch);
   letter-spacing: -0.01em;
   white-space: nowrap;

@@ -11,7 +11,7 @@ interface PlayTopBarProps {
   tools: ReactNode;
 }
 
-/** Phone top bar for Play (below 900px wide). */
+/** Phone top bar for Play, Review and Puzzles. */
 export function PlayTopBar({ title, subtitle, evalLabel, onBack, tools }: PlayTopBarProps) {
   return (
     <header className="ptop">

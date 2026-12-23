@@ -320,7 +320,7 @@
   --case-reach: 7px;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   :root {
     --board-case: 0 0 0 1px var(--inlay), 0 0 0 4px var(--case),
       0 0 0 5px var(--line);

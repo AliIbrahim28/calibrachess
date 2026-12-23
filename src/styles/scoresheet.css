@@ -217,7 +217,7 @@
 }
 
 /* On phones the count sits on the icon's corner, so it must stay tiny. */
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   :root .pstrip__cap-count {
     font: 700 9px/1.1 var(--font-sans);
   }

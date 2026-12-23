@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { computeStillBoardSize, panelWidthFor } from './useStillBoardSize';
+import sideLayoutCss from '../styles/side-layout.css?raw';
+import { computeStillBoardSize, isSideLayout, panelWidthFor } from './useStillBoardSize';
 
 describe('computeStillBoardSize', () => {
   it('fits the desktop board to the window height like the mockup (100vh - 160)', () => {
@@ -66,6 +67,23 @@ describe('computeStillBoardSize', () => {
     ).toBe(271);
   });
 
+  it('gives the board the full height on a phone on its side', () => {
+    const onItsSide = (viewportWidth: number, viewportHeight: number) =>
+      computeStillBoardSize({
+        viewportWidth,
+        viewportHeight,
+        columnWidth: viewportWidth,
+        workspaceTop: 0,
+        showEvalBar: true,
+      });
+    expect(onItsSide(844, 390)).toBe(374);
+    expect(onItsSide(932, 430)).toBe(414);
+    // Nearly square windows leave the coach 42% of the width.
+    expect(onItsSide(800, 600)).toBe(448);
+    // The smallest phones keep 288px for the coach.
+    expect(onItsSide(568, 320)).toBe(264);
+  });
+
   it('never goes below a usable size', () => {
     expect(
       computeStillBoardSize({
@@ -76,5 +94,24 @@ describe('computeStillBoardSize', () => {
         showEvalBar: false,
       }),
     ).toBe(240);
+  });
+});
+
+describe('isSideLayout', () => {
+  it('is for phones on their side, not for upright phones or laptops', () => {
+    expect(isSideLayout(844, 390)).toBe(true);
+    expect(isSideLayout(932, 430)).toBe(true);
+    expect(isSideLayout(390, 844)).toBe(false);
+    // An upright phone with its keyboard open is wider than it is tall.
+    expect(isSideLayout(390, 380)).toBe(false);
+    expect(isSideLayout(1440, 480)).toBe(false);
+    expect(isSideLayout(1000, 700)).toBe(false);
+  });
+
+  it('uses the same numbers as the stylesheet', () => {
+    expect(sideLayoutCss).toContain(
+      '(min-width: 560px) and (max-width: 899px) and (orientation: landscape)',
+    );
+    expect(sideLayoutCss).toContain('(min-width: 900px) and (max-width: 1023px) and (max-height: 500px)');
   });
 });

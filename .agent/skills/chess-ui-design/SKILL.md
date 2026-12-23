@@ -16,7 +16,8 @@ Never copy another chess site's logo, pieces, icons, colours or wording.
 
 ## Files
 - `src/styles/tokens.css` defines every colour (both schemes, board included), font, size, radius, shadow and duration. Every other CSS file uses `var(--…)` only.
-- `src/styles/scoresheet.css` is how each shared part is drawn (keys, rail, panel, moments, home cards). It loads last.
+- `src/styles/scoresheet.css` is how each shared part is drawn (keys, rail, panel, moments, home cards). It loads after the other drawing files.
+- `src/styles/side-layout.css` moves the play shell's parts when a phone lies on its side. Position and size only. It loads last.
 - `src/styles/tokens.test.ts` fails if a name is used but never defined, or if a colour exists in one scheme and not the other.
 - `src/hooks/appearanceModel.ts` lists the schemes and piece sets and migrates old saves. `LookPickers.tsx` is Settings > Appearance.
 - New UI goes in new components and new CSS files. Do not grow `app.css` or the giant files (`PlayScreen`, `ReviewScreen`, `PuzzleScreen`, `useCoach`, `useMatch`).
@@ -66,7 +67,9 @@ Avoid: graphite + amber, purple gradients, glassmorphism, emoji icons, the same 
 ## Layout
 - Desktop (≥900px): every screen except Play sits in `.app-frame` = 76px `ModeRail` + the screen. Play draws its own rail. The rail's "c" mark is the Home button.
 - Play, Review and Puzzle solving share the Play shell: player strip on top, board, player strip below; panel on the right (420px, 340px at ≤1200px). Board size comes from the viewport only, so nothing inside the panel can resize it. The page never scrolls; only the feed pane scrolls.
-- Phone (<900px): board full width at the top, panel tabs below, a 60px action bar (Hint / Take back / Best move / More) on Play. Home lists every mode.
+- Phone upright (<900px): board full width at the top, panel tabs below, a 60px action bar (Hint / Take back / Best move / More) on Play. Home lists every mode, and so does the top of every game menu.
+- Phone on its side (`isSideLayout`: 560 to 899px wide and wider than tall, or up to 1023px wide and at most 500px tall): board full height on the left; top bar, both players in one row, panel and action bar stacked on the right. Play, Review and Puzzle solving share it. The same condition is written in `useStillBoardSize.ts` and `side-layout.css`; a test compares them.
+- Board letters shrink on squares under 46px so they stay clear of the pieces.
 - Home: headline, "Continue game" card while a game is live (Play stays mounted but hidden), today's puzzle card, six mode entries (Play, Puzzles, Review last game, Watch, Editor, Import), links to History, Stats and Settings.
 
 ## Chess-specific styling

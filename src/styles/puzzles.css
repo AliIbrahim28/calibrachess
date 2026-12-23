@@ -532,7 +532,7 @@
   }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   .play-shell--framed {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:

@@ -553,7 +553,7 @@
   background: none;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   .ppanel__dock {
     display: none;
   }
@@ -561,13 +561,13 @@
 
 /* The moment holds the warning buttons at every size; the board
    overlay only carries lesson steps, and only on phones. */
-@media (min-width: 900px) {
+@media (min-width: 1024px), (min-width: 900px) and (min-height: 501px) {
   .board-dock--phone-only {
     display: none;
   }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
   .side-column--panel {
     flex: 1 1 0;
     min-height: 0;

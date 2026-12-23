@@ -6,7 +6,8 @@ import { flushSync } from 'react-dom';
  * Wide windows: 76px mode rail, page padding 24/32, 32px gap, panel 420px
  * (340px up to 1200px wide), 48px player strips, 8px gaps, 10px eval bar
  * plus 8px gap. Phones: 44px strips, a 60px action bar and room for at
- * least ~200px of coach panel; the board is as wide as the window.
+ * least ~200px of coach panel; the board is as wide as the window. Phones on
+ * their side: the board takes the height, the panel gets what is left.
  */
 export const STILL_BOARD_LAYOUT = {
   phoneBreakpoint: 900,
@@ -24,7 +25,19 @@ export const STILL_BOARD_LAYOUT = {
   phoneStripPx: 44,
   phoneActionBarPx: 60,
   phonePanelMinPx: 200,
+  sidePadPx: 8,
+  sidePanelMinPx: 288,
+  sidePanelShare: 0.42,
 } as const;
+
+/**
+ * A phone on its side: board left, coach right. The same two conditions are
+ * the media query in styles/side-layout.css, so change them together.
+ */
+export function isSideLayout(width: number, height: number): boolean {
+  if (width < STILL_BOARD_LAYOUT.phoneBreakpoint) return width >= 560 && width > height;
+  return width <= 1023 && height <= 500;
+}
 
 export interface StillBoardInput {
   viewportWidth: number;
@@ -48,6 +61,13 @@ export function panelWidthFor(viewportWidth: number): number {
 export function computeStillBoardSize(input: StillBoardInput): number {
   const L = STILL_BOARD_LAYOUT;
   const top = Math.max(0, input.workspaceTop);
+
+  if (isSideLayout(input.viewportWidth, input.viewportHeight)) {
+    const pad = L.sidePadPx * 2;
+    const panel = Math.max(L.sidePanelMinPx, input.viewportWidth * L.sidePanelShare);
+    const availW = input.viewportWidth - pad - panel;
+    return Math.floor(Math.max(200, Math.min(availW, input.viewportHeight - top - pad)));
+  }
 
   if (input.viewportWidth < L.phoneBreakpoint) {
     const availW = Math.max(160, input.columnWidth);

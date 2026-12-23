@@ -1,0 +1,295 @@
+/* ==========================================================================
+   A phone on its side: the board takes the full height on the left, and the
+   top bar, both players, the coach and the action bar stack on the right.
+   Used by Play, Review and Puzzles, which share the play shell.
+
+   The condition is the same as isSideLayout() in useStillBoardSize.ts, which
+   sizes the board. Every row but the coach's has a fixed height, and the board
+   has its own column, so nothing that happens in a game can move the board.
+   Position and size only: colours and drawing stay in the other files.
+   ========================================================================== */
+
+@media (min-width: 560px) and (max-width: 899px) and (orientation: landscape),
+  (min-width: 900px) and (max-width: 1023px) and (max-height: 500px) {
+  /* ---------- Grid ---------- */
+  .play-shell,
+  .play-shell--framed {
+    --side-pad: 8px;
+    --board-case: 0 0 0 1px var(--inlay), 0 0 0 4px var(--case), 0 0 0 5px var(--line);
+    grid-template-columns: calc(var(--board-px) + 2 * var(--side-pad)) minmax(0, 1fr);
+    grid-template-rows: auto 44px 40px minmax(0, 1fr) 48px;
+    grid-template-areas: none;
+  }
+
+  .play-shell > .engine-error-banner {
+    grid-area: 1 / 2 / 2 / 3;
+  }
+
+  .play-shell .ptop {
+    grid-area: 2 / 2 / 3 / 3;
+  }
+
+  .play-shell .pbar {
+    grid-area: 5 / 2 / 6 / 3;
+  }
+
+  /* The board and the coach live in <main>, the two bars outside it. <main>
+     lies over the whole grid and hands its children the same rows. */
+  .play-shell > .workspace--play {
+    grid-area: 1 / 1 / -1 / -1;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: subgrid;
+    align-items: stretch;
+    justify-content: normal;
+    gap: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .play-shell .board-column--still {
+    display: contents;
+  }
+
+  .play-shell .board-column--still > *,
+  .play-shell .side-column--panel {
+    pointer-events: auto;
+  }
+
+  .play-shell .board-stage {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: center;
+    justify-self: center;
+  }
+
+  .play-shell .side-column--panel {
+    grid-area: 4 / 2 / 5 / 3;
+    height: auto;
+    align-self: stretch;
+  }
+
+  .play-shell .pbar__btn {
+    white-space: nowrap;
+  }
+
+  .play-shell .ptop,
+  .play-shell .pbar,
+  .play-shell .ppanel,
+  .play-shell .board-column--still > .board-rail {
+    border-left: 1px solid var(--line);
+  }
+
+  /* ---------- Both players in one row ---------- */
+  .play-shell .board-column--still > .board-rail {
+    grid-area: 3 / 2 / 4 / 3;
+    /* Play sets the board's width on these rows inline. */
+    width: 50% !important;
+    height: 100%;
+    padding: 0 8px;
+    justify-self: start;
+    container: side-player / inline-size;
+  }
+
+  .play-shell .board-stage ~ .board-rail {
+    justify-self: end;
+  }
+
+  .play-shell .pstrip {
+    height: 40px;
+    grid-template-columns: 28px minmax(0, 1fr) auto 76px;
+    grid-template-rows: 18px 16px;
+    align-content: center;
+    column-gap: 6px;
+    row-gap: 0;
+    padding: 0;
+  }
+
+  .play-shell .pstrip__avatar {
+    grid-area: 1 / 1 / -1 / 2;
+    width: 28px;
+    height: 28px;
+  }
+
+  .play-shell .pstrip__who {
+    grid-area: 1 / 2 / -1 / 4;
+    line-height: 17px;
+    font-size: 13.5px;
+  }
+
+  .play-shell .pstrip__who span {
+    font-size: 11.5px;
+  }
+
+  /* Taken pieces replace the line under the name. Ones that don't fit drop to
+     a second line that is cut off, so no piece is ever shown in half. */
+  .play-shell .pstrip:not(:has(.pstrip__caps:empty)) .pstrip__who span {
+    visibility: hidden;
+  }
+
+  .play-shell .pstrip__caps {
+    grid-area: 2 / 2 / 3 / 3;
+    flex-wrap: wrap;
+    gap: 0 2px;
+    height: 16px;
+    max-width: none;
+  }
+
+  .play-shell .pstrip__cap,
+  .play-shell .pstrip__cap-icon {
+    height: 16px;
+  }
+
+  .play-shell .pstrip__cap-icon {
+    width: 16px;
+  }
+
+  .play-shell .pstrip__cap-count {
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+    font-size: 10px;
+  }
+
+  .play-shell .pstrip__cap:has(.pstrip__cap-count) {
+    margin-right: 1px;
+  }
+
+  .play-shell .pstrip__diff {
+    grid-area: 2 / 3 / 3 / 4;
+    line-height: 16px;
+  }
+
+  .play-shell .pstrip__turn {
+    grid-area: 1 / 4 / -1 / 5;
+    width: 76px;
+    height: 24px;
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  /* ---------- Coach panel ---------- */
+  .play-shell .ppanel {
+    border-top: 1px solid var(--line);
+  }
+
+  .play-shell .ppanel__head {
+    padding: 4px 12px 6px;
+    gap: 0;
+  }
+
+  .play-shell .sheet__moment[data-active-moment] {
+    padding-top: 8px;
+  }
+
+  .play-shell .sheet__moment[data-active-moment] .sheet__verdict {
+    margin-top: 4px;
+    font-size: 23px;
+  }
+
+  .play-shell .sheet__moment[data-active-moment] .sheet__acts {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 6px 0 8px;
+  }
+
+  .play-shell .sheet__acts .btn__kbd {
+    display: none;
+  }
+
+  /* Lesson steps cover the players' row, as they cover a strip upright. */
+  .play-shell .board-dock {
+    grid-area: 3 / 2 / 4 / 3;
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    height: 40px;
+    padding: 0 8px;
+    flex-direction: row;
+    align-items: center;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* ---------- Dialogs that must fit about 330px of height ---------- */
+  .new-game-dialog .modal-dialog__content {
+    padding: 14px 18px;
+    gap: 10px;
+  }
+
+  .new-game-dialog .modal-dialog__title {
+    font-size: 24px;
+  }
+
+  .new-game-dialog .side-choice-btn {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 2px 8px;
+    padding: 8px;
+    text-align: left;
+  }
+
+  .new-game-dialog .side-choice-btn__piece {
+    grid-row: 1 / -1;
+    width: 36px;
+    height: 36px;
+  }
+
+  .play-shell .gameover-backdrop {
+    padding: 8px;
+  }
+
+  .play-shell .gameover-card {
+    gap: 4px;
+    padding: 12px 14px;
+  }
+
+  .play-shell .gameover-card__title {
+    font-size: 28px;
+  }
+
+  .play-shell .gameover-card__subtitle {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .play-shell .gameover-card__actions {
+    padding-top: 6px;
+  }
+
+  /* ---------- Game menu: two columns instead of a long scroll ---------- */
+  .gmenu--sheet .gmenu__list {
+    max-height: 92dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 24px;
+    align-content: start;
+  }
+
+  .gmenu--sheet .mrow,
+  .gmenu--sheet .gmenu__divider {
+    grid-column: 1 / -1;
+  }
+
+  .gmenu--sheet .gmenu__item {
+    min-height: 40px;
+  }
+}
+
+/* Narrow panels: the names need the room more than the initials do. */
+@container side-player (max-width: 170px) {
+  .play-shell .pstrip {
+    grid-template-columns: 0 minmax(0, 1fr) auto 76px;
+    column-gap: 4px;
+  }
+
+  .play-shell .pstrip__avatar {
+    display: none;
+  }
+}
