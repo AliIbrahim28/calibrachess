@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import type { WarningExplanationText } from '../../coach/explain';
 import type { CoachWarning } from '../../coach/types';
 import type { MoveRecord as GameMoveRecord } from '../../game/types';
+import { matchOpeningBook } from '../../history/openings';
 import type { UseLessonPlayerResult } from '../../hooks/useLessonPlayer';
 import type { StrategyPlan } from '../../coach/types';
 import type { PlanNote } from '../play/scoresheetModel';
 import {
   moveEntryId,
+  updatePlanNotes,
   upsertLessonLog,
   type ActiveLessonProgress,
   type FeedNote,
@@ -65,6 +67,7 @@ export function useCoachFeed({
     transcript,
     history,
     planPhase,
+    planText,
   });
 
   if (
@@ -73,7 +76,8 @@ export function useCoachFeed({
     seen.warningExplanation !== warningExplanation ||
     seen.transcript !== transcript ||
     seen.history !== history ||
-    seen.planPhase !== planPhase
+    seen.planPhase !== planPhase ||
+    seen.planText !== planText
   ) {
     setSeen({
       praiseToast,
@@ -82,28 +86,16 @@ export function useCoachFeed({
       transcript,
       history,
       planPhase,
+      planText,
     });
 
-    // Plan tips: one per game phase, anchored where the phase was first seen.
-    let nextPlans = planNotes.filter((plan) => plan.anchorPly <= historyLength);
-    if (historyLength === 0) nextPlans = [];
-    if (
-      planPhase &&
-      planText &&
-      historyLength > 0 &&
-      !nextPlans.some((plan) => plan.id === `plan-${planPhase}`)
-    ) {
-      nextPlans = [
-        ...nextPlans,
-        { id: `plan-${planPhase}`, anchorPly: historyLength, text: planText },
-      ];
-    }
-    if (
-      nextPlans.length !== planNotes.length ||
-      nextPlans.some((plan, idx) => plan !== planNotes[idx])
-    ) {
-      setPlanNotes(nextPlans);
-    }
+    const nextPlans = updatePlanNotes(planNotes, {
+      phase: planPhase,
+      text: planText,
+      historyLength,
+      inBook: matchOpeningBook(history.map((move) => move.san)).plies >= historyLength,
+    });
+    if (nextPlans !== planNotes) setPlanNotes(nextPlans);
 
     let nextNotes = notes;
     const setNote = (id: string, note: FeedNote) => {

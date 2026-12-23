@@ -1,4 +1,5 @@
 import type { Color, Square } from 'chess.js';
+import type { PlanNote } from '../play/scoresheetModel';
 
 /**
  * Shared helpers for the Play screen coach feed: move ids, captured coach
@@ -50,6 +51,27 @@ export function formatMoveLabel(move: Pick<FeedMoveInput, 'moveNumber' | 'color'
 
 export function moveEntryId(move: Pick<FeedMoveInput, 'ply' | 'san'>): string {
   return `move-${move.ply}-${move.san}`;
+}
+
+/**
+ * Plan tips: one per game phase, anchored where the phase was first seen.
+ * While the game follows the opening book, all its moves share one row and the
+ * tip stands under it, so it keeps up with the position until the book ends.
+ */
+export function updatePlanNotes(
+  plans: PlanNote[],
+  now: { phase: string | null; text: string | null; historyLength: number; inBook: boolean },
+): PlanNote[] {
+  const { phase, text, historyLength, inBook } = now;
+  const kept = plans.filter((plan) => plan.anchorPly <= historyLength);
+  if (historyLength === 0) return plans.length === 0 ? plans : [];
+  const same = kept.length === plans.length ? plans : kept;
+  if (!phase || !text) return same;
+  const id = `plan-${phase}`;
+  const known = kept.find((plan) => plan.id === id);
+  if (!known) return [...kept, { id, anchorPly: historyLength, text }];
+  if (!inBook || known.text === text) return same;
+  return kept.map((plan) => (plan === known ? { ...plan, text } : plan));
 }
 
 /**

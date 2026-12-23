@@ -393,8 +393,9 @@ export function buildScoresheet({
         lines: revealLessonLines(item, activeLesson, item.id === newestLessonId),
       });
     }
+    const said = new Set([...tipsByPly.values()].flat().flatMap((t) => t.lines.map((l) => l.text)));
     for (const plan of planNotes) {
-      if (plan.anchorPly > historyLength) continue;
+      if (plan.anchorPly > historyLength || said.has(plan.text)) continue;
       pushTip(plan.anchorPly, {
         kind: 'tip',
         id: plan.id,

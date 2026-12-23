@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MoveClass, MoveRecord } from '../../analysis/types';
 import { matchOpeningBook } from '../../history/openings';
-import type { LessonLogItem } from '../coachFeed/feedModel';
+import type { FeedNote, LessonLogItem } from '../coachFeed/feedModel';
 import {
   momentVerdict,
   buildScoresheet,
@@ -228,7 +228,9 @@ describe('routine moves vs moments', () => {
   it('names the better move once, whatever the coach already said', () => {
     const card = (detail: string | null, patch: object = {}) => {
       const moves = [move(1, 'a3')];
-      const notes = detail ? { 'move-1-a3': { text: 'x', detail } } : {};
+      const notes: Record<string, FeedNote> = detail
+        ? { 'move-1-a3': { text: 'x', detail } }
+        : {};
       const recordsByPly = { 1: { ...record(1, 'a3', 'mistake'), ...patch } };
       return moments(buildScoresheet(params({ moves, notes, recordsByPly })))[0];
     };
@@ -397,6 +399,19 @@ describe('coach tips', () => {
     ];
     const items = buildScoresheet(params({ moves, lessonLog }));
     expect(items.map((i) => i.id)).toEqual(['row-1-a3', 'lesson-t', 'row-3-b3']);
+  });
+
+  it('does not repeat a plan tip that a lesson already says', () => {
+    const items = buildScoresheet(
+      params({
+        moves: [move(1, 'a3'), move(2, 'a6')],
+        lessonLog: [
+          { id: 'l1', anchorPly: 2, firstStepId: 'plan', lines: [{ id: 'p', text: 'Get your knights out.' }] },
+        ],
+        planNotes: [{ id: 'plan-opening', anchorPly: 1, text: 'Get your knights out.' }],
+      }),
+    );
+    expect(items.filter((i) => i.kind === 'tip').map((i) => i.id)).toEqual(['l1']);
   });
 
   it('adds plan notes and drops ones anchored after an undo', () => {
