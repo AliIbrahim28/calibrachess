@@ -191,7 +191,7 @@ button.gmenu__item:hover:not(:disabled) {
 
 .gmenu__stepper {
   display: inline-grid;
-  grid-template-columns: 28px 32px 28px;
+  grid-template-columns: 28px auto 28px;
   align-items: center;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
