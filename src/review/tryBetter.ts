@@ -228,7 +228,7 @@ export function buildTryBetterHint(
 
   return {
     level: 3,
-    text: `Hint 3/3: ${record.bestMoveSan}. ${advice?.explanation ?? 'keeps your pieces coordinated and safe.'}`,
+    text: `Hint 3/3: ${record.bestMoveSan}. ${advice?.explanation ?? ''}`.trim(),
     arrows: [{ from, to, color: 'blue' }],
     highlights: [
       { square: from, color: 'blue' },

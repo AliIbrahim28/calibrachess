@@ -445,10 +445,12 @@ export function buildWatchMoveCommentary(
         );
       }
       if (betterSan && betterSan !== move.san) {
-        const whyBetter = aboutThePlayer(
-          bestAdvice?.reasons[0] ?? 'keeps the pieces better coordinated',
+        const why = bestAdvice?.reasons[0];
+        sentences.push(
+          why
+            ? `${betterSan} was better because it ${aboutThePlayer(why)}.`
+            : `${betterSan} was better.`,
         );
-        sentences.push(`${betterSan} was better because it ${whyBetter}.`);
       }
       if (punishResult) {
         sentences.push(punishResult.sentence);
@@ -665,12 +667,10 @@ export function buildWhyThisMoveLesson(params: {
       : null;
 
   if (bestFrom && bestTo && (isError || record.bestMoveUci !== record.uci)) {
-    const whyBetter = aboutThePlayer(
-      bestAdvice?.explanation || 'It kept the position better coordinated.',
-    );
+    const whyBetter = aboutThePlayer(bestAdvice?.explanation ?? '');
     steps.push({
       id: `why-${record.ply}-best`,
-      text: sanitize(`Best move was ${record.bestMoveSan}. ${whyBetter}`),
+      text: sanitize(`Best move was ${record.bestMoveSan}. ${whyBetter}`.trim()),
       arrows: [{ from: bestFrom, to: bestTo, color: 'blue' }],
       highlights: [{ square: bestFrom, color: 'blue' }],
       bubbleSquare: bestTo,

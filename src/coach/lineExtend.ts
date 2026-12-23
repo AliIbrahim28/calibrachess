@@ -292,7 +292,7 @@ function describeEndingAdvantage(
   if (evalPart) {
     return `you ${evalPart}.`;
   }
-  return 'the position stays well coordinated.';
+  return 'the material stays level.';
 }
 
 /**

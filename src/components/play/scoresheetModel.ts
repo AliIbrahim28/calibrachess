@@ -9,7 +9,7 @@ import {
   type MoveRecord as ClassifiedMoveRecord,
 } from '../../analysis/types';
 import { PIECE_NAMES } from '../../chess/pieces';
-import { formatEvalNumber } from '../../coach/explain';
+import { betterMove, formatEvalNumber } from '../../coach/explain';
 import { onlyMoveOutcome } from '../../coach/moveFacts';
 import { matchOpeningBook } from '../../history/openings';
 import {
@@ -269,9 +269,7 @@ function buildPlayerMoment(
   const bestSan = record.bestMoveSan !== record.san ? record.bestMoveSan : null;
   const namesBest = () => Boolean(body && bestSan && indexOfMove(body, bestSan) >= 0);
   if (!isGreat && bestSan && !namesBest()) {
-    const followUp = (record.bestLineSan ?? []).slice(1, 3).join(' ');
-    const better = `Better was ${bestSan}${followUp ? `, then ${followUp}` : ''}.`;
-    body = body ? `${body} ${better}` : better;
+    body = body ? `${body} ${betterMove(record)}` : betterMove(record);
   }
   const highlight = namesBest() ? bestSan : null;
 
