@@ -106,6 +106,30 @@ describe('pins', () => {
       }),
     ).toBe('pin');
   });
+
+  it('are not named when the pinning piece can just be taken', () => {
+    // Bg5 lines up with the queen behind the f6 knight, but the h6 pawn takes it.
+    expect(
+      detectPrimaryPattern({
+        fenAfter: 'rnbqkb1r/pppp1pp1/4pn1p/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 4',
+        color: 'b',
+        opponentReplyUci: 'c1g5',
+        flags: NO_FLAGS,
+      }),
+    ).not.toBe('pin');
+  });
+
+  it('still count when taking the pinning piece costs more than it wins', () => {
+    // Bf1-b5 pins the queen on d7 to the king; the a4 pawn guards the bishop.
+    expect(
+      detectPrimaryPattern({
+        fenAfter: '4k3/pp1q1ppp/8/8/P7/8/1P3PPP/4KB2 w - - 0 1',
+        color: 'b',
+        opponentReplyUci: 'f1b5',
+        flags: NO_FLAGS,
+      }),
+    ).toBe('pin');
+  });
 });
 
 describe('a missed mate', () => {
