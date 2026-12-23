@@ -2316,7 +2316,7 @@ dialog.modal-dialog::backdrop {
 
 /* ---------- Phones (< 600px, e.g. 390x844) ---------- */
 @media (max-width: 599px) {
-  .app-shell {
+  .app-shell:has(> .mobile-bottom-nav) {
     padding-bottom: var(--bottom-nav-h);
   }
 
